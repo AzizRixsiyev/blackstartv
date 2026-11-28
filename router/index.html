@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Router Yordamchi — Usta</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Router Usta">
+<meta name="theme-color" content="#0e0e0e">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root { --bg:#0e0e0e; --card:#1a1a1a; --line:#2a2a2a; --gold:#d4af37; --text:#f2f2f2; --mute:#9a9a9a; --ok:#3ecf6e; --bad:#ff5a5a; --warn:#f0b429; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Roboto,sans-serif; font-size:16px; }
+  header { padding:18px 18px 10px; display:flex; align-items:center; gap:10px; }
+  header .logo { width:34px; height:34px; border-radius:9px; background:var(--gold); color:#111; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  header h1 { font-size:19px; margin:0; font-weight:700; }
+  header small { color:var(--mute); display:block; font-size:12px; }
+  .wrap { padding:0 16px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:none; }
+  .row .k { color:var(--mute); font-size:14px; }
+  .row .v { font-weight:600; text-align:right; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  label { display:block; color:var(--mute); font-size:13px; margin:12px 0 6px; }
+  input { width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:#111; color:var(--text); font-size:16px; outline:none; }
+  input:focus { border-color:var(--gold); }
+  .hint { color:var(--mute); font-size:12px; margin-top:6px; line-height:1.4; }
+  button { width:100%; padding:14px; border-radius:12px; border:none; font-size:16px; font-weight:700; margin-top:14px; }
+  .btn { background:var(--gold); color:#111; }
+  .btn2 { background:#262626; color:var(--text); border:1px solid var(--line); }
+  .btnd { background:#3a1616; color:#ffb3b3; border:1px solid #5a2020; }
+  button:disabled { opacity:.5; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 12px; text-align:center; font-weight:600; font-size:14px; }
+  .tile .ic { font-size:28px; display:block; margin-bottom:6px; }
+  .tile.big { grid-column:span 2; background:linear-gradient(135deg,#2a2210,#1a1a1a); border-color:#5a4a1a; }
+  h2 { font-size:17px; margin:4px 0 12px; }
+  .back { color:var(--gold); background:none; border:none; width:auto; padding:0; margin:0 0 10px; font-size:15px; font-weight:600; }
+  .msg { padding:12px 14px; border-radius:12px; margin-top:12px; font-size:14px; line-height:1.45; display:none; }
+  .msg.show { display:block; }
+  .msg.e { background:#3a1616; color:#ffc4c4; } .msg.s { background:#15351f; color:#b9f5cb; } .msg.i { background:#2a2410; color:#f3e2a6; }
+  .steps div { padding:8px 0; color:var(--mute); font-size:14px; }
+  .steps div.done { color:var(--ok); } .steps div.run { color:var(--gold); } .steps div.fail { color:var(--bad); }
+  .dev { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .dev:last-child { border-bottom:none; }
+  .dev span:last-child { color:var(--mute); font-size:12px; }
+  .dev .act { margin-top:6px; display:inline-block; padding:6px 10px; border-radius:9px; font-size:13px; font-weight:700; }
+  .act.blk { background:#3a1616; color:#ffb3b3; } .act.alw { background:#15351f; color:#b9f5cb; }
+  .tag { font-size:12px; font-weight:600; }
+  .hidden { display:none !important; }
+  details { margin-top:14px; border:1px solid var(--line); border-radius:12px; padding:4px 14px 14px; }
+  summary { color:var(--gold); font-weight:600; padding:10px 0 4px; font-size:15px; }
+  .chk { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .chk label { margin:0; display:flex; align-items:center; gap:6px; background:#111; border:1px solid var(--line); border-radius:10px; padding:9px 11px; color:var(--text); font-size:14px; }
+  .chk input { width:auto; margin:0; accent-color:var(--gold); }
+  .pw { position:relative; } .pw span { position:absolute; right:12px; top:12px; color:var(--gold); font-size:14px; }
+  .sum div { padding:5px 0; font-size:14px; } .sum b { color:var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">R</div>
+  <div><h1>Router Yordamchi</h1><small id="subtitle">Huawei V173-50</small></div>
+</header>
+<div class="wrap">
+
+  <div class="card hidden" id="updBox" style="border-color:#5a4a1a;background:linear-gradient(135deg,#2a2210,#1a1a1a)">
+    <div style="font-weight:700">⬆️ Yangi versiya: <span id="updVer"></span></div>
+    <div class="hint" id="updNotes"></div>
+    <button class="btn" onclick="doUpdate()">Yangilash</button>
+  </div>
+
+  <!-- KIRISH -->
+  <section id="pLogin">
+    <div class="card">
+      <h2>Routerga ulanish</h2>
+      <div class="hint">Telefon routerning Wi‑Fi tarmog'iga ulangan bo'lishi kerak.</div>
+      <label>Administrator paroli</label>
+      <input id="lPass" type="password" placeholder="admintelecom" autocomplete="off">
+      <div class="hint">Router orqasidagi stikerda yoki do'kon bergan parol. Bo'sh qoldirsangiz, zavod paroli ishlatiladi.</div>
+      <button class="btn" id="bLogin" onclick="doLogin()">Ulanish</button>
+      <div class="msg" id="mLogin"></div>
+    </div>
+    <div class="card" id="techEntry">
+      <h2>Usta uchun</h2>
+      <div class="hint">Mijozning routerini masofadan sozlash uchun mijoz aytgan kod bilan ulaning.</div>
+      <button class="btn2" onclick="openTech()">🛠 Men ustaman — mijozga ulanish</button>
+    </div>
+  </section>
+
+  <!-- USTA KIRISHI (faqat masofaviy sahifada) -->
+  <section id="pTech" class="hidden">
+    <button class="back" id="tBack" onclick="show('pLogin')">‹ Orqaga</button>
+    <div class="card">
+      <h2>Masofaviy yordam — usta</h2>
+      <label>Mijoz aytgan 6 xonali kod</label><input id="tCode" inputmode="numeric" maxlength="6" placeholder="123456">
+      <label>Usta kaliti</label><input id="tKey" type="password" autocomplete="off">
+      <button class="btn" id="bTech" onclick="techJoin()">Ulanish</button>
+      <div class="msg" id="mTech"></div>
+    </div>
+  </section>
+
+  <!-- MIJOZ: USTAGA ULANISH -->
+  <section id="pRemote" class="hidden">
+    <button class="back" onclick="remoteStop()">‹ Tugatish va orqaga</button>
+    <div class="card" style="text-align:center">
+      <h2>Ustaga ulanish</h2>
+      <div class="hint">Quyidagi kodni ustaga ayting. Usta ulanganda routeringizni masofadan sozlay oladi.</div>
+      <div id="rCode" style="font-size:44px;font-weight:800;letter-spacing:8px;color:var(--gold);margin:18px 0">······</div>
+      <div id="rState" class="hint">Kod olinmoqda…</div>
+      <div class="hint" style="margin-top:10px">⚠️ Ulanish davomida ilovani yopmang. Router paroli ustaga ko'rinmaydi. 30 daqiqadan so'ng ulanish o'zi tugaydi.</div>
+      <button class="btnd" onclick="remoteStop()">Ulanishni tugatish</button>
+    </div>
+    <div class="card"><h2>Usta qilgan amallar</h2><div id="rLog" class="hint">Hozircha hech narsa.</div></div>
+  </section>
+
+  <!-- BOSH SAHIFA -->
+  <section id="pHome" class="hidden">
+    <div class="card" id="statusCard">
+      <div class="row"><span class="k">Optik liniya</span><span class="v" id="sPon">…</span></div>
+      <div class="row"><span class="k">Internet</span><span class="v" id="sWan">…</span></div>
+      <div class="row"><span class="k">IP manzil</span><span class="v" id="sIp">…</span></div>
+      <div class="row"><span class="k">Wi‑Fi 2.4G</span><span class="v" id="sW24">…</span></div>
+      <div class="row"><span class="k">Wi‑Fi 5G</span><span class="v" id="sW5">…</span></div>
+      <div class="row"><span class="k">Ulangan qurilmalar</span><span class="v" id="sDev">…</span></div>
+      <div class="row"><span class="k">Router SN</span><span class="v" id="sSn">…</span></div>
+    </div>
+    <div class="grid">
+      <div class="tile big" onclick="openWizard()"><span class="ic">🔁</span>Routerni almashtirish<br><small style="color:var(--mute);font-weight:400">Eski SN'ni yangisiga ko'chirish</small></div>
+      <div class="tile" onclick="openWifi()"><span class="ic">📶</span>Wi‑Fi nomi va paroli</div>
+      <div class="tile" onclick="openInet()"><span class="ic">🌐</span>Internet sozlamalari</div>
+      <div class="tile" onclick="openDevices()"><span class="ic">📱</span>Qurilmalar</div>
+      <div class="tile" onclick="refresh()"><span class="ic">🔄</span>Yangilash</div>
+      <div class="tile" onclick="doReboot()"><span class="ic">⏻</span>Qayta yoqish</div>
+      <div class="tile big hidden" id="tTechEnd" onclick="techEnd()" style="border-color:#5a2020;background:#2a1414"><span class="ic">⏹</span>Mijozdan uzilish</div>
+      <div class="tile big" id="tRemote" onclick="remoteStart()"><span class="ic">🛠</span>Ustaga ulanish (masofadan yordam)</div>
+      <div class="tile big hidden" id="tShop" onclick="callShop()"><span class="ic">🛠</span>Ustani chaqirish</div>
+    </div>
+    <div class="msg" id="mHome"></div>
+  </section>
+
+  <!-- WI-FI -->
+  <section id="pWifi" class="hidden">
+    <button class="back" onclick="show('pHome')">‹ Orqaga</button>
+    <div class="card">
+      <h2>Wi‑Fi sozlamalari</h2>
+      <h2 style="font-size:15px;color:var(--gold);margin-top:6px">📶 2.4 GHz</h2>
+      <label>Nomi</label><input id="w24" maxlength="32">
+      <label>Yangi paroli</label><input id="wPass" type="text" placeholder="o'zgartirmaslik uchun bo'sh qoldiring" maxlength="63">
+      <h2 style="font-size:15px;color:var(--gold);margin-top:18px">📶 5 GHz</h2>
+      <label>Nomi</label><input id="w5" maxlength="32">
+      <label>Yangi paroli</label><input id="wPass5" type="text" placeholder="o'zgartirmaslik uchun bo'sh qoldiring" maxlength="63">
+      <div class="chk" style="margin-top:10px"><label><input type="checkbox" id="wSame" onchange="wSameChg('w')">5 GHz paroli 2.4 GHz bilan bir xil bo'lsin</label></div>
+      <details>
+        <summary>Qo'shimcha sozlamalar</summary>
+        <div class="chk" style="margin-top:10px">
+          <label><input type="checkbox" id="wfBcast" checked>Wi‑Fi nomi ko'rinsin</label>
+          <label><input type="checkbox" id="wfWps">WPS tugmasi yoqilsin</label>
+        </div>
+        <div class="hint">"Ko'rinsin" o'chirilsa, Wi‑Fi telefon ro'yxatida chiqmaydi — nomini qo'lda yozib ulanish kerak bo'ladi. WPS — routerdagi tugmani bosib parolsiz ulanish; xavfsizlik uchun o'chiq turgani yaxshi.</div>
+        <label>Bir vaqtda ulanadigan qurilmalar soni (har bir Wi‑Fi uchun)</label><input id="wfMax" inputmode="numeric" value="64">
+        <div class="hint">1–64. Odatda 64.</div>
+      </details>
+      <div class="hint">Parolni o'zgartirmoqchi bo'lmasangiz, bo'sh qoldiring. Saqlangandan keyin telefon Wi‑Fi'dan uziladi — yangi nom/parol bilan qayta ulaning.</div>
+      <button class="btn" id="bWifi" onclick="saveWifi()">Saqlash</button>
+      <div class="msg" id="mWifi"></div>
+    </div>
+  </section>
+
+  <!-- VAQT CHEGARASI -->
+  <section id="pTime" class="hidden">
+    <button class="back" onclick="show('pDevices')">‹ Orqaga</button>
+    <div class="card">
+      <h2>⏰ Vaqt chegarasi</h2>
+      <div class="row"><span class="k">Qurilma</span><span class="v" id="tmDev">…</span></div>
+      <div class="row"><span class="k">Hozirgi holat</span><span class="v" id="tmCur">…</span></div>
+      <label>Internet O'CHADI (soat)</label><input id="tmFrom" type="time" value="22:00">
+      <label>Internet YONADI (soat)</label><input id="tmTo" type="time" value="07:00">
+      <div class="hint">Masalan, 22:00 dan 07:00 gacha — kechasi internet bo'lmaydi.</div>
+      <label>Qaysi kunlari</label>
+      <div class="chk" id="tmDays">
+        <label><input type="checkbox" value="1" checked>Du</label><label><input type="checkbox" value="2" checked>Se</label>
+        <label><input type="checkbox" value="3" checked>Ch</label><label><input type="checkbox" value="4" checked>Pa</label>
+        <label><input type="checkbox" value="5" checked>Ju</label><label><input type="checkbox" value="6" checked>Sh</label>
+        <label><input type="checkbox" value="7" checked>Ya</label>
+      </div>
+      <button class="btn" id="bTm" onclick="saveTime()">Saqlash</button>
+      <button class="btnd" id="bTmDel" onclick="delTime()">Cheklovni olib tashlash</button>
+      <div class="msg" id="mTm"></div>
+    </div>
+  </section>
+
+  <!-- INTERNET SOZLAMALARI -->
+  <section id="pInet" class="hidden">
+    <button class="back" onclick="show('pHome')">‹ Orqaga</button>
+    <div class="card">
+      <h2>Internet sozlamalari</h2>
+      <label>Internet login (PPPoE)</label><input id="iUser" autocapitalize="none" placeholder="shartnomadagi login">
+      <div class="hint">Provayder shartnomasida "Login" yoki "User Name" deb yozilgan.</div>
+      <label>Internet paroli</label><div class="pw"><input id="iPass" type="password" autocapitalize="none" placeholder="shartnomadagi parol"><span onclick="togglePw('iPass',this)">ko'rsat</span></div>
+      <details>
+        <summary>Qo'shimcha sozlamalar (odatda o'zgartirilmaydi)</summary>
+        <label>VLAN ID</label><input id="iVlan" inputmode="numeric" value="720">
+        <div class="hint">Provayder tarmog'ining raqami (1–4094). Uzbektelecom'da odatda <b>720</b>. Noto'g'ri bo'lsa, internet ulanmaydi.</div>
+        <label>MRU</label><input id="iMru" inputmode="numeric" value="1480">
+        <div class="hint">Bitta paketning eng katta hajmi (1–1540). PPPoE uchun odatda <b>1480</b>. Ba'zi saytlar ochilmasa yoki sekin bo'lsa, 1460 qilib ko'ring.</div>
+        <label>802.1p (ustuvorlik)</label><input id="iPri" inputmode="numeric" value="0">
+        <div class="hint">Trafik ustuvorligi (0–7). Odatda <b>0</b>.</div>
+        <label>Internet qaysi ulanishlarga berilsin</label>
+        <div class="chk">
+          <label><input type="checkbox" id="iB_SSID1" checked>Wi‑Fi 2.4G</label>
+          <label><input type="checkbox" id="iB_SSID5" checked>Wi‑Fi 5G</label>
+          <label><input type="checkbox" id="iB_LAN1">LAN1</label>
+          <label><input type="checkbox" id="iB_LAN2">LAN2</label>
+          <label><input type="checkbox" id="iB_LAN3">LAN3</label>
+          <label><input type="checkbox" id="iB_LAN4">LAN4</label>
+        </div>
+        <div class="hint">Hozirgi routeringizda Wi‑Fi 2.4G va 5G belgilangan.</div>
+      </details>
+      <button class="btn" id="bInet" onclick="saveInet()">Saqlash</button>
+      <div class="msg" id="mInet"></div>
+    </div>
+  </section>
+
+  <!-- QURILMALAR -->
+  <section id="pDevices" class="hidden">
+    <button class="back" onclick="show('pHome')">‹ Orqaga</button>
+    <div class="card">
+      <h2>Wi‑Fi ruxsat nazorati</h2>
+      <div class="row"><span class="k">Rejim</span><span class="v" id="acMode">…</span></div>
+      <div class="hint">Yoqilganda Wi‑Fi'ga faqat <b>ruxsat berilgan</b> qurilmalar ulanadi, qolganlari bloklanadi. Kabel (LAN) bilan ulangan qurilmalarga ta'sir qilmaydi.</div>
+      <button class="btn2" id="acToggle" onclick="toggleAccess()">…</button>
+      <div class="msg" id="mDev"></div>
+    </div>
+    <div class="card"><h2>Ulangan qurilmalar</h2><div id="devList">Yuklanmoqda…</div></div>
+    <div class="card" id="offCard"><h2>Ruxsat ro'yxatidagi, hozir ulanmagan</h2><div id="offList"></div></div>
+  </section>
+
+  <!-- USTA (ALMASHTIRISH) -->
+  <section id="pWiz" class="hidden">
+    <button class="back" onclick="show('pHome')">‹ Orqaga</button>
+    <div class="card" id="wiz1">
+      <h2>1. Eski router ma'lumotlari</h2>
+      <label>Eski routerning SN raqami</label>
+      <input id="zSn" placeholder="HWTC1234ABCD yoki 4857544312345678" autocapitalize="characters" oninput="snPreview()">
+      <div class="hint" id="zSnHint">Eski router orqasidagi stikerda "SN" yoki "GPON SN" deb yozilgan.</div>
+      <label>Ro'yxatdan o'tish paroli (Registration ID) — ixtiyoriy</label>
+      <input id="zReg" placeholder="Provayder bergan bo'lsa">
+      <h2 style="margin-top:20px">2. Internet (PPPoE)</h2>
+      <label>Internet login (PPPoE)</label><input id="zUser" autocapitalize="none" placeholder="shartnomadagi login">
+      <div class="hint">Provayder shartnomasida "Login" yoki "User Name" deb yozilgan.</div>
+      <label>Internet paroli</label><div class="pw"><input id="zPass" type="password" autocapitalize="none" placeholder="shartnomadagi parol"><span onclick="togglePw('zPass',this)">ko'rsat</span></div>
+      <details>
+        <summary>Qo'shimcha sozlamalar (odatda o'zgartirilmaydi)</summary>
+        <label>VLAN ID</label><input id="zVlan" inputmode="numeric" value="720">
+        <div class="hint">Provayder tarmog'ining raqami (1–4094). Uzbektelecom'da odatda <b>720</b>. Noto'g'ri bo'lsa, internet ulanmaydi.</div>
+        <label>MRU</label><input id="zMru" inputmode="numeric" value="1480">
+        <div class="hint">Bitta paketning eng katta hajmi (1–1540). PPPoE uchun odatda <b>1480</b>. Ba'zi saytlar ochilmasa yoki sekin bo'lsa, 1460 qilib ko'ring.</div>
+        <label>802.1p (ustuvorlik)</label><input id="zPri" inputmode="numeric" value="0">
+        <div class="hint">Trafik ustuvorligi (0–7). Odatda <b>0</b>.</div>
+        <label>Internet qaysi ulanishlarga berilsin</label>
+        <div class="chk">
+          <label><input type="checkbox" id="zB_SSID1" checked>Wi‑Fi 2.4G</label>
+          <label><input type="checkbox" id="zB_SSID5" checked>Wi‑Fi 5G</label>
+          <label><input type="checkbox" id="zB_LAN1">LAN1</label>
+          <label><input type="checkbox" id="zB_LAN2">LAN2</label>
+          <label><input type="checkbox" id="zB_LAN3">LAN3</label>
+          <label><input type="checkbox" id="zB_LAN4">LAN4</label>
+        </div>
+        <div class="hint">Hozirgi routeringizda Wi‑Fi 2.4G va 5G belgilangan.</div>
+      </details>
+      <h2 style="margin-top:20px">3. Wi‑Fi (ixtiyoriy)</h2>
+      <div class="hint">Eski routerdagi Wi‑Fi nomi va parolini yozsangiz, uydagi qurilmalar yangi routerga o'zi ulanadi. Bo'sh qoldirilgan tarmoq o'zgarmaydi.</div>
+      <h2 style="font-size:15px;color:var(--gold);margin-top:12px">📶 2.4 GHz</h2>
+      <label>Nomi</label><input id="zSsid" maxlength="32" placeholder="o'zgartirmaslik uchun bo'sh qoldiring">
+      <label>Paroli</label><input id="zWpass" type="text" maxlength="63" placeholder="kamida 8 ta belgi">
+      <h2 style="font-size:15px;color:var(--gold);margin-top:18px">📶 5 GHz</h2>
+      <label>Nomi</label><input id="zSsid5" maxlength="32" placeholder="o'zgartirmaslik uchun bo'sh qoldiring">
+      <label>Paroli</label><input id="zWpass5" type="text" maxlength="63" placeholder="kamida 8 ta belgi">
+      <div class="chk" style="margin-top:10px"><label><input type="checkbox" id="zSame" onchange="wSameChg('z')">5 GHz paroli 2.4 GHz bilan bir xil</label></div>
+      <button class="btn" onclick="wizReview()">Davom etish</button>
+      <div class="msg" id="mWiz1"></div>
+    </div>
+    <div class="card hidden" id="wiz2">
+      <h2>Tekshirib oling</h2>
+      <div class="sum" id="wizSum"></div>
+      <div class="msg i show">⚠️ Eski router <b>o'chirilgan</b> bo'lishi shart. Bir xil SN bilan ikkita router tarmoqda bo'lsa, ikkalasi ham ishlamaydi.</div>
+      <button class="btn" id="bWizGo" onclick="wizRun()">Sozlashni boshlash</button>
+      <button class="btn2" onclick="wizEdit()">O'zgartirish</button>
+    </div>
+    <div class="card hidden" id="wiz3">
+      <h2>Sozlanmoqda…</h2>
+      <div class="steps" id="wizSteps"></div>
+      <div class="msg" id="mWiz3"></div>
+      <button class="btn2 hidden" id="bWizHome" onclick="show('pHome');refresh()">Bosh sahifaga</button>
+    </div>
+  </section>
+</div>
+
+<script>
+window.__REMOTE__ = true;
+window.__API__ = "https://router-yordam.azizrixsiyev992.workers.dev";
+window.RS = { code: '', key: '', ip: '' };
+window.R = {
+  req: function (id, m, p, b, ref) {
+    fetch(window.__API__ + '/api/q', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: RS.code, key: RS.key, rid: id, req: { method: m, path: p, body: b, referer: ref } }) }).catch(function () {});
+  },
+  setCookie: function () {}, clearCookies: function () {}, keepScreen: function () {},
+  myIp: function () { return RS.ip; }, open: function (u) { window.open(u, '_blank'); }
+};
+(function loop() {
+  if (!RS.code) return setTimeout(loop, 700);
+  fetch(window.__API__ + '/api/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: RS.code, key: RS.key }) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      (d.r || []).forEach(function (x) { window._cb && window._cb(x.rid, x.res); });
+      var sub = document.getElementById('subtitle');
+      if (d.ended || d.error) { sub.textContent = 'Ulanish tugadi'; RS.code = ''; alert('Mijoz ulanishni tugatdi yoki muddati o\'tdi.'); location.reload(); return; }
+      sub.textContent = 'Masofadan · kod ' + RS.code + (d.phoneOnline ? ' · ● onlayn' : ' · ○ telefon javob bermayapti');
+      setTimeout(loop, (d.r || []).length ? 100 : 700);
+    }).catch(function () { setTimeout(loop, 2000); });
+})();
+</script>
+<script>
+/* ===== Sozlamalar: do'kon ma'lumotlari (bo'sh bo'lsa tugma ko'rinmaydi) ===== */
+var SHOP = { phone: '', telegram: '' };
+/* ===== Masofaviy yordam serveri (Cloudflare Worker manzili) ===== */
+var SERVER = 'https://router-yordam.azizrixsiyev992.workers.dev';
+var REMOTE = !!window.__REMOTE__;
+var API = window.__REMOTE__ ? (window.__API__ || '') : SERVER;
+var UPDATE_URL = 'https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/version.json';
+window.RS = window.RS || { code: '', key: '', ip: '' };
+function myIpX() { if (REMOTE) return window.RS.ip || ''; try { return R.myIp(); } catch (e) { return ''; } }   // masalan: phone:'+998901234567', telegram:'blackstar_uz'
+
+/* ===== Router bilan aloqa ===== */
+var _seq = 0, _pending = {};
+window._cb = function (id, res) { var f = _pending[id]; delete _pending[id]; if (f) f(res); };
+function req(method, path, body, referer) {
+  return new Promise(function (ok) {
+    var id = 'r' + (++_seq) + '_' + Date.now(); _pending[id] = ok;
+    if (REMOTE) setTimeout(function () { if (_pending[id]) { delete _pending[id]; ok({ status: 0, text: '' }); } }, 30000);
+    if (REMOTE && !window.__REMOTE__) relaySend(id, method, path, body || '', referer || '/');
+    else R.req(id, method, path, body || '', referer || '/');
+  });
+}
+var GET = function (p, ref) { return req('GET', p, '', ref); };
+var POST = function (p, b, ref) { return req('POST', p, b, ref); };
+function enc(v) { return encodeURIComponent(v); }
+function unesc(s) { return s.replace(/\\x([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }); }
+function ctorArgs(text, name) {
+  var out = [], re = new RegExp('new ' + name + '\\(((?:\\s*"[^"]*"\\s*,?)*)\\)', 'g'), m;
+  while ((m = re.exec(text))) {
+    var a = [], r2 = /"([^"]*)"/g, x;
+    while ((x = r2.exec(m[1]))) a.push(unesc(x[1]));
+    out.push(a);
+  }
+  return out;
+}
+function pageToken(html) { var m = /id="hwonttoken" value="([0-9a-f]+)"/.exec(html); return m ? m[1] : ''; }
+async function randToken() { var r = await POST('/html/ssmp/common/GetRandToken.asp', '', '/index.asp'); return (r.text || '').trim(); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+/* ===== Ekranlar ===== */
+var cur = 'pLogin';
+function show(id) { ['pLogin','pHome','pWifi','pDevices','pWiz','pInet','pTech','pRemote','pTime'].forEach(function (p) { document.getElementById(p).classList.toggle('hidden', p !== id); }); cur = id; window.scrollTo(0, 0); }
+window.goBack = function () { if (cur === 'pTime') { show('pDevices'); return true; } if (cur === 'pRemote') { remoteStop(); return true; } if (cur === 'pTech' && !window.__REMOTE__) { show('pLogin'); return true; } if (cur !== 'pHome' && cur !== 'pLogin' && cur !== 'pTech') { show('pHome'); return true; } return false; };
+function msg(id, type, text) { var e = document.getElementById(id); e.className = 'msg show ' + type; e.innerHTML = text; }
+function hideMsg(id) { document.getElementById(id).className = 'msg'; }
+function $(id) { return document.getElementById(id); }
+function setV(id, t, cls) { var e = $(id); e.textContent = t; e.className = 'v ' + (cls || ''); }
+
+/* ===== Kirish ===== */
+function savedPass() { try { return localStorage.getItem('rpass') || ''; } catch (e) { return ''; } }
+function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+async function login(pass) {
+  if (REMOTE) { var c = await GET('/html/bbsp/common/ontstate.asp', '/index.asp'); return /OntStateInfo/.test(c.text || '') ? 'ok' : (c.status === 0 ? 'net' : 'bad'); }
+  R.clearCookies();
+  R.setCookie('Cookie', 'body:Language:english:id=-1');
+  var t = await POST('/asp/GetRandCount.asp', '', '/');
+  if (t.status === 0) return 'net';
+  var tok = (t.text || '').trim();
+  await POST('/login.cgi', 'UserName=telecomadmin&PassWord=' + enc(b64(pass)) + '&Language=english&x.X_HW_Token=' + tok, '/');
+  var chk = await GET('/html/bbsp/common/ontstate.asp', '/index.asp');
+  return /OntStateInfo/.test(chk.text || '') ? 'ok' : 'bad';
+}
+async function doLogin() {
+  var pass = $('lPass').value || 'admintelecom';
+  $('bLogin').disabled = true; msg('mLogin', 'i', 'Ulanilmoqda…');
+  var r = await login(pass);
+  $('bLogin').disabled = false;
+  if (r === 'ok') {
+    try { localStorage.setItem('rpass', pass); } catch (e) {}
+    hideMsg('mLogin'); show('pHome'); refresh();
+    if (pass === 'admintelecom') msg('mHome', 'i', "⚠️ Router zavod parolida turibdi. Xavfsizlik uchun do'kondan parolni almashtirishni so'rang.");
+  } else if (r === 'net') {
+    msg('mLogin', 'e', "Routerga ulanib bo'lmadi. Telefon routerning Wi‑Fi'siga ulanganini tekshiring (manzil 192.168.100.1).");
+  } else {
+    msg('mLogin', 'e', "Parol noto'g'ri. Bir necha marta xato kiritilsa, router bir necha daqiqaga bloklanadi.");
+  }
+}
+async function ensureLogin() {
+  var chk = await GET('/html/bbsp/common/ontstate.asp', '/index.asp');
+  if (/OntStateInfo/.test(chk.text || '')) return true;
+  return (await login(savedPass() || 'admintelecom')) === 'ok';
+}
+
+/* ===== Holat ===== */
+var PON = { O1:'Signal yo\'q (O1)', O2:'Kutilmoqda (O2)', O3:'SN tekshirilmoqda (O3)', O4:'Ulanmoqda (O4)', O5:'Ro\'yxatdan o\'tgan ✓', O6:'Aloqa uzilgan (O6)', O7:'Bloklangan (O7)' };
+var wanInfo = null, wifiInfo = [], snInfo = '', wlanCfg = {};
+async function readWan() {
+  var tok = await randToken();
+  var r = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + tok, '/index.asp');
+  var list = ctorArgs(r.text || '', 'WanPPP').filter(function (a) { return a.length > 24; });
+  wanInfo = null;
+  for (var i = 0; i < list.length; i++) {
+    var a = list[i];
+    var w = { domain: a[0], status: a[5], name: a[8], ip: a[14], user: a[19], pass: a[20], vlan: a[23], mru: a[37], pri: a[36] };
+    if (/INTERNET/i.test(w.name) || !wanInfo) wanInfo = w;
+  }
+  return wanInfo;
+}
+async function refresh() {
+  hideMsg('mHome');
+  if (!(await ensureLogin())) { if (REMOTE) { msg('mHome', 'e', "Mijoz telefoni routerdan javob ololmayapti. Telefon routerning Wi‑Fi'siga ulanganini va ilova ochiq turganini so'rang."); return; } show('pLogin'); msg('mLogin', 'e', 'Qayta kirish kerak.'); return; }
+  var st = await GET('/html/bbsp/common/ontstate.asp', '/index.asp');
+  var p = ctorArgs(st.text || '', 'OntStateInfo')[0];
+  var code = p ? p[2].toUpperCase() : '';
+  setV('sPon', PON[code] || (code || 'Noma\'lum'), code === 'O5' ? 'ok' : 'bad');
+
+  var w = await readWan();
+  if (w) { setV('sWan', w.status === 'Connected' ? 'Ulangan ✓' : (w.status || 'Ulanmagan'), w.status === 'Connected' ? 'ok' : 'bad'); setV('sIp', w.ip || '—'); }
+  else { setV('sWan', 'Sozlanmagan', 'warn'); setV('sIp', '—'); }
+
+  var wl = await GET('/html/amp/wlanbasic/WlanBasic.asp?2G', '/index.asp');
+  wifiInfo = ctorArgs(wl.text || '', 'stWlanWifi').filter(function (a) { return a[0]; }).map(function (a) { return { domain: a[0], ssid: a[3], inst: a[0].split('.').pop() }; });
+  var w24 = wifiInfo.filter(function (x) { return x.inst === '1'; })[0], w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
+  wlanCfg = {}; ctorArgs(wl.text || '', 'stWlan').forEach(function (a) { if (a[0]) wlanCfg[a[0].split('.').pop()] = { bcast: a[4] !== '0', max: a[5] || '64' }; });
+  setV('sW24', w24 ? w24.ssid : '—'); setV('sW5', w5 ? w5.ssid : '—');
+
+  var d = await POST('/html/bbsp/common/GetLanUserDevInfo.asp', '', '/index.asp');
+  var devs = ctorArgs(d.text || '', 'USERDeviceNew').concat(ctorArgs(d.text || '', 'USERDevice'));
+  devs = uniqDevs(devs); setV('sDev', devs.filter(function (a) { return a[6] === 'Online'; }).length + ' ta');
+
+  var au = await GET('/html/amp/ontauth/passwordcommon.asp', '/index.asp');
+  var di = ctorArgs(au.text || '', 'stDevInfo')[0];
+  snInfo = di ? di[1] : '';
+  setV('sSn', snToLabel(snInfo) || '—');
+  $('tShop').classList.toggle('hidden', !(SHOP.phone || SHOP.telegram));
+}
+
+/* ===== SN ===== */
+function cleanSn(s) { return (s || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); }
+function snToHex(s) {
+  s = cleanSn(s);
+  if (/^[0-9A-F]{16}$/.test(s)) return s;
+  if (/^[A-Z0-9]{4}[0-9A-F]{8}$/.test(s)) { var h = ''; for (var i = 0; i < 4; i++) h += s.charCodeAt(i).toString(16).toUpperCase(); return h + s.substr(4); }
+  return '';
+}
+function snToLabel(hex) {
+  if (!/^[0-9A-F]{16}$/i.test(hex || '')) return hex;
+  var v = ''; for (var i = 0; i < 8; i += 2) v += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+  return /^[A-Z0-9]{4}$/.test(v) ? v + hex.substr(8).toUpperCase() : hex;
+}
+function snPreview() {
+  var h = snToHex($('zSn').value);
+  $('zSnHint').innerHTML = h ? '✓ Yoziladigan SN: <b>' + h + '</b> (' + snToLabel(h) + ')' : "Eski router orqasidagi stikerda \"SN\" yoki \"GPON SN\" deb yozilgan. 12 ta (HWTC…) yoki 16 ta belgi.";
+}
+function asciiToHex(s) { var h = ''; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i).toString(16); h += (c.length < 2 ? '0' : '') + c; } return h; }
+
+/* ===== Wi-Fi ===== */
+function openWifi() {
+  var w24 = wifiInfo.filter(function (x) { return x.inst === '1'; })[0], w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
+  $('w24').value = w24 ? w24.ssid : ''; $('w5').value = w5 ? w5.ssid : ''; $('wPass').value = ''; $('wPass5').value = ''; $('wSame').checked = false; $('wPass5').disabled = !w5;
+  var c1 = wlanCfg['1'] || {}; $('wfBcast').checked = c1.bcast !== false; $('wfMax').value = c1.max || '64';
+  $('w5').parentNode && ($('w5').disabled = !w5);
+  hideMsg('mWifi'); show('pWifi');
+}
+async function setWifi(inst, ssid, pass, o) {
+  o = o || {}; var cur = wlanCfg[inst] || {};
+  var bc = o.bcast === undefined ? (cur.bcast === false ? 0 : 1) : (o.bcast ? 1 : 0), mx = o.max || cur.max || '64', wps = o.wps ? 1 : 0;
+  var page = await GET('/html/amp/wlanbasic/WlanBasic.asp?2G', '/index.asp');
+  var tok = pageToken(page.text || '');
+  var d = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.' + inst;
+  var url = '/html/amp/wlanbasic/set.cgi?c1=InternetGatewayDevice.X_HW_DEBUG.WLANConfigAction&w=InternetGatewayDevice.X_HW_DEBUG.AMP.WifiCoverSetWlanBasic' +
+    '&y=' + d + '&z=' + d + '.WPS&k=' + d + '.PreSharedKey.1&c2=InternetGatewayDevice.X_HW_DEBUG.WLANConfigAction&RequestFile=html/amp/wlanbasic/WlanBasic.asp';
+  var b = 'y.Enable=1&y.SSIDAdvertisementEnabled=' + bc + '&y.SSID=' + enc(ssid) + '&y.X_HW_AssociateNum=' + mx + '&y.BeaconType=11i&y.IEEE11iAuthenticationMode=PSKAuthentication' +
+    '&y.IEEE11iEncryptionModes=AESEncryption&y.X_HW_GroupRekey=3600&z.Enable=' + wps + '&z.X_HW_ConfigMethod=PushButton';
+  if (pass) b += '&k.PreSharedKey=' + enc(pass);
+  b += '&w.SsidInst=' + inst + '&w.SSID=' + enc(ssid) + '&w.Enable=1&w.Standard=11ax&w.BasicAuthenticationMode=None&w.BasicEncryptionModes=AESEncryption' +
+    '&w.WPAAuthenticationMode=EAPAuthentication&w.WPAEncryptionModes=AESEncryption&w.IEEE11iAuthenticationMode=PSKAuthentication&w.IEEE11iEncryptionModes=AESEncryption' +
+    '&w.MixAuthenticationMode=EAPAuthentication&w.MixEncryptionModes=AESEncryption&w.SSIDAdvertisementEnabled=' + bc + '&w.WMMEnable=1&w.MaxAssociateNum=' + mx + '&w.BeaconType=11i' +
+    '&w.WEPEncryptionLevel=104-bit&w.WEPKeyIndex=1';
+  if (pass) b += '&w.Key=' + enc(pass);
+  b += '&c1.ActionType=0&c2.ActionType=1&c2.SSIDList=' + inst + '&x.X_HW_Token=' + tok;
+  var r = await POST(url, b, '/html/amp/wlanbasic/WlanBasic.asp?2G');
+  return r.status === 200 || r.status === 0; // 0: Wi-Fi qayta ishga tushib aloqa uzilgan bo'lishi mumkin
+}
+function wSameChg(p) { var on = $(p + 'Same').checked, f = $(p === 'w' ? 'wPass5' : 'zWpass5'); f.disabled = on; if (on) f.value = ''; }
+function wifiValid(ssid, pass) {
+  if (!ssid || ssid.length > 32) return "Wi‑Fi nomi 1–32 belgi bo'lishi kerak.";
+  if (pass && (pass.length < 8 || pass.length > 63)) return "Parol 8–63 belgi bo'lishi kerak.";
+  return '';
+}
+async function saveWifi() {
+  var s24 = $('w24').value.trim(), s5 = $('w5').value.trim(), pass = $('wPass').value, pass5 = $('wSame').checked ? pass : $('wPass5').value;
+  var e = wifiValid(s24, pass) || (!$('w5').disabled && wifiValid(s5, pass5));
+  var mx = $('wfMax').value.trim(); if (!e && (!/^\d+$/.test(mx) || +mx < 1 || +mx > 64)) e = "Qurilmalar soni 1–64 bo'lishi kerak.";
+  var o = { bcast: $('wfBcast').checked, max: mx, wps: $('wfWps').checked };
+  if (e) { msg('mWifi', 'e', e); return; }
+  $('bWifi').disabled = true; msg('mWifi', 'i', 'Saqlanmoqda…');
+  if (!(await ensureLogin())) { $('bWifi').disabled = false; msg('mWifi', 'e', 'Routerga kira olmadim.'); return; }
+  var w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
+  await setWifi('1', s24, pass, o);
+  if (w5 && s5) { await sleep(1500); await ensureLogin(); await setWifi(w5.inst, s5, pass5, o); }
+  $('bWifi').disabled = false;
+  msg('mWifi', 's', "✓ Saqlandi. Telefon Wi‑Fi'dan uzilsa, yangi nom va parol bilan qayta ulaning.");
+}
+
+/* ===== Qurilmalar ===== */
+var AC_PAGE = '/html/amp/wifiaccessctrl/wifiaccessctrl.asp';
+var acState = { enabled: false, list: [] }, devCache = [];
+async function readAccess() {
+  var r = await GET(AC_PAGE, '/index.asp'); var t = r.text || '';
+  var m = /var enableFilter = '(\d)'/.exec(t);
+  acState.enabled = m ? m[1] === '1' : false;
+  acState.list = ctorArgs(t, 'stMacFilter').filter(function (a) { return a[0]; }).map(function (a) { return { domain: a[0], mac: a[1].toLowerCase() }; });
+  return acState;
+}
+async function acToken() { var r = await GET(AC_PAGE, '/index.asp'); return pageToken(r.text || ''); }
+async function acAdd(mac) {
+  var tok = await acToken();
+  await POST('/html/amp/wifiaccessctrl/add.cgi?x=InternetGatewayDevice.X_HW_WIFIInfo.WIFIAccessControl.WhiteStaMacList&RequestFile=html/amp/wifiaccessctrl/wifiaccessctrl.asp',
+    'x.StaMac=' + enc(mac) + '&x.X_HW_Token=' + tok, AC_PAGE);
+}
+async function acDel(domains) {
+  var tok = await acToken();
+  await POST('/html/amp/wifiaccessctrl/del.cgi?x=InternetGatewayDevice.X_HW_WIFIInfo.WIFIAccessControl.WhiteStaMacList&RequestFile=html/amp/wifiaccessctrl/wifiaccessctrl.asp',
+    domains.map(function (d) { return d + '='; }).join('&') + '&x.X_HW_Token=' + tok, AC_PAGE);
+}
+async function acEnable(on) {
+  var tok = await acToken();
+  await POST('/html/amp/wifiaccessctrl/set.cgi?x=InternetGatewayDevice.X_HW_WIFIInfo.WIFIAccessControl&RequestFile=html/amp/wifiaccessctrl/wifiaccessctrl.asp',
+    'x.AccessEnable=' + (on ? 1 : 0) + '&x.X_HW_Token=' + tok, AC_PAGE);
+}
+function inWhite(mac) { mac = (mac || '').toLowerCase(); return acState.list.some(function (x) { return x.mac === mac; }); }
+function myMac() { var ip = myIpX(); var d = devCache.filter(function (a) { return a[1] === ip; })[0]; return d ? d[2].toLowerCase() : ''; }
+function isWifi(a) { return /SSID/.test(a[3]) || a[7] === 'WIFI'; }
+async function openDevices() {
+  show('pDevices'); $('devList').textContent = 'Yuklanmoqda…'; hideMsg('mDev');
+  await ensureLogin();
+  var d = await POST('/html/bbsp/common/GetLanUserDevInfo.asp', '', '/index.asp');
+  devCache = uniqDevs(ctorArgs(d.text || '', 'USERDeviceNew').concat(ctorArgs(d.text || '', 'USERDevice')));
+  await readAccess();
+  await readPc();
+  renderDevices();
+}
+function renderDevices() {
+  $('acMode').textContent = acState.enabled ? 'Yoqilgan (faqat ruxsat berilganlar)' : "O'chiq (hamma ulana oladi)";
+  $('acMode').className = 'v ' + (acState.enabled ? 'ok' : 'warn');
+  $('acToggle').textContent = acState.enabled ? "Rejimni o'chirish" : 'Rejimni yoqish';
+  var me = myMac();
+  var devs = devCache.filter(function (a) { return a[6] === 'Online'; });
+  if (!devs.length) $('devList').textContent = 'Hozir hech qanday qurilma ulanmagan.';
+  else $('devList').innerHTML = devs.map(function (a) {
+    var name = a[9] && a[9] !== '--' ? a[9] : 'Nomsiz qurilma';
+    var via = /SSID5/.test(a[3]) ? 'Wi‑Fi 5G' : /SSID/.test(a[3]) ? 'Wi‑Fi 2.4G' : 'Kabel';
+    var mac = a[2].toLowerCase(), allowed = inWhite(mac), self = mac === me;
+    var st = !isWifi(a) ? '' : !acState.enabled ? '' : allowed ? '<span class="tag ok">✓ ruxsat bor</span>' : '<span class="tag bad">bloklangan</span>';
+    var btn = '';
+    if (isWifi(a) && !self) btn = (acState.enabled && allowed) || !acState.enabled
+      ? '<span class="act blk" onclick="blockDev(\'' + mac + '\')">🚫 Bloklash</span>'
+      : '<span class="act alw" onclick="allowDev(\'' + mac + '\')">✅ Ruxsat berish</span>';
+    if (self) st = '<span class="tag" style="color:var(--gold)">bu telefon</span>';
+    var lim = pcLimitText(mac); if (lim) st += (st ? '<br>' : '') + '<span class="tag warn">⏰ ' + lim + '</span>';
+    if (!self) btn += ' <span class="act" style="background:#2a2410;color:#f3e2a6" onclick="openTime(\'' + mac + '\')">⏰ Vaqt</span>';
+    return '<div class="dev"><span>' + esc(name) + '<br><small style="color:var(--mute)">' + esc(a[1]) + ' · ' + via + '</small><br>' + st + '</span><span style="text-align:right">' + esc(mac) + '<br>' + btn + '</span></div>';
+  }).join('');
+  var onl = devs.map(function (a) { return a[2].toLowerCase(); });
+  var off = acState.list.filter(function (x) { return onl.indexOf(x.mac) < 0; });
+  $('offCard').classList.toggle('hidden', !off.length);
+  $('offList').innerHTML = off.map(function (x) {
+    var d = devCache.filter(function (a) { return a[2].toLowerCase() === x.mac; })[0];
+    var name = d && d[9] && d[9] !== '--' ? d[9] : 'Nomsiz qurilma';
+    return '<div class="dev"><span>' + esc(name) + '<br><small style="color:var(--mute)">' + esc(x.mac) + '</small></span><span><span class="act blk" onclick="blockDev(\'' + x.mac + '\')">Ro\'yxatdan olish</span></span></div>';
+  }).join('');
+}
+async function busy(text, fn) { msg('mDev', 'i', text); try { await ensureLogin(); await fn(); } catch (e) {} await readAccess(); renderDevices(); }
+async function ensureSelfAllowed() { var me = myMac(); if (me && !inWhite(me)) { await acAdd(me); await readAccess(); } }
+async function blockDev(mac) {
+  if (mac === myMac()) return msg('mDev', 'e', "Bu telefonni bloklab bo'lmaydi — aks holda ilova routerga ulana olmaydi.");
+  if (!acState.enabled) {
+    if (!confirm("Bloklash uchun «faqat ruxsat berilganlar» rejimi yoqiladi. Hozir ulangan boshqa Wi‑Fi qurilmalar avtomatik ruxsat ro'yxatiga qo'shiladi. Davom etilsinmi?")) return;
+    await busy('Sozlanmoqda…', async function () {
+      var others = devCache.filter(function (a) { return a[6] === 'Online' && isWifi(a) && a[2].toLowerCase() !== mac; }).map(function (a) { return a[2].toLowerCase(); });
+      var me = myMac(); if (me && others.indexOf(me) < 0) others.push(me);
+      for (var i = 0; i < others.length; i++) if (!inWhite(others[i])) await acAdd(others[i]);
+      await readAccess();
+      var x = acState.list.filter(function (e) { return e.mac === mac; });
+      if (x.length) await acDel(x.map(function (e) { return e.domain; }));
+      await acEnable(true);
+    });
+  } else {
+    if (!confirm(mac + ' bloklansinmi?')) return;
+    await busy('Bloklanmoqda…', async function () {
+      await ensureSelfAllowed();
+      var x = acState.list.filter(function (e) { return e.mac === mac; });
+      if (x.length) await acDel(x.map(function (e) { return e.domain; }));
+    });
+  }
+  msg('mDev', 's', '✓ Qurilma bloklandi. U Wi‑Fi\'dan uziladi.');
+}
+async function allowDev(mac) {
+  await busy("Ruxsat berilmoqda…", async function () { await acAdd(mac); });
+  msg('mDev', 's', '✓ Ruxsat berildi. Qurilma Wi‑Fi\'ga qayta ulanishi mumkin.');
+}
+async function toggleAccess() {
+  if (acState.enabled) {
+    if (!confirm("Rejim o'chirilsinmi? Shunda parolni biladigan har qanday qurilma ulana oladi.")) return;
+    await busy("O'chirilmoqda…", async function () { await acEnable(false); });
+    msg('mDev', 's', "✓ Rejim o'chirildi.");
+  } else {
+    if (!confirm("Rejim yoqilsinmi? Hozir ulangan barcha Wi‑Fi qurilmalar ruxsat ro'yxatiga qo'shiladi, yangi qurilmalar esa bloklanadi.")) return;
+    await busy('Yoqilmoqda…', async function () {
+      var macs = devCache.filter(function (a) { return a[6] === 'Online' && isWifi(a); }).map(function (a) { return a[2].toLowerCase(); });
+      var me = myMac(); if (me && macs.indexOf(me) < 0) macs.push(me);
+      for (var i = 0; i < macs.length; i++) if (!inWhite(macs[i])) await acAdd(macs[i]);
+      await acEnable(true);
+    });
+    msg('mDev', 's', '✓ Rejim yoqildi.');
+  }
+}
+function uniqDevs(list) { var seen = {}; return list.filter(function (a) { var k = (a[2] || '').toLowerCase(); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+
+/* ===== Qayta yoqish ===== */
+async function reboot() {
+  var page = await GET('/CustomApp/mainpage.asp', '/index.asp');
+  var tok = pageToken(page.text || '') || await randToken();
+  await POST('/CustomApp/set.cgi?x=InternetGatewayDevice.X_HW_DEBUG.SMP.DM.ResetBoard&RequestFile=../CustomApp/mainpage.asp', 'x.X_HW_Token=' + tok, '/CustomApp/mainpage.asp');
+}
+async function doReboot() {
+  if (!confirm('Router qayta yoqilsinmi? Internet 2–3 daqiqaga uziladi.')) return;
+  if (!(await ensureLogin())) return;
+  await reboot();
+  msg('mHome', 'i', "Router qayta yoqilmoqda. 2–3 daqiqadan so'ng Wi‑Fi'ga qayta ulanib, «Yangilash»ni bosing.");
+}
+
+/* ===== Do'kon ===== */
+function callShop() {
+  if (SHOP.telegram) R.open('https://t.me/' + SHOP.telegram);
+  else if (SHOP.phone) R.open('tel:' + SHOP.phone);
+}
+
+/* ===== Almashtirish ustasi ===== */
+var wiz = null;
+function openWizard() { ['wiz2','wiz3'].forEach(function (i) { $(i).classList.add('hidden'); }); $('wiz1').classList.remove('hidden'); hideMsg('mWiz1'); show('pWiz'); }
+function wizEdit() { $('wiz2').classList.add('hidden'); $('wiz1').classList.remove('hidden'); }
+function wizReview() {
+  var sn = snToHex($('zSn').value), wan = readWanForm('z');
+  var ssid = $('zSsid').value.trim(), wpass = $('zWpass').value, ssid5 = $('zSsid5').value.trim(), wpass5 = $('zSame').checked ? wpass : $('zWpass5').value;
+  if (!sn) return msg('mWiz1', 'e', "SN noto'g'ri. Masalan: HWTC1234ABCD yoki 16 ta belgi.");
+  if (snInfo && sn === snInfo.toUpperCase()) return msg('mWiz1', 'e', "Bu SN allaqachon shu routerda yozilgan.");
+  if (wan.err) return msg('mWiz1', 'e', wan.err);
+  if (ssid || wpass) { var e = wifiValid(ssid, wpass); if (e) return msg('mWiz1', 'e', '2.4 GHz: ' + e); }
+  if (ssid5 || ($('zWpass5').value && !$('zSame').checked)) { var e5 = wifiValid(ssid5, wpass5); if (e5) return msg('mWiz1', 'e', '5 GHz: ' + e5); }
+  wiz = { sn: sn, reg: $('zReg').value.trim(), wan: wan, ssid: ssid, wpass: wpass, ssid5: ssid5, wpass5: wpass5 };
+  $('wizSum').innerHTML =
+    '<div>SN: <b>' + snToLabel(sn) + '</b> (' + sn + ')</div>' +
+    '<div>Internet login: <b>' + esc(wan.user) + '</b></div><div>VLAN <b>' + wan.vlan + '</b>, MRU <b>' + wan.mru + '</b>, 802.1p <b>' + wan.pri + '</b></div>' +
+    '<div>Internet beriladi: <b>' + esc(wan.bind) + '</b></div>' +
+    '<div>Wi‑Fi 2.4 GHz: ' + (ssid ? '<b>' + esc(ssid) + '</b>' : 'o\'zgarmaydi') + '</div>' +
+    '<div>Wi‑Fi 5 GHz: ' + (ssid5 ? '<b>' + esc(ssid5) + '</b>' : 'o\'zgarmaydi') + '</div>';
+  hideMsg('mWiz1'); $('wiz1').classList.add('hidden'); $('wiz2').classList.remove('hidden');
+}
+function step(i, state, text) {
+  var box = $('wizSteps'), el = box.children[i];
+  if (!el) { el = document.createElement('div'); box.appendChild(el); }
+  el.className = state; el.textContent = ({ run:'⏳ ', done:'✓ ', fail:'✗ ', '':'• ' }[state] || '') + text;
+}
+var BINDS = ['SSID1','SSID5','LAN1','LAN2','LAN3','LAN4'];
+function togglePw(id, el) { var i = $(id); i.type = i.type === 'password' ? 'text' : 'password'; el.textContent = i.type === 'password' ? "ko'rsat" : 'yashir'; }
+function readWanForm(p) {
+  var c = { user: $(p + 'User').value.trim(), pass: $(p + 'Pass').value, vlan: $(p + 'Vlan').value.trim(), mru: $(p + 'Mru').value.trim(), pri: $(p + 'Pri').value.trim(),
+    bind: BINDS.filter(function (b) { return $(p + 'B_' + b).checked; }).join(',') };
+  if (!c.user || !c.pass) return { err: 'Internet login va parolini kiriting (provayder shartnomasida bor).' };
+  if (!/^\d+$/.test(c.vlan) || +c.vlan < 1 || +c.vlan > 4094) return { err: "VLAN 1–4094 oralig'ida bo'lishi kerak." };
+  if (!/^\d+$/.test(c.mru) || +c.mru < 1 || +c.mru > 1540) return { err: "MRU 1–1540 oralig'ida bo'lishi kerak (odatda 1480)." };
+  if (!/^[0-7]$/.test(c.pri)) return { err: "802.1p 0–7 oralig'ida bo'lishi kerak (odatda 0)." };
+  if (!c.bind) return { err: "Kamida bitta ulanishni belgilang (masalan, Wi‑Fi 2.4G)." };
+  return c;
+}
+async function openInet() {
+  show('pInet'); hideMsg('mInet');
+  var w = (await ensureLogin()) ? await readWan() : null;
+  if (w) {
+    $('iUser').value = w.user || ''; $('iPass').value = (w.pass && !/\*/.test(w.pass)) ? w.pass : '';
+    $('iVlan').value = w.vlan || '720'; $('iMru').value = w.mru || '1480'; $('iPri').value = /^[0-7]$/.test(w.pri || '') ? w.pri : '0';
+  } else msg('mInet', 'e', "Routerda PPPoE ulanish topilmadi.");
+}
+async function saveInet() {
+  var c = readWanForm('i'); if (c.err) return msg('mInet', 'e', c.err);
+  if (!confirm("Internet sozlamalari saqlansinmi? Internet bir necha soniyaga uziladi.")) return;
+  $('bInet').disabled = true; msg('mInet', 'i', 'Saqlanmoqda…');
+  var ok = (await ensureLogin()) && (await readWan()) && (await setWan(wanInfo, c));
+  $('bInet').disabled = false;
+  if (!ok) return msg('mInet', 'e', "Saqlab bo'lmadi. Routerga ulanishni tekshiring.");
+  msg('mInet', 'i', 'Saqlandi. Internet ulanishi tekshirilmoqda…');
+  for (var t = 0; t < 8; t++) { await sleep(5000); var w = await readWan(); if (w && w.status === 'Connected') return msg('mInet', 's', '✓ Internet ulandi. IP: ' + esc(w.ip)); }
+  msg('mInet', 'e', "Internet hali ulanmadi. Login, parol va VLAN to'g'riligini tekshiring.");
+}
+async function setWan(w, c) {
+  var page = await GET('/html/bbsp/wan/wan.asp', '/index.asp');
+  var tok = pageToken(page.text || '');
+  var b = 'y.X_HW_IPv4Enable=1&y.X_HW_IPv6Enable=0&y.X_HW_IPv6MultiCastVLAN=-1&y.X_HW_SERVICELIST=INTERNET&y.X_HW_ExServiceList=' +
+    '&y.X_HW_VLAN=' + c.vlan + '&y.X_HW_PRI=' + c.pri + '&y.X_HW_PriPolicy=Specified&y.X_HW_DefaultPri=0&y.X_HW_MultiCastVLAN=4294967295' +
+    '&y.NATEnabled=1&y.X_HW_NatType=0&y.X_HW_BridgeEnable=0&y.X_HW_LcpEchoReqCheck=0&y.ConnectionTrigger=AlwaysOn&y.DNSEnabled=1' +
+    '&y.MaxMRUSize=' + c.mru + '&y.DNSOverrideAllowed=0&y.DNSServers=&y.X_HW_BindPhyPortInfo=' + enc(c.bind) +
+    '&X_HW_OverrideAllowed=0&y.Enable=1&y.ConnectionType=IP_Routed&y.Username=' + enc(c.user) + '&y.Password=' + enc(c.pass) +
+    '&x.X_HW_Token=' + tok;
+  var r = await POST('/html/bbsp/wan/complex.cgi?y=' + w.domain + '&RequestFile=html/bbsp/wan/confirmwancfginfo.html', b, '/html/bbsp/wan/wan.asp');
+  return r.status === 200;
+}
+async function setSn() {
+  var page = await GET('/html/amp/ontauth/passwordcommon.asp', '/index.asp');
+  var html = page.text || '', tok = pageToken(html);
+  var di = ctorArgs(html, 'stDevInfo')[0] || [];
+  var hexPwd = di[5] || '';
+  var xf = await GET('/html/amp/ontauth/xgponauth_func.asp', '/html/amp/ontauth/passwordcommon.asp');
+  var xtext = xf.status === 200 ? (xf.text || '') : '';
+  var xg = ctorArgs(xtext, 'stXDevInfo')[0] || ctorArgs(html, 'stXDevInfo')[0];
+  var b = 'x.X_HW_PonHexPassword=' + enc(hexPwd) + '&x.X_HW_PonSN=' + wiz.sn + '&x.X_HW_ForceSet=1';
+  var url = '/html/amp/ontauth/set.cgi?x=InternetGatewayDevice.DeviceInfo';
+  if (xg || /X_HW_XgponDeviceInfo/.test(xtext + html)) {
+    var reg = wiz.reg || (xg ? xg[1] : '');
+    b += '&y.RegistrationID=' + enc(reg) + '&y.MutualAuthSwitch=' + (xg ? xg[2] : '0') + '&y.PreSharedKey=' + enc(xg ? xg[3] : '');
+    url += '&y=InternetGatewayDevice.X_HW_XgponDeviceInfo';
+  } else if (wiz.reg) {
+    b = b.replace(/x\.X_HW_PonHexPassword=[^&]*/, 'x.X_HW_PonHexPassword=' + asciiToHex(wiz.reg));
+  }
+  url += '&RequestFile=html/amp/ontauth/passwordcommon.asp';
+  b += '&x.X_HW_Token=' + tok;
+  var r = await POST(url, b, '/html/amp/ontauth/passwordcommon.asp');
+  return r.status === 200;
+}
+async function wizRun() {
+  $('wiz2').classList.add('hidden'); $('wiz3').classList.remove('hidden'); $('wizSteps').innerHTML = ''; hideMsg('mWiz3'); $('bWizHome').classList.add('hidden');
+  var fail = function (i, t, m) { step(i, 'fail', t); msg('mWiz3', 'e', m); $('bWizHome').classList.remove('hidden'); };
+  step(0, 'run', 'Routerga kirish');
+  if (!(await ensureLogin())) return fail(0, 'Routerga kirish', "Routerga kira olmadim. Wi‑Fi ulanishini tekshiring.");
+  step(0, 'done', 'Routerga kirish');
+
+  step(1, 'run', 'Internet (PPPoE) sozlamasi');
+  var w = await readWan();
+  if (!w) return fail(1, 'Internet (PPPoE) sozlamasi', "Bu routerda PPPoE ulanish topilmadi. Bu holat hozircha ilovada qo'llab‑quvvatlanmaydi — do'konga murojaat qiling.");
+  if (!(await setWan(w, wiz.wan))) return fail(1, 'Internet (PPPoE) sozlamasi', 'Internet sozlamasini saqlab bo\'lmadi.');
+  step(1, 'done', 'Internet (PPPoE) sozlamasi');
+
+  var n = 2;
+  if (wiz.ssid || wiz.ssid5) {
+    step(n, 'run', 'Wi‑Fi nomi va paroli');
+    if (wiz.ssid) { await sleep(1500); await ensureLogin(); await setWifi('1', wiz.ssid, wiz.wpass); }
+    var w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
+    if (w5 && wiz.ssid5) { await sleep(1500); await ensureLogin(); await setWifi(w5.inst, wiz.ssid5, wiz.wpass5); }
+    step(n, 'done', 'Wi‑Fi nomi va paroli'); n++;
+  }
+
+  step(n, 'run', 'SN raqamini yozish');
+  await sleep(1500); await ensureLogin();
+  if (!(await setSn())) return fail(n, 'SN raqamini yozish', "SN'ni yozib bo'lmadi.");
+  step(n, 'done', 'SN raqamini yozish'); n++;
+
+  step(n, 'run', 'Routerni qayta yoqish');
+  await sleep(1500); await ensureLogin(); await reboot();
+  step(n, 'done', 'Routerni qayta yoqish'); n++;
+
+  step(n, 'run', 'Provayder tarmog\'ida ro\'yxatdan o\'tish kutilmoqda');
+  msg('mWiz3', 'i', "Router qayta yoqilmoqda (2–3 daqiqa).<br>" + (wiz.ssid || wiz.ssid5 ? "Telefonni <b>" + esc(wiz.ssid5 || wiz.ssid) + "</b> Wi‑Fi'siga qayta ulang." : "Wi‑Fi qaytib chiqqach, telefon o'zi ulanadi."));
+  await sleep(60000);
+  for (var t = 0; t < 30; t++) {
+    if (await ensureLogin()) {
+      var st = await GET('/html/bbsp/common/ontstate.asp', '/index.asp');
+      var p = ctorArgs(st.text || '', 'OntStateInfo')[0], code = p ? p[2].toUpperCase() : '';
+      var ww = code === 'O5' ? await readWan() : null;
+      if (code === 'O5' && ww && ww.status === 'Connected') {
+        step(n, 'done', "Ro'yxatdan o'tdi, internet ulandi");
+        msg('mWiz3', 's', "🎉 Tayyor! Internet ishlayapti. IP: " + esc(ww.ip));
+        $('bWizHome').classList.remove('hidden'); return;
+      }
+      step(n, 'run', 'Kutilmoqda… holat: ' + (PON[code] || code || '—'));
+    }
+    await sleep(8000);
+  }
+  step(n, 'fail', "Internet ulanmadi");
+  msg('mWiz3', 'e', "Router ro'yxatdan o'tmadi yoki internet ulanmadi. Tekshiring: eski router o'chirilganmi, SN to'g'ri yozilganmi, PPPoE login/parol to'g'rimi. Kerak bo'lsa, do'konga murojaat qiling.");
+  $('bWizHome').classList.remove('hidden');
+}
+
+/* ===== Masofaviy yordam: mijoz tomoni ===== */
+var rs = null;
+function api(path, data) {
+  return fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) })
+    .then(function (r) { return r.json(); });
+}
+var BLOCKED = /login\.cgi|logout\.cgi|MdfPwd|getCheckCode|\.\./i;
+var ACT = [[/wlanbasic\/set\.cgi/, "Wi‑Fi sozlamasi o'zgartirildi"], [/wan\/complex\.cgi/, "Internet (PPPoE) sozlamasi o'zgartirildi"],
+  [/ontauth\/set\.cgi/, "SN raqami yozildi"], [/ResetBoard/, "Router qayta yoqildi"], [/wifiaccessctrl\/add\.cgi/, "Qurilmaga ruxsat berildi"],
+  [/wifiaccessctrl\/del\.cgi/, "Qurilma bloklandi"], [/wifiaccessctrl\/set\.cgi/, "Ruxsat rejimi o'zgartirildi"], [/parentalctrl/, "Vaqt chegarasi o'zgartirildi"]];
+function rlog(t) { var d = new Date(), h = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); var e = $('rLog'); if (e.textContent === 'Hozircha hech narsa.') e.innerHTML = ''; e.innerHTML = '<div>' + h + ' — ' + esc(t) + '</div>' + e.innerHTML; }
+async function runRemote(q) {
+  var r = q.req || {}, path = String(r.path || '');
+  if (path.charAt(0) !== '/' || BLOCKED.test(path)) return { status: 403, text: '' };
+  var res = await req(r.method === 'POST' ? 'POST' : 'GET', path, r.body || '', r.referer || '/');
+  var t = res.text || '';
+  if (res.status === 200 && /txt_Password|GetRandCount\.asp/.test(t) && !/OntStateInfo/.test(t)) {
+    if ((await login(savedPass() || 'admintelecom')) === 'ok') res = await req(r.method === 'POST' ? 'POST' : 'GET', path, r.body || '', r.referer || '/');
+  }
+  if (r.method === 'POST') ACT.forEach(function (a) { if (a[0].test(path)) rlog(a[1]); });
+  return res;
+}
+async function remoteStart() {
+  if (!SERVER) return msg('mHome', 'e', "Masofaviy yordam serveri hali sozlanmagan. Do'konga murojaat qiling.");
+  show('pRemote'); $('rCode').textContent = '······'; $('rState').textContent = 'Kod olinmoqda…'; $('rLog').textContent = 'Hozircha hech narsa.';
+  var ip = ''; try { ip = R.myIp(); } catch (e) {}
+  try { var s = await api('/api/session', { ip: ip }); } catch (e) { $('rState').innerHTML = '<span class="bad">Serverga ulanib bo\'lmadi. Internetni tekshiring.</span>'; return; }
+  rs = { code: s.code, secret: s.secret, busy: false };
+  $('rCode').textContent = s.code; $('rState').textContent = 'Usta ulanishini kutyapmiz…';
+  try { R.keepScreen(true); } catch (e) {}
+  remoteLoop(rs);
+}
+async function remoteLoop(me) {
+  while (rs === me) {
+    try {
+      var r = await api('/api/poll', { code: me.code, secret: me.secret });
+      if (r.ended) { if (rs === me) { rs = null; $('rState').innerHTML = "Ulanish tugadi."; try { R.keepScreen(false); } catch (e) {} } return; }
+      $('rState').innerHTML = r.tech ? '<span class="ok">● Usta ulangan</span> · ' + Math.ceil(r.left / 60000) + ' daqiqa qoldi' : 'Usta ulanishini kutyapmiz… (' + Math.ceil(r.left / 60000) + ' daqiqa)';
+      for (var i = 0; i < (r.q || []).length; i++) {
+        var q = r.q[i], res = await runRemote(q);
+        await api('/api/reply', { code: me.code, secret: me.secret, rid: q.rid, res: { status: res.status, text: res.text } });
+      }
+      if (!(r.q || []).length) await sleep(1000);
+    } catch (e) { await sleep(2000); }
+  }
+}
+function remoteStop() {
+  if (rs) { api('/api/end', { code: rs.code, secret: rs.secret }).catch(function () {}); rs = null; }
+  try { R.keepScreen(false); } catch (e) {}
+  show('pHome');
+}
+
+/* ===== Masofaviy yordam: usta tomoni ===== */
+async function techJoin() {
+  var code = $('tCode').value.trim(), key = $('tKey').value;
+  if (!/^\d{6}$/.test(code)) return msg('mTech', 'e', '6 xonali kodni kiriting.');
+  $('bTech').disabled = true; msg('mTech', 'i', 'Ulanilmoqda…');
+  try { var r = await (await fetch(API + '/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, key: key }) })).json(); }
+  catch (e) { r = { error: 'Serverga ulanib bo\'lmadi' }; }
+  $('bTech').disabled = false;
+  if (r.error) return msg('mTech', 'e', r.error);
+  if (!r.phoneOnline) return msg('mTech', 'e', "Mijoz telefoni javob bermayapti. Ilova ochiq turganini so'rang.");
+  window.RS.code = code; window.RS.key = key; window.RS.ip = r.ip || '';
+  try { sessionStorage.setItem('rs', JSON.stringify({ code: code, key: key })); localStorage.setItem('tkey', key); } catch (e) {}
+  if (!window.__REMOTE__) { REMOTE = true; $('tRemote').classList.add('hidden'); $('tTechEnd').classList.remove('hidden'); relayLoop(code); }
+  hideMsg('mTech'); $('subtitle').textContent = 'Masofadan · kod ' + code; show('pHome'); refresh();
+}
+
+/* ===== Vaqt chegarasi (Parental Control) ===== */
+var PC = { tpl: [], dur: [], child: [] }, tmMac = '';
+var PC_BASE = 'InternetGatewayDevice.X_HW_Security.ParentalCtrl';
+async function readPc() {
+  var r = await GET('/html/bbsp/common/parentalctrlinfo.asp', '/html/bbsp/parentalctrl/parentalctrlmac.asp'); var t = r.text || '';
+  var tl = ctorArgs(t, 'TemplatesListExClass'); if (!tl.length) tl = ctorArgs(t, 'TemplatesListClass');
+  PC.tpl = tl.filter(function (a) { return a[0]; }).map(function (a) { return { domain: a[0], id: a[0].split('.').pop(), name: a[1] }; });
+  PC.dur = ctorArgs(t, 'DurationListClass').filter(function (a) { return a[0]; }).map(function (a) { var d = a[0].split('.'); return { domain: a[0], tid: d[d.length - 3], start: a[1], end: a[2], days: a[3] }; });
+  PC.child = ctorArgs(t, 'ChildListClass').filter(function (a) { return a[0]; }).map(function (a) { return { domain: a[0], mac: a[1].toLowerCase(), desc: a[2], tid: String(a[3]) }; });
+}
+function pcChild(mac) { return PC.child.filter(function (c) { return c.mac === mac; })[0]; }
+var DAYN = { 1: 'Du', 2: 'Se', 3: 'Ch', 4: 'Pa', 5: 'Ju', 6: 'Sh', 7: 'Ya' };
+function pcLimitText(mac) {
+  var c = pcChild(mac); if (!c) return '';
+  var d = PC.dur.filter(function (x) { return x.tid === c.tid; });
+  if (!d.length) return 'cheklov bor';
+  var days = d[0].days.split(',').filter(Boolean);
+  return 'ruxsat ' + d.map(function (x) { return x.start + '–' + x.end; }).join(', ') + (days.length === 7 ? '' : ' (' + days.map(function (n) { return DAYN[n]; }).join(',') + ')');
+}
+function hm(v) { var p = v.split(':'); return (+p[0]) * 60 + (+p[1]); }
+function fmt(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+function allowedPeriods(from, to) {
+  var s = hm(from), e = hm(to), out = [];
+  if (s === e) return null;
+  if (s > e) out.push([e, s]);
+  else { if (s > 0) out.push([0, s]); if (e < 1439) out.push([e, 1439]); }
+  return out.map(function (x) { return [fmt(x[0]), fmt(x[1])]; });
+}
+async function pcToken() { var r = await GET('/html/bbsp/parentalctrl/parentalctrltemplate.asp', '/index.asp'); return pageToken(r.text || '') || await randToken(); }
+async function pcDel(domains) {
+  if (!domains.length) return;
+  var tok = await pcToken();
+  await POST('/html/bbsp/parentalctrl/del.cgi?RequestFile=html/bbsp/parentalctrl/parentalctrlmac.asp', domains.map(function (d) { return d + '='; }).join('&') + '&x.X_HW_Token=' + tok, '/html/bbsp/parentalctrl/parentalctrlmac.asp');
+}
+async function pcRemove(mac) {
+  await readPc();
+  var c = pcChild(mac); if (!c) return;
+  await pcDel([c.domain]);
+  var t = PC.tpl.filter(function (x) { return x.id === c.tid && /^RY/.test(x.name); })[0];
+  if (t) await pcDel([t.domain]);
+}
+function openTime(mac) {
+  tmMac = mac; hideMsg('mTm');
+  var d = devCache.filter(function (a) { return a[2].toLowerCase() === mac; })[0];
+  $('tmDev').textContent = (d && d[9] && d[9] !== '--' ? d[9] : mac);
+  var lim = pcLimitText(mac); $('tmCur').textContent = lim || "cheklov yo'q"; $('tmCur').className = 'v ' + (lim ? 'warn' : 'ok');
+  $('bTmDel').classList.toggle('hidden', !lim);
+  show('pTime');
+}
+async function saveTime() {
+  var from = $('tmFrom').value, to = $('tmTo').value;
+  var days = [].slice.call(document.querySelectorAll('#tmDays input:checked')).map(function (i) { return i.value; });
+  if (!from || !to) return msg('mTm', 'e', 'Soatlarni kiriting.');
+  var per = allowedPeriods(from, to);
+  if (!per) return msg('mTm', 'e', "O'chish va yonish vaqti bir xil bo'lmasin.");
+  if (!days.length) return msg('mTm', 'e', 'Kamida bitta kunni belgilang.');
+  $('bTm').disabled = true; msg('mTm', 'i', 'Saqlanmoqda…');
+  try {
+    if (!(await ensureLogin())) throw 0;
+    await pcRemove(tmMac);
+    var name = 'RY' + tmMac.replace(/:/g, '').toUpperCase().slice(-8);
+    var tok = await pcToken();
+    await POST('/html/bbsp/parentalctrl/add.cgi?x_SAVE_A=' + PC_BASE + '.Templates&RequestFile=html/bbsp/parentalctrl/parentalctrltime.asp',
+      'x_SAVE_A.Name=' + name + '&x_SAVE_A.StartDate=&x_SAVE_A.EndDate=&x.X_HW_Token=' + tok, '/html/bbsp/parentalctrl/parentalctrltemplate.asp');
+    await readPc();
+    var t = PC.tpl.filter(function (x) { return x.name === name; })[0];
+    if (!t) throw 'tpl';
+    for (var i = 0; i < per.length; i++) {
+      tok = await pcToken();
+      await POST('/html/bbsp/parentalctrl/add.cgi?x=' + t.domain + '.Duration&y=' + t.domain + '&RequestFile=html/ipv6/not_find_file.asp',
+        'x.StartTime=' + per[i][0] + '&x.EndTime=' + per[i][1] + '&x.RepeatDay=' + days.join(',') + '&y.DurationRight=1&y.DurationPolicy=1&x.X_HW_Token=' + tok,
+        '/html/bbsp/parentalctrl/parentalctrltime.asp');
+    }
+    var d = devCache.filter(function (a) { return a[2].toLowerCase() === tmMac; })[0];
+    var desc = (d && d[9] && d[9] !== '--' ? d[9] : 'Qurilma').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 30) || 'Qurilma';
+    tok = await pcToken();
+    await POST('/html/bbsp/parentalctrl/add.cgi?x=' + PC_BASE + '.MAC&RequestFile=html/bbsp/parentalctrl/parentalctrlmac.asp',
+      'x.MACAddress=' + enc(tmMac.toUpperCase()) + '&x.Description=' + enc(desc) + '&x.TemplateInst=' + t.id + '&x.X_HW_Token=' + tok, '/html/bbsp/parentalctrl/parentalctrlmac.asp');
+    await readPc();
+    var lim = pcLimitText(tmMac);
+    if (!pcChild(tmMac)) throw 'bind';
+    $('tmCur').textContent = lim; $('tmCur').className = 'v warn'; $('bTmDel').classList.remove('hidden');
+    msg('mTm', 's', '✓ Saqlandi. Internet ' + from + ' da o\'chadi, ' + to + ' da yonadi.');
+  } catch (e) { msg('mTm', 'e', "Saqlab bo'lmadi" + (e ? ' (' + e + ')' : '') + '. Qayta urinib ko\'ring.'); }
+  $('bTm').disabled = false;
+}
+async function delTime() {
+  if (!confirm('Vaqt cheklovi olib tashlansinmi?')) return;
+  msg('mTm', 'i', "O'chirilmoqda…");
+  await ensureLogin(); await pcRemove(tmMac); await readPc();
+  $('tmCur').textContent = "cheklov yo'q"; $('tmCur').className = 'v ok'; $('bTmDel').classList.add('hidden');
+  msg('mTm', 's', '✓ Cheklov olib tashlandi.');
+}
+
+/* ===== Usta ilovada ===== */
+function openTech() {
+  if (!SERVER) return msg('mLogin', 'e', 'Masofaviy yordam serveri sozlanmagan.');
+  try { $('tKey').value = localStorage.getItem('tkey') || ''; } catch (e) {}
+  $('tCode').value = ''; hideMsg('mTech'); show('pTech');
+}
+function relaySend(id, m, p, b, ref) {
+  fetch(API + '/api/q', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: RS.code, key: RS.key, rid: id, req: { method: m, path: p, body: b, referer: ref } }) }).catch(function () {});
+}
+async function relayLoop(code) {
+  while (REMOTE && RS.code === code) {
+    try {
+      var d = await (await fetch(API + '/api/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: RS.code, key: RS.key }) })).json();
+      (d.r || []).forEach(function (x) { window._cb(x.rid, x.res); });
+      if (d.ended || d.error) { if (RS.code === code) { alert("Mijoz ulanishni tugatdi yoki muddati o'tdi."); techEnd(); } return; }
+      $('subtitle').textContent = 'Masofadan · kod ' + code + (d.phoneOnline ? ' · ● onlayn' : ' · ○ telefon javob bermayapti');
+      await sleep((d.r || []).length ? 100 : 700);
+    } catch (e) { await sleep(2000); }
+  }
+}
+function techEnd() {
+  if (RS.code) fetch(API + '/api/end', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: RS.code, key: RS.key }) }).catch(function () {});
+  RS.code = ''; REMOTE = false;
+  $('tTechEnd').classList.add('hidden'); $('tRemote').classList.remove('hidden');
+  $('subtitle').textContent = 'Huawei V173-50';
+  show('pLogin');
+}
+
+/* ===== Avtomatik yangilanish ===== */
+var updApk = '';
+async function checkUpdate() {
+  if (window.__REMOTE__) return;
+  var cur = 0; try { cur = R.versionCode(); } catch (e) { return; }
+  try {
+    var v = await (await fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' })).json();
+    if (v.versionCode > cur) {
+      updApk = v.apk; $('updVer').textContent = v.versionName; $('updNotes').textContent = v.notes || '';
+      $('updBox').classList.remove('hidden');
+    }
+  } catch (e) {}
+}
+function doUpdate() { if (updApk) R.open(updApk + '?v=' + Date.now()); }
+
+/* ===== Boshlanish ===== */
+(async function () {
+  checkUpdate();
+  if (REMOTE) { $('tBack').classList.add('hidden'); $('tRemote').classList.add('hidden'); try { var o = JSON.parse(sessionStorage.getItem('rs') || 'null'); if (o) { $('tCode').value = o.code; $('tKey').value = o.key; } } catch (e) {} show('pTech'); return; }
+  var p = savedPass();
+  if (p) { $('lPass').value = p; msg('mLogin', 'i', 'Ulanilmoqda…'); var r = await login(p); if (r === 'ok') { hideMsg('mLogin'); show('pHome'); refresh(); } else hideMsg('mLogin'); }
+})();
+</script>
+</body>
+</html>
+
