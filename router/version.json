@@ -1,6 +1,6 @@
 {
- "versionCode": 8,
- "versionName": "0.8",
+ "versionCode": 9,
+ "versionName": "0.9",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Avtomatik yangilanish, vaqt chegarasi, 2.4/5 GHz alohida"
+ "notes": "Router modeli avtomatik aniqlanadi (V173-50, K662C va boshqalar)"
 }

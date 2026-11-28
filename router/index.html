@@ -63,7 +63,7 @@
 <body>
 <header>
   <div class="logo">R</div>
-  <div><h1>Router Yordamchi</h1><small id="subtitle">Huawei V173-50</small></div>
+  <div><h1>Router Yordamchi</h1><small id="subtitle">Huawei router</small></div>
 </header>
 <div class="wrap">
 
@@ -426,6 +426,7 @@ async function readWan() {
 async function refresh() {
   hideMsg('mHome');
   if (!(await ensureLogin())) { if (REMOTE) { msg('mHome', 'e', "Mijoz telefoni routerdan javob ololmayapti. Telefon routerning Wi‑Fi'siga ulanganini va ilova ochiq turganini so'rang."); return; } show('pLogin'); msg('mLogin', 'e', 'Qayta kirish kerak.'); return; }
+  if (!REMOTE && !window.__model) { try { var ix = await GET('/index.asp', '/'); var mt = /var ProductName = '([^']{1,40})'/.exec(ix.text || ''); if (mt) { window.__model = unesc(mt[1]); $('subtitle').textContent = 'Huawei ' + window.__model; } } catch (e) {} }
   var st = await GET('/html/bbsp/common/ontstate.asp', '/index.asp');
   var p = ctorArgs(st.text || '', 'OntStateInfo')[0];
   var code = p ? p[2].toUpperCase() : '';
@@ -986,7 +987,7 @@ function techEnd() {
   if (RS.code) fetch(API + '/api/end', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: RS.code, key: RS.key }) }).catch(function () {});
   RS.code = ''; REMOTE = false;
   $('tTechEnd').classList.add('hidden'); $('tRemote').classList.remove('hidden');
-  $('subtitle').textContent = 'Huawei V173-50';
+  $('subtitle').textContent = window.__model ? 'Huawei ' + window.__model : 'Huawei router';
   show('pLogin');
 }
 
