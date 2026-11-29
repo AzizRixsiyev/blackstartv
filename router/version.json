@@ -1,6 +1,6 @@
 {
- "versionCode": 17,
- "versionName": "0.17",
+ "versionCode": 18,
+ "versionName": "0.18",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Huawei K662C qo'llab-quvvatlandi (holat, internet va Wi‑Fi sozlamalari)"
+ "notes": "K662C: internet, Wi‑Fi va vaqt cheklovi tuzatildi"
 }

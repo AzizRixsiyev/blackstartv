@@ -1053,14 +1053,14 @@ async function saveTime() {
     for (var i = 0; i < per.length; i++) {
       tok = await pcToken();
       await POST('/html/bbsp/parentalctrl/add.cgi?x=' + t.domain + '.Duration&y=' + t.domain + '&RequestFile=html/ipv6/not_find_file.asp',
-        'x.StartTime=' + per[i][0] + '&x.EndTime=' + per[i][1] + '&x.RepeatDay=' + days.join(',') + '&y.DurationRight=1&y.DurationPolicy=1&x.X_HW_Token=' + tok,
+        'x.StartTime=' + per[i][0] + '&x.EndTime=' + per[i][1] + '&x.RepeatDay=' + days.join(',') + '&y.DurationRight=0&y.DurationPolicy=0&x.X_HW_Token=' + tok,
         '/html/bbsp/parentalctrl/parentalctrltime.asp');
     }
     var d = devCache.filter(function (a) { return a[2].toLowerCase() === tmMac; })[0];
     var desc = (d && d[9] && d[9] !== '--' ? d[9] : 'Qurilma').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 30) || 'Qurilma';
     tok = await pcToken();
     await POST('/html/bbsp/parentalctrl/add.cgi?x=' + PC_BASE + '.MAC&RequestFile=html/bbsp/parentalctrl/parentalctrlmac.asp',
-      'x.MACAddress=' + enc(tmMac.toUpperCase()) + '&x.Description=' + enc(desc) + '&x.TemplateInst=' + t.id + '&x.X_HW_Token=' + tok, '/html/bbsp/parentalctrl/parentalctrlmac.asp');
+      'x.MACAddress=' + enc(tmMac.toLowerCase()) + '&x.Description=' + enc(desc) + '&x.TemplateInst=' + t.id + '&x.X_HW_Token=' + tok, '/html/bbsp/parentalctrl/parentalctrlmac.asp');
     await readPc();
     var lim = pcLimitText(tmMac);
     if (!pcChild(tmMac)) throw 'bind';
