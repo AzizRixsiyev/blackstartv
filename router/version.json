@@ -1,6 +1,6 @@
 {
- "versionCode": 9,
- "versionName": "0.9",
+ "versionCode": 10,
+ "versionName": "0.10",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Router modeli avtomatik aniqlanadi (V173-50, K662C va boshqalar)"
+ "notes": "Qayta yoqish belgisi tuzatildi"
 }
