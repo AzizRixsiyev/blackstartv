@@ -1,6 +1,6 @@
 {
- "versionCode": 28,
- "versionName": "1.6.7",
+ "versionCode": 29,
+ "versionName": "1.6.8",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/BlackStarTV.apk",
- "notes": "Rus tili: Sozlamalar → Til / Язык"
+ "notes": "Keraksiz guruhlarni yashirish: Sozlamalar → Guruhlarni yashirish"
 }

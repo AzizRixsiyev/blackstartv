@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -3634,7 +3634,8 @@ var App = (function () {
 
   var cfg = U.store('cfg') || {};
   function def(k, v) { if (cfg[k] === undefined) cfg[k] = v; }
-  def('url', ''); def('epgUrl', ''); def('lastId', ''); def('aspect', 'fit'); def('autoLast', true); def('epgShift', 0); def('autostart', false); def('buffer', 'mid'); def('uiScale', 100); def('engine', 'auto'); def('detectAu', false); def('userId', ''); def('showSpeed', false); def('deint2', false); def('panelAlpha', 'def'); def('token', ''); def('chFont', 'def'); def('lang', 'uz');
+  def('url', ''); def('epgUrl', ''); def('lastId', ''); def('aspect', 'fit'); def('autoLast', true); def('epgShift', 0); def('autostart', false); def('buffer', 'mid'); def('uiScale', 100); def('engine', 'auto'); def('detectAu', false); def('userId', ''); def('showSpeed', false); def('deint2', false); def('panelAlpha', 'def'); def('token', ''); def('chFont', 'def'); def('lang', 'uz'); if (!cfg.hidGrp || typeof cfg.hidGrp !== 'object') cfg.hidGrp = {};
+  function grpHidden(g) { return !!cfg.hidGrp[g]; }
   function tokenTpl() { return (window.BST_CONFIG || {}).tokenUrl || ''; }
   function tokenUrl(t) { return tokenTpl().replace('{token}', encodeURIComponent(t)); }
   function saveCfg() { U.store('cfg', cfg); }
@@ -3686,9 +3687,12 @@ var App = (function () {
     var fl = [];
     for (i = 0; i < channels.length; i++) if (isFav(channels[i])) fl.push(channels[i]);
     groups.push({ name: '★ Sevimlilar', list: fl, special: 'fav' });
-    groups.push({ name: 'Barcha kanallar', list: channels, special: 'all' });
+    var all = [];
+    for (i = 0; i < channels.length; i++) if (!grpHidden(channels[i].group)) all.push(channels[i]);
+    groups.push({ name: 'Barcha kanallar', list: all, special: 'all' });
     for (i = 0; i < channels.length; i++) {
       c = channels[i]; g = c.group;
+      if (grpHidden(g)) continue; // Sozlamalarda yashirilgan guruh
       if (!map[g]) { map[g] = []; order.push(g); }
       map[g].push(c);
     }
@@ -4352,6 +4356,7 @@ var App = (function () {
       { id: 'showSpeed', lbl: 'Tezlikni doim ko\'rsatish', type: 'bool' },
       { id: 'uiScale', lbl: 'Interfeys o\'lchami', type: 'choice', opts: [100, 95, 90, 85, 80], names: { 100: '100%', 95: '95%', 90: '90%', 85: '85%', 80: '80%' } },
       { id: 'chFont', lbl: 'Shrift o\'lchami (barcha yozuvlar)', type: 'choice', opts: ['def', 80, 90, 115, 130, 150], names: { def: 'Odatiy', 80: 'Kichik (80%)', 90: '90%', 115: '115%', 130: 'Katta (130%)', 150: 'Juda katta (150%)' } },
+      { id: 'grps', lbl: 'Guruhlarni yashirish', type: 'action' },
       { id: 'panelAlpha', lbl: 'Menyu shaffofligi', type: 'choice', opts: ['def', 20, 40, 60, 80], names: { def: 'Odatiy', 20: '20%', 40: '40%', 60: '60%', 80: '80%' } },
       { id: 'aspect', lbl: 'Ekran o\'lchami', type: 'choice', opts: ASPECTS, names: ASPECT_NAMES },
       { id: 'buffer', lbl: 'Bufer (internet uzilsa)', type: 'choice', opts: BUFS, names: BUF_NAMES },
@@ -4374,7 +4379,7 @@ var App = (function () {
     if (M.on && !again) { setOrient('landscape'); setTimeout(function () { openSettings(first, true); }, 600); return; }
     if (view === 'panel') closePanel();
     hideInfo();
-    S.items = settingsItems(); S.first = !!first || !channels.length;
+    S.mode = ''; S.items = settingsItems(); S.first = !!first || !channels.length;
     S.sel = 0; S.editing = null;
     view = 'settings';
     $('setSub').textContent = S.first ? (tokenTpl() ? 'Boshlash uchun IPTV token yoki pleylist (M3U) manzilini kiriting' : 'Boshlash uchun IPTV pleylist (M3U) manzilini kiriting') : 'Sozlamalar';
@@ -4391,6 +4396,7 @@ var App = (function () {
   function settingVal(it) {
     var v = cfg[it.id];
     if (it.type === 'choice') return '<span class="arr" data-d="-1">◀</span>' + it.names[v] + '<span class="arr" data-d="1">▶</span>';
+    if (it.type === 'gbool') return '<span class="arr" data-d="-1">◀</span>' + (grpHidden(it.g) ? '<span style="color:#ff7043">Yashirin</span>' : 'Ko\'rinadi') + '<span class="arr" data-d="1">▶</span>';
     if (it.type === 'bool') return '<span class="arr" data-d="-1">◀</span>' + (v ? 'Ha' : 'Yo\'q') + '<span class="arr" data-d="1">▶</span>';
     if (it.type === 'shift') return '<span class="arr" data-d="-1">◀</span>' + (v > 0 ? '+' : '') + v + ' soat<span class="arr" data-d="1">▶</span>';
     return '';
@@ -4441,6 +4447,7 @@ var App = (function () {
   function changeSetting(it, d) {
     if (it.type === 'choice') { cfg[it.id] = it.opts[(it.opts.indexOf(cfg[it.id]) + d + it.opts.length) % it.opts.length]; if (it.id === 'aspect') Player.setAspect(cfg.aspect); if (it.id === 'uiScale') U.setUiScale(cfg.uiScale); if (it.id === 'panelAlpha') applyPanelAlpha(); if (it.id === 'chFont') applyChFont(); if (it.id === 'lang') { readInputs(); saveCfg(); setTimeout(function () { location.reload(); }, 150); return; } if (it.id === 'buffer') { Player.setBuffer(cfg.buffer); if (playing) startPlay(playing); } }
     else if (it.type === 'bool') { cfg[it.id] = !cfg[it.id]; if (it.id === 'detectAu') { Player.setDetectAu(cfg.detectAu); if (playing) startPlay(playing); } if (it.id === 'autostart' && window.BSTNative && BSTNative.setAutostart) BSTNative.setAutostart(cfg.autostart); if (it.id === 'deint2' && window.BSTNative && BSTNative.setDeint) BSTNative.setDeint(cfg.deint2); }
+    else if (it.type === 'gbool') { if (grpHidden(it.g)) delete cfg.hidGrp[it.g]; else cfg.hidGrp[it.g] = 1; saveCfg(); renderSettings(); return; }
     else if (it.type === 'shift') { cfg.epgShift = Math.max(-12, Math.min(12, cfg.epgShift + d)); }
     else return;
     readInputs(); saveCfg(); renderSettings();
@@ -4475,11 +4482,32 @@ var App = (function () {
   }
 
   function closeSettings() {
+    if (S.mode === 'groups') { S.mode = ''; saveCfg(); buildGroups(); P.gi = groupIndex('all'); P.ci = 0; if (M.on) mobRender(true); }
     if (phoneApp() && M.forced === 'landscape') setOrient('user');
     stopEdit();
     $('settings').classList.add('hidden');
     document.body.classList.remove('solid');
     view = 'none';
+  }
+
+  /* ---- Guruhlarni yashirish (Sozlamalar ichida) ---- */
+  function openGroupSel() {
+    var cnt = {}, order = [], i, g, it = [{ id: 'gdone', lbl: '\u2714 Tayyor', type: 'action' }];
+    for (i = 0; i < channels.length; i++) { g = channels[i].group; if (!(g in cnt)) { cnt[g] = 0; order.push(g); } cnt[g]++; }
+    for (i = 0; i < order.length; i++) it.push({ id: 'grp', g: order[i], lbl: (order[i] || '—') + '  (' + cnt[order[i]] + ')', type: 'gbool' });
+    S.mode = 'groups'; S.items = it; S.sel = 0;
+    $('setSub').textContent = 'Guruhlarni yashirish — OK yoki \u25C0 \u25B6 bilan almashtiring';
+    renderSettings();
+  }
+  function closeGroupSel() {
+    S.mode = ''; saveCfg();
+    var gname = curGroup() && curGroup().special;
+    buildGroups(); P.gi = groupIndex(gname || 'all'); P.ci = 0;
+    if (M.on) mobRender(true);
+    S.items = settingsItems(); S.sel = 0;
+    for (var i = 0; i < S.items.length; i++) if (S.items[i].id === 'grps') S.sel = i;
+    $('setSub').textContent = 'Sozlamalar';
+    renderSettings();
   }
 
   function settingsKey(k) {
@@ -4502,6 +4530,7 @@ var App = (function () {
         else changeSetting(it, 1);
         break;
       case 'back':
+        if (S.mode === 'groups') { closeGroupSel(); break; }
         readInputs(); saveCfg();
         if (S.first) askExit(); else closeSettings();
         break;
@@ -4515,6 +4544,8 @@ var App = (function () {
     if (id === 'upd') { closeSettings(); checkUpdate(true); }
     else if (id === 'winsize') { window.BSTDesktop.fullscreen(); }
     else if (id === 'winmin') { window.BSTDesktop.minimize(); }
+    else if (id === 'grps') openGroupSel();
+    else if (id === 'gdone') closeGroupSel();
     else openDiag();
   }
   var updBusy = false;
@@ -4801,6 +4832,7 @@ var App = (function () {
   }
 
   function key(k) {
+    if (k === 'cast') { if (view === 'panel') closePanel(); castScreen(); return; }
     if (k === 'arxiv') { if (view === 'panel') closePanel(); if (!playing || !playing.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; } showCtl(true); return; }
     if (k === 'back' && view === 'none' && mobBack()) return;
     if (view === 'pay') { if (k === 'ok' || k === 'back') closePayWarn(); return; }
@@ -4853,8 +4885,29 @@ var App = (function () {
 
   var swipe = { y: 0, startY: 0, acc: 0, moved: false, col: -1 };
 
+  // Telefon: video chetiga ikki marta bosish — 10 soniya orqaga / oldinga
+  var dbl = { t: 0, zone: 0, at: 0 };
   function onTap(e) {
     if (swipe.moved) { swipe.moved = false; return; }
+    if (phoneApp() && view === 'none' && playing && e.clientX !== undefined) {
+      var w = window.innerWidth, zone = e.clientX < w * 0.35 ? -1 : e.clientX > w * 0.65 ? 1 : 0;
+      if (zone) {
+        if (dbl.t && dbl.zone === zone && Date.now() - dbl.at < 350) {
+          clearTimeout(dbl.t); dbl.t = 0;
+          if (zone > 0 && !archive) { toast('Jonli efir'); return; }
+          seekLabel(zone < 0 ? '\u23EA 10 s' : '10 s \u23E9'); setTimeout(function () { seekLabel(''); }, 700);
+          seekApply(nowAbs() + zone * 10000, 5000);
+          return;
+        }
+        clearTimeout(dbl.t); dbl.zone = zone; dbl.at = Date.now();
+        var ev = { target: e.target, clientX: e.clientX };
+        dbl.t = setTimeout(function () { dbl.t = 0; onTapOne(ev); }, 300);
+        return;
+      }
+    }
+    onTapOne(e);
+  }
+  function onTapOne(e) {
     var t = e.target, a;
     if ((a = attr(t, 'data-k'))) { key(a.v); return; }
     if (view === 'pay' || view === 'diag') return;
@@ -5045,6 +5098,12 @@ var App = (function () {
   /* ================= Telefon: vertikal holat (tepada video, pastda kanallar) ================= */
   // Faqat telefon versiyasida (BST_PHONEAPP). TV box va boshqa platformalarga ta'sir qilmaydi.
   var M = { on: false, grp: 'all', q: '', vh: 0, forced: '' };
+  // Telefon ekranini televizorga uzatish (Samsung Smart View / Android "Uzatish")
+  function castScreen() {
+    var ok = false;
+    try { ok = window.BSTNative && BSTNative.castScreen && BSTNative.castScreen(); } catch (e) {}
+    if (!ok) toast('Ekranni uzatish oynasi ochilmadi', 4000);
+  }
   function phoneApp() { return !!window.BST_PHONEAPP; }
   function setOrient(m) { M.forced = m; try { if (window.BSTNative && BSTNative.setOrientation) BSTNative.setOrientation(m); } catch (e) {} }
   function mobCheck() {
@@ -5069,7 +5128,7 @@ var App = (function () {
   }
   function mobGroups() {
     var out = [{ k: 'fav', n: '⭐ Sevimlilar' }, { k: 'all', n: 'Hammasi' }], seen = {}, i;
-    for (i = 0; i < channels.length; i++) if (channels[i].group && !seen[channels[i].group]) { seen[channels[i].group] = 1; out.push({ k: 'g:' + channels[i].group, n: channels[i].group }); }
+    for (i = 0; i < channels.length; i++) if (channels[i].group && !seen[channels[i].group] && !grpHidden(channels[i].group)) { seen[channels[i].group] = 1; out.push({ k: 'g:' + channels[i].group, n: channels[i].group }); }
     return out;
   }
   function mobList() {
@@ -5077,7 +5136,7 @@ var App = (function () {
     for (i = 0; i < channels.length; i++) {
       c = channels[i];
       if (q) { if (c.name.toLowerCase().indexOf(q) >= 0) out.push(c); continue; }
-      if (M.grp === 'all' || (M.grp === 'fav' && isFav(c)) || M.grp === 'g:' + c.group) out.push(c);
+      if ((M.grp === 'all' && !grpHidden(c.group)) || (M.grp === 'fav' && isFav(c)) || M.grp === 'g:' + c.group) out.push(c);
     }
     return out;
   }
@@ -5129,6 +5188,7 @@ var App = (function () {
     if ((a = attr(t, 'data-mc'))) { playChannel(mobShown[+a.v], mobList()); mobRender(); return; }
     if ((a = attr(t, 'data-mp'))) { var ar = mobArch; mobSheet(null); playArchive(ar.c, ar.l[+a.v]); mobRender(); return; }
     if (attr(t, 'data-mx') || t === $('msheet')) { mobSheet(null); return; }
+    if (attr(t, 'data-mcast')) { castScreen(); return; }
     if (attr(t, 'data-mset')) { setOrient('landscape'); setTimeout(function () { openSettings(); }, 400); return; }
   }
   var MOB_CSS = '' +
@@ -5168,7 +5228,7 @@ var App = (function () {
     var st = document.createElement('style'); st.textContent = MOB_CSS; document.head.appendChild(st);
     var d = document.createElement('div');
     d.innerHTML = '<div id="mfs" class="hidden">\u26F6</div>' +
-      '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
+      '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-mcast="1">\uD83D\uDCFA</div><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
       '<div id="msheet" class="hidden"><div id="msheetIn"></div></div>' +
       '<div id="mseek" class="hidden"></div>' +
       '<div id="mctl" class="hidden"><div id="mbar"><span id="mbL"></span><i><b id="mbFill"></b><u id="mbKnob"></u></i><span id="mbR">Jonli</span></div><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="back">\u23EA 30s</div><div data-mc2="fwd">30s \u23E9</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
@@ -5185,6 +5245,8 @@ var App = (function () {
     ['touchstart', 'touchmove', 'touchend'].forEach(function (ev) { $('mbar').addEventListener(ev, barTouch, false); });
     document.body.classList.add('phoneapp');
     var hs = document.querySelector('#panel .hints'), fav = hs && hs.querySelector('[data-k="red"]');
+    var sb = hs && hs.querySelector('[data-k="blue"]');
+    if (sb) { var cb = document.createElement('span'); cb.setAttribute('data-k', 'cast'); cb.innerHTML = '\uD83D\uDCFA TV ga uzatish'; hs.appendChild(cb); }
     if (fav) { var ab = document.createElement('span'); ab.setAttribute('data-k', 'arxiv'); ab.innerHTML = '<i class="k" style="background:#f5b400"></i>\u23EA Arxiv'; hs.insertBefore(ab, fav); }
     window.addEventListener('resize', function () { setTimeout(mobCheck, 50); });
     setInterval(function () { if (M.on) mobRender(); }, 60000);
@@ -5194,7 +5256,8 @@ var App = (function () {
   var SK = { off: 0, base: 0, active: false }, ctlT = 0;
   function nowAbs() {
     if (archive && archive.prog) { var st = Player.stats() || {}; return archive.prog.s + (st.pos || 0); }
-    return Date.now();
+    // jonli efir buferda biroz orqada ketadi (Sozlamalar -> Bufer)
+    return Date.now() - ({ low: 10, mid: 20, high: 30 }[cfg.buffer] || 20) * 1000;
   }
   function fmtOff(ms) {
     var s = Math.round(Math.abs(ms) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
@@ -5210,10 +5273,10 @@ var App = (function () {
     el.classList.remove('hidden');
   }
   var archVod = false; // arxiv oqimi ichida siljish mumkinmi (server VOD bersa)
-  function seekApply(abs) {
+  function seekApply(abs, tol) {
     var ch = playing, now = Date.now();
     if (!ch) return;
-    if (abs >= now - 20000) { if (archive) backToLive(); else toast('Jonli efir'); return; }
+    if (abs >= now - (tol || 20000)) { if (archive) backToLive(); else toast('Jonli efir'); return; }
     if (!ch.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; }
     var min = now - (ch.catchup.days || 1) * 86400000 + 120000;
     if (abs < min) abs = min;
