@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "▦ Ekranni bo'lish (S)": "▦ Разделить экран (S)", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -4632,6 +4632,7 @@ var App = (function () {
     var bar = document.createElement('div');
     bar.id = 'deskBar';
     bar.innerHTML = '<span class="db" data-a="menu" title="Kanallar ro\'yxati (Enter)">☰ Kanallar</span>' +
+      (Player.mvSupported() ? '<span class="db" data-a="split" title="Ekranni bo\'lish (S)">▦ Ekranni bo\'lish</span>' : '') +
       '<span class="db" data-a="set" title="Sozlamalar">⚙</span>' +
       '<span class="db" data-a="help" title="Yo\'riqnoma">?</span>' +
       '<span class="db" data-a="size" title="Oyna o\'lchami (F11)">🗗</span>' +
@@ -4645,6 +4646,7 @@ var App = (function () {
       var a = e.target.getAttribute('data-a'); e.stopPropagation();
       if (a === 'menu') { if (view === 'none') openPanel(); else if (view === 'panel') closePanel(); }
       else if (a === 'set') openSettings(false);
+      else if (a === 'split') askSplit();
       else if (a === 'help') deskHelp();
       else if (a === 'size') D.fullscreen();
       else if (a === 'min') D.minimize();
@@ -4874,7 +4876,7 @@ var App = (function () {
       else if (c >= 96 && c <= 105) k = String(c - 96);
       else if (!inInput) {
         var ch = String.fromCharCode(c).toLowerCase(); // klaviatura bilan sinash uchun
-        k = { r: 'red', g: 'green', y: 'yellow', b: 'blue', i: 'info', m: 'menu' }[ch];
+        k = { r: 'red', g: 'green', y: 'yellow', b: 'blue', i: 'info', m: 'menu', s: 'split' }[ch];
       }
     }
     if (!k) return;
