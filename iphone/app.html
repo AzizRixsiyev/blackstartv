@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -656,6 +656,8 @@ var I18N = (function () {
     [/^O'qishda xato: (.*)$/, 'Ошибка чтения: $1'],
     [/^(Bugun|Kecha|Yakshanba|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba)(\b.*)$/, function (m, d, rest) { return (d === 'Bugun' ? 'Сегодня' : d === 'Kecha' ? 'Вчера' : DAYS[d]) + rest; }],
     [/^ga yuboring$/, 'отправьте'],
+    [/^Ekran (\d) ga bo'lindi\. .*$/, 'Экран разделён на $1. Нажмите на экран — звук будет с него, нажмите ещё раз — выбор канала'],
+    [/^(\d)-ekran: «(.*)» ochilmadi, qayta urinilmoqda\.\.\.$/, 'Экран $1: «$2» не открылся, повтор...'],
     [/^◀ (\d+) soat$/, '◀ $1 ч'], [/^◀ (\d+) kun$/, '◀ $1 дн.'],
     [/^Polzunok: oxirgi (\d+) soat$/, 'Шкала: последние $1 ч'], [/^Polzunok: oxirgi (\d+) kun$/, 'Шкала: последние $1 дн.'],
     [/^📼 (\d\d:\d\d)  → Jonli$/, '📼 $1  → Эфир'],
@@ -1209,6 +1211,11 @@ var Player = (function () {
 
   return {
     init: function (fn) { listener = fn; impl.init(); },
+    // Ekranni bo'lish (Android): rects — [[x,y,w,h], ...] oyna ulushida, 0 — asosiy pleyer
+    mvSupported: function () { return U.platform === 'android' && !!(window.BSTNative && window.BSTNative.mvSet); },
+    mvSet: function (rects, active) { try { window.BSTNative.mvSet(JSON.stringify(rects), active | 0); } catch (e) {} },
+    mvPlay: function (i, url) { try { window.BSTNative.mvPlay(i | 0, url); } catch (e) {} },
+    mvActive: function (i) { try { window.BSTNative.mvActive(i | 0); } catch (e) {} },
     play: function (url, headers, eng) { curUrl = url; impl.play(url, headers, eng); },
     // Ovozni bir pog'ona o'zgartirish; yangi daraja (0..100) yoki -1
     volumeStep: function (d) {
@@ -3702,6 +3709,7 @@ var App = (function () {
     // Rangli tugmasiz pultlar uchun: amallar guruhlar ro'yxatining oxirida
     groups.push({ name: '\uD83D\uDD0D Qidiruv', list: [], action: 'search' });
     groups.push({ name: '\uD83E\uDE7A Tekshirish', list: [], action: 'diag' });
+    if (Player.mvSupported && Player.mvSupported()) groups.push({ name: '\u25A6 Ekranni bo\'lish', list: [], action: 'split' });
     groups.push({ name: '\u2699 Sozlamalar', list: [], action: 'settings' });
   }
 
@@ -3833,6 +3841,12 @@ var App = (function () {
 
   function playChannel(ch, list) {
     if (!ch) return;
+    if (MV.n > 1 && MV.act > 0) { // qo'shimcha ekranga kanal
+      MV.ch[MV.act] = ch; if (list && list.length) zapList = list;
+      Player.mvPlay(MV.act, ch.url); mvDraw(true); if (M.on) mobRender();
+      return;
+    }
+    if (MV.n > 1) MV.ch[0] = ch;
     archive = null;
     playing = ch; retry = 0; started = false;
     clearTimeout(retryT); netBadge('');
@@ -3847,8 +3861,9 @@ var App = (function () {
 
   function zap(d) {
     if (!playing) return;
-    var l = zapList.length ? zapList : channels, i = l.indexOf(playing);
-    if (i < 0) { l = channels; i = l.indexOf(playing); }
+    var ref = MV.n > 1 && MV.act > 0 && MV.ch[MV.act] ? MV.ch[MV.act] : playing;
+    var l = zapList.length ? zapList : channels, i = l.indexOf(ref);
+    if (i < 0) { l = channels; i = l.indexOf(ref); }
     i = (i + d + l.length) % l.length;
     playChannel(l[i], l);
   }
@@ -3950,6 +3965,9 @@ var App = (function () {
       } else toast(msg, 8000);
     } else if (ev === 'error' && archive && !started) {
       archiveFail(msg);
+    } else if (ev === 'mverr') {
+      var mi = +msg; if (MV.n > 1 && MV.ch[mi]) toast((mi + 1) + '-ekran: «' + MV.ch[mi].name + '» ochilmadi, qayta urinilmoqda...', 3000);
+    } else if (ev === 'mvok') {
     } else if (ev === 'ended' && archive && archive.vod) {
       backToLive(); // arxiv bo'lagi tugadi — jonli efirga
     } else if (ev === 'error' || ev === 'ended') {
@@ -3969,6 +3987,7 @@ var App = (function () {
   var infoT = 0;
   function showInfo(keep) {
     if (!playing) return;
+    if (MV.n > 1) { hideInfo(); mvDraw(true); return; } // ekran bo'lingan: nomlar bo'laklarda ko'rinadi
     var ch = playing, cur = EPG.current(ch);
     if (archive && archive.ch === ch) {
       var ap = archive.prog, nx = null, al = cur.list, ai;
@@ -4180,6 +4199,7 @@ var App = (function () {
     if (g.action === 'search') openSearch();
     else if (g.action === 'settings') { closePanel(); openSettings(); }
     else if (g.action === 'diag') { openDiag(); }
+    else if (g.action === 'split') { askSplit(); }
     return true;
   }
 
@@ -4847,6 +4867,8 @@ var App = (function () {
   }
 
   function key(k) {
+    if (k === 'split') { askSplit(); return; }
+    if (MV.n > 1 && view === 'none' && mvKey(k)) return;
     if (k === 'cast') { if (view === 'panel') closePanel(); castScreen(); return; }
     if (k === 'arxiv') { if (view === 'panel') closePanel(); if (!playing || !playing.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; } showCtl(true); return; }
     if (k === 'back' && view === 'none' && mobBack()) return;
@@ -4904,7 +4926,7 @@ var App = (function () {
   var dbl = { t: 0, zone: 0, at: 0 };
   function onTap(e) {
     if (swipe.moved) { swipe.moved = false; return; }
-    if (phoneApp() && view === 'none' && playing && e.clientX !== undefined) {
+    if (phoneApp() && view === 'none' && playing && MV.n < 2 && e.clientX !== undefined) {
       var w = window.innerWidth, zone = e.clientX < w * 0.35 ? -1 : e.clientX > w * 0.65 ? 1 : 0;
       if (zone) {
         if (dbl.t && dbl.zone === zone && Date.now() - dbl.at < 350) {
@@ -4924,6 +4946,10 @@ var App = (function () {
   }
   function onTapOne(e) {
     var t = e.target, a;
+    if (MV.n > 1 && view === 'none' && e.clientX !== undefined) {
+      var ti = mvTileAt(e.clientX, e.clientY);
+      if (ti >= 0) { if (ti !== MV.act) mvSetAct(ti); else openPanel(); return; }
+    }
     if ((a = attr(t, 'data-k'))) { key(a.v); return; }
     if (view === 'pay' || view === 'diag') return;
 
@@ -5034,6 +5060,7 @@ var App = (function () {
     swipe.y = p.clientY; swipe.acc += dy;
     if (Math.abs(p.clientY - swipe.startY) > 15 * k) swipe.moved = true;
     // Video ustida: gorizontal surish — ovoz (chapdan o'ngga — baland, o'ngdan chapga — past)
+    if (view === 'none' && MV.n > 1) return; // ekran bo'lingan: faqat bosish
     if (view === 'none') {
       var dxAll = p.clientX - swipe.startX, dyAll = p.clientY - swipe.startY;
       if (!swipe.dir && (Math.abs(dxAll) > 20 * k || Math.abs(dyAll) > 20 * k)) swipe.dir = Math.abs(dxAll) > Math.abs(dyAll) ? 'h' : 'v';
@@ -5072,6 +5099,7 @@ var App = (function () {
     if (view === 'panel' && swipe.moved && swipe.col >= 0 && Date.now() - swipe.t < 120) startFling(swipe.col, swipe.v, swipe.step || 40);
     if (phoneApp() && SK.active) { seekEnd(); setTimeout(function () { swipe.moved = false; }, 80); return; }
     // Panel yopiq bo'lsa: tepaga/pastga surish — kanal almashtirish
+    if (MV.n > 1 && view === 'none') return;
     if (swipe.adj) { swipe.adj = false; setTimeout(function () { swipe.moved = false; }, 80); return; }
     if (view === 'none' && swipe.moved && swipe.dir !== 'h') {
       var total = swipe.startY - e.changedTouches[0].clientY;
@@ -5123,9 +5151,9 @@ var App = (function () {
   function setOrient(m) { M.forced = m; try { if (window.BSTNative && BSTNative.setOrientation) BSTNative.setOrientation(m); } catch (e) {} }
   function mobCheck() {
     if (!phoneApp()) return;
-    var w = window.innerWidth, h = window.innerHeight, on = h > w * 1.15;
-    if (on === M.on && (!on || M.vh === Math.round(w * 9 / 16))) return;
-    M.on = on; M.vh = Math.round(w * 9 / 16);
+    var w = window.innerWidth, h = window.innerHeight, on = h > w * 1.15, vh = Math.round(w * 9 / 16) * (MV.n > 1 ? 2 : 1);
+    if (on === M.on && (!on || M.vh === vh)) { if (MV.n > 1) mvApply(false); return; }
+    M.on = on; M.vh = vh;
     document.body.classList[on ? 'add' : 'remove']('mport');
     var mob = $('mob');
     if (on) {
@@ -5136,8 +5164,10 @@ var App = (function () {
       $('mfs').style.top = '10px';
       mob.classList.remove('hidden'); $('mfs').classList.remove('hidden');
       mobRender(true);
+      if (MV.n > 1) mvApply(false);
     } else {
       U.setFitBox(null);
+      if (MV.n > 1) setTimeout(function () { mvApply(false); }, 50);
       mob.classList.add('hidden'); $('mfs').classList.add('hidden'); $('mctl').classList.add('hidden'); $('mseek').classList.add('hidden'); mobSheet(null);
     }
   }
@@ -5164,7 +5194,7 @@ var App = (function () {
     var l = mobList(); mobShown = l.slice(0, 400); h = '';
     for (i = 0; i < mobShown.length; i++) {
       var c = mobShown[i], cur = EPG.current(c);
-      h += '<div class="mc' + (c === playing ? ' on' : '') + '" data-mc="' + i + '">' +
+      h += '<div class="mc' + (c === (MV.n > 1 ? MV.ch[MV.act] : playing) ? ' on' : '') + '" data-mc="' + i + '">' +
         '<div class="ml">' + logoHtml(c) + '</div>' +
         '<div class="mn"><div>' + U.esc(c.name) + '</div><small>' + U.esc(cur.now ? U.hhmm(new Date(cur.now.s)) + '  ' + cur.now.t : c.group || '') + '</small></div>' +
         (c.catchup ? '<div class="ma" data-ma="' + i + '">⏪</div>' : '') +
@@ -5204,6 +5234,7 @@ var App = (function () {
     if ((a = attr(t, 'data-mp'))) { var ar = mobArch; mobSheet(null); playArchive(ar.c, ar.l[+a.v]); mobRender(); return; }
     if (attr(t, 'data-mx') || t === $('msheet')) { mobSheet(null); return; }
     if (attr(t, 'data-mcast')) { castScreen(); return; }
+    if (attr(t, 'data-msplit')) { askSplit(); return; }
     if (attr(t, 'data-mset')) { setOrient('landscape'); setTimeout(function () { openSettings(); }, 400); return; }
   }
   var MOB_CSS = '' +
@@ -5244,7 +5275,7 @@ var App = (function () {
     var st = document.createElement('style'); st.textContent = MOB_CSS; document.head.appendChild(st);
     var d = document.createElement('div');
     d.innerHTML = '<div id="mfs" class="hidden">\u26F6</div>' +
-      '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-mcast="1">\uD83D\uDCFA</div><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
+      '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-msplit="1">\u25A6</div><div class="mbtn" data-mcast="1">\uD83D\uDCFA</div><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
       '<div id="msheet" class="hidden"><div id="msheetIn"></div></div>' +
       '<div id="mseek" class="hidden"></div>' +
       '<div id="mctl" class="hidden"><div id="mbar"><span id="mbL"></span><i><b id="mbFill"></b><u id="mbKnob"></u></i><span id="mbR">Jonli</span></div><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="bh">\u00AB1 soat</div><div data-mc2="back">\u23EA30s</div><div data-mc2="fwd">30s\u23E9</div><div data-mc2="fh">1 soat\u00BB</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
@@ -5261,6 +5292,7 @@ var App = (function () {
     ['touchstart', 'touchmove', 'touchend'].forEach(function (ev) { $('mbar').addEventListener(ev, barTouch, false); });
     document.body.classList.add('phoneapp');
     var hs = document.querySelector('#panel .hints'), fav = hs && hs.querySelector('[data-k="red"]');
+    if (hs) { var sp = document.createElement('span'); sp.setAttribute('data-k', 'split'); sp.innerHTML = '\u25A6 2 ekran'; hs.appendChild(sp); }
     var sb = hs && hs.querySelector('[data-k="blue"]');
     if (sb) { var cb = document.createElement('span'); cb.setAttribute('data-k', 'cast'); cb.innerHTML = '\uD83D\uDCFA TV ga uzatish'; hs.appendChild(cb); }
     if (fav) { var ab = document.createElement('span'); ab.setAttribute('data-k', 'arxiv'); ab.innerHTML = '<i class="k" style="background:#f5b400"></i>\u23EA Arxiv'; hs.insertBefore(ab, fav); }
@@ -5412,6 +5444,94 @@ var App = (function () {
     return false;
   }
 
+
+  /* ================= Ekranni bo'lish: bir vaqtda 2–4 kanal (telefonda 2) ================= */
+  var MV = { n: 1, act: 0, ch: [], lblT: 0 };
+  function mvMax() { return phoneApp() ? 2 : 4; }
+  function mvRects() {
+    var n = MV.n, r;
+    if (n === 2) r = M.on ? [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] : [[0, 0.25, 0.5, 0.5], [0.5, 0.25, 0.5, 0.5]];
+    else if (n === 3) r = [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0.25, 0.5, 0.5, 0.5]];
+    else r = [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]];
+    // telefon tik holatda — faqat tepadagi video qismida
+    var ah = M.on ? M.vh / window.innerHeight : 1;
+    return r.map(function (q) { return [q[0], q[1] * ah, q[2], q[3] * ah]; });
+  }
+  function mvDraw(showLabels) {
+    var o = $('mvo');
+    if (!o) { o = document.createElement('div'); o.id = 'mvo'; document.body.appendChild(o);
+      var st = document.createElement('style');
+      st.textContent = '#mvo{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40}' +
+        '.mvt{position:absolute;box-sizing:border-box;border:2px solid rgba(255,255,255,.12)}.mvt.act{border:3px solid #f5b400}' +
+        '.mvt span{position:absolute;left:6px;top:6px;max-width:90%;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:600 13px Roboto,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.mvt.act span{background:#f5b400;color:#000}#mvo.nolbl .mvt span{display:none}#mvo.nolbl .mvt.act span{display:block}';
+      document.head.appendChild(st); }
+    if (MV.n < 2) { o.innerHTML = ''; return; }
+    var r = mvRects(), W = window.innerWidth, H = window.innerHeight, h = '', i, c;
+    for (i = 0; i < r.length; i++) {
+      c = MV.ch[i];
+      h += '<div class="mvt' + (i === MV.act ? ' act' : '') + '" style="left:' + Math.round(r[i][0] * W) + 'px;top:' + Math.round(r[i][1] * H) + 'px;width:' + Math.round(r[i][2] * W) + 'px;height:' + Math.round(r[i][3] * H) + 'px">' +
+        '<span>' + (i === MV.act ? '🔊 ' : '') + U.esc(c ? c.name : '—') + '</span></div>';
+    }
+    o.innerHTML = h;
+    o.className = showLabels ? '' : 'nolbl';
+    clearTimeout(MV.lblT);
+    if (showLabels) MV.lblT = setTimeout(function () { mvDraw(false); }, 4000);
+  }
+  function mvApply(labels) {
+    if (MV.n < 2) return;
+    Player.mvSet(mvRects(), MV.act);
+    mvDraw(labels !== false);
+  }
+  function mvStart(n) {
+    n = Math.max(1, Math.min(mvMax(), n | 0));
+    if (n < 2) { mvStop(); return; }
+    if (!playing) { toast('Avval kanal tanlang'); return; }
+    var old = MV.n; MV.n = n; MV.act = Math.min(MV.act, n - 1);
+    MV.ch[0] = playing;
+    var l = zapList.length ? zapList : channels, k = Math.max(0, l.indexOf(playing)), i;
+    for (i = 1; i < n; i++) if (!MV.ch[i] || i >= old) { k = (k + 1) % l.length; MV.ch[i] = l[k]; }
+    MV.ch.length = n;
+    if (M.on) { M.vh = 0; mobCheck(); }
+    Player.mvSet(mvRects(), MV.act);
+    for (i = 1; i < n; i++) Player.mvPlay(i, MV.ch[i].url);
+    mvDraw(true);
+    toast('Ekran ' + n + ' ga bo\'lindi. Ekranni bosing — ovoz o\'sha ekrandan, yana bossangiz — kanal tanlash', 6000);
+  }
+  function mvStop() {
+    if (MV.n < 2) return;
+    MV.n = 1; MV.act = 0; MV.ch.length = 1;
+    Player.mvSet([], 0);
+    mvDraw(false);
+    if (M.on) { M.vh = 0; mobCheck(); }
+    toast('Bitta ekran');
+  }
+  function mvSetAct(i) {
+    MV.act = i; Player.mvActive(i); mvDraw(true); if (M.on) mobRender();
+  }
+  function mvTileAt(x, y) {
+    var r = mvRects(), W = window.innerWidth, H = window.innerHeight, i;
+    for (i = 0; i < r.length; i++) if (x >= r[i][0] * W && x < (r[i][0] + r[i][2]) * W && y >= r[i][1] * H && y < (r[i][1] + r[i][3]) * H) return i;
+    return -1;
+  }
+  // Pult: ◀▶▲▼ — ekran tanlash, OK — kanal tanlash, CH± — kanal almashtirish, ORQAGA — bitta ekran
+  function mvKey(k) {
+    var n = MV.n, a = MV.act, ni = -1;
+    if (k === 'left' || k === 'right') ni = n === 2 && M.on ? a : (a % 2 === 0 ? a + 1 : a - 1);
+    else if (k === 'up' || k === 'down') ni = n === 2 ? (M.on ? 1 - a : a) : (a < 2 ? a + 2 : a - 2);
+    else if (k === 'back') { mvStop(); return true; }
+    else if (k === 'ok') { openPanel(); return true; }
+    else return false;
+    if (ni >= n) ni = n - 1;
+    if (ni >= 0 && ni !== a) mvSetAct(ni);
+    return true;
+  }
+  function askSplit() {
+    if (!Player.mvSupported()) { toast('Bu qurilmada ekranni bo\'lish yo\'q'); return; }
+    if (view === 'panel') closePanel();
+    if (phoneApp()) { if (MV.n > 1) mvStop(); else mvStart(2); return; }
+    dialog('Ekranni nechta qismga bo\'lamiz?', ['1', '2', '3', '4'], [function () { mvStop(); }, function () { mvStart(2); }, function () { mvStart(3); }, function () { mvStart(4); }]);
+  }
   /* ================= Ishga tushirish ================= */
   function tick() {
     $('clock').textContent = U.hhmm(new Date());
@@ -5436,6 +5556,7 @@ var App = (function () {
     initTouch();
     applyChFont();
     initMobile();
+    window.addEventListener('resize', function () { setTimeout(function () { if (MV.n > 1) mvApply(false); }, 120); });
     initDesktopUi();
     if (U.platform === 'tizen') registerTizenKeys();
     $('clock').classList.add('hidden');
