@@ -57,6 +57,10 @@
   .chk label { margin:0; display:flex; align-items:center; gap:6px; background:#111; border:1px solid var(--line); border-radius:10px; padding:9px 11px; color:var(--text); font-size:14px; }
   .chk input { width:auto; margin:0; accent-color:var(--gold); }
   .pw { position:relative; } .pw span { position:absolute; right:12px; top:12px; color:var(--gold); font-size:14px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; z-index:99; padding:20px; }
+  .modal .box { background:var(--card); border:1px solid #5a4a1a; border-radius:18px; padding:22px; width:100%; max-width:420px; }
+  .modal .q { font-size:17px; line-height:1.45; margin-bottom:6px; }
+  .modal .row2 { display:flex; gap:10px; } .modal .row2 button { margin-top:16px; }
   .sum div { padding:5px 0; font-size:14px; } .sum b { color:var(--gold); }
 </style>
 </head>
@@ -65,6 +69,7 @@
   <div class="logo">R</div>
   <div><h1>Router Yordamchi</h1><small id="subtitle">Huawei router</small></div>
 </header>
+<div class="modal hidden" id="askBox"><div class="box"><div class="q" id="askQ"></div><div class="row2"><button class="btn2" id="askNo">Yo'q</button><button class="btn" id="askYes">Ha</button></div></div></div>
 <div class="wrap">
 
   <div class="card hidden" id="updBox" style="border-color:#5a4a1a;background:linear-gradient(135deg,#2a2210,#1a1a1a)">
@@ -366,6 +371,17 @@ function pageToken(html) { var m = /id="hwonttoken" value="([0-9a-f]+)"/.exec(ht
 async function randToken() { var r = await POST('/html/ssmp/common/GetRandToken.asp', '', '/index.asp'); return (r.text || '').trim(); }
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+/* ===== Tasdiqlash oynasi ===== */
+function ask(text, yes, no, danger) {
+  return new Promise(function (ok) {
+    $('askQ').innerHTML = text; $('askYes').textContent = yes || 'Ha'; $('askNo').textContent = no || "Yo'q";
+    $('askYes').className = danger ? 'btnd' : 'btn';
+    var done = function (v) { $('askBox').classList.add('hidden'); $('askYes').onclick = $('askNo').onclick = null; ok(v); };
+    $('askYes').onclick = function () { done(true); }; $('askNo').onclick = function () { done(false); };
+    $('askBox').classList.remove('hidden');
+  });
+}
+
 /* ===== Ekranlar ===== */
 var cur = 'pLogin';
 function show(id) { ['pLogin','pHome','pWifi','pDevices','pWiz','pInet','pTech','pRemote','pTime'].forEach(function (p) { document.getElementById(p).classList.toggle('hidden', p !== id); }); cur = id; window.scrollTo(0, 0); }
@@ -620,7 +636,7 @@ async function ensureSelfAllowed() { var me = myMac(); if (me && !inWhite(me)) {
 async function blockDev(mac) {
   if (mac === myMac()) return msg('mDev', 'e', "Bu telefonni bloklab bo'lmaydi — aks holda ilova routerga ulana olmaydi.");
   if (!acState.enabled) {
-    if (!confirm("Bloklash uchun «faqat ruxsat berilganlar» rejimi yoqiladi. Hozir ulangan boshqa Wi‑Fi qurilmalar avtomatik ruxsat ro'yxatiga qo'shiladi. Davom etilsinmi?")) return;
+    if (!await ask("<b>🚫 Bloklaymi?</b><br><span class=hint>Buning uchun «faqat ruxsat berilganlar» rejimi yoqiladi, hozir ulangan boshqa qurilmalar avtomatik ruxsat oladi.</span>", 'Ha, bloklash', "Yo'q", true)) return;
     await busy('Sozlanmoqda…', async function () {
       var others = devCache.filter(function (a) { return a[6] === 'Online' && isWifi(a) && a[2].toLowerCase() !== mac; }).map(function (a) { return a[2].toLowerCase(); });
       var me = myMac(); if (me && others.indexOf(me) < 0) others.push(me);
@@ -631,7 +647,7 @@ async function blockDev(mac) {
       await acEnable(true);
     });
   } else {
-    if (!confirm(mac + ' bloklansinmi?')) return;
+    if (!await ask('<b>🚫 Bu qurilmani bloklaymi?</b><br><span class="hint">' + mac + '</span>', 'Ha, bloklash', "Yo'q", true)) return;
     await busy('Bloklanmoqda…', async function () {
       await ensureSelfAllowed();
       var x = acState.list.filter(function (e) { return e.mac === mac; });
@@ -646,11 +662,11 @@ async function allowDev(mac) {
 }
 async function toggleAccess() {
   if (acState.enabled) {
-    if (!confirm("Rejim o'chirilsinmi? Shunda parolni biladigan har qanday qurilma ulana oladi.")) return;
+    if (!await ask("<b>Rejimni o'chiraymi?</b><br><span class=hint>Parolni biladigan har qanday qurilma ulana oladi.</span>", "Ha, o'chir", "Yo'q")) return;
     await busy("O'chirilmoqda…", async function () { await acEnable(false); });
     msg('mDev', 's', "✓ Rejim o'chirildi.");
   } else {
-    if (!confirm("Rejim yoqilsinmi? Hozir ulangan barcha Wi‑Fi qurilmalar ruxsat ro'yxatiga qo'shiladi, yangi qurilmalar esa bloklanadi.")) return;
+    if (!await ask("<b>Rejimni yoqaymi?</b><br><span class=hint>Hozir ulangan qurilmalar ruxsat oladi, yangilari bloklanadi.</span>", 'Ha, yoq', "Yo'q")) return;
     await busy('Yoqilmoqda…', async function () {
       var macs = devCache.filter(function (a) { return a[6] === 'Online' && isWifi(a); }).map(function (a) { return a[2].toLowerCase(); });
       var me = myMac(); if (me && macs.indexOf(me) < 0) macs.push(me);
@@ -670,7 +686,7 @@ async function reboot() {
   await POST('/CustomApp/set.cgi?x=InternetGatewayDevice.X_HW_DEBUG.SMP.DM.ResetBoard&RequestFile=../CustomApp/mainpage.asp', 'x.X_HW_Token=' + tok, '/CustomApp/mainpage.asp');
 }
 async function doReboot() {
-  if (!confirm('Router qayta yoqilsinmi? Internet 2–3 daqiqaga uziladi.')) return;
+  if (!await ask('<b>🔌 Routerni qayta yoqaymi?</b><br><span class="hint">Internet va Wi‑Fi 2–3 daqiqaga o\'chadi. Sozlamalar o\'chmaydi.</span>', 'Ha, qayta yoq', "Yo'q", true)) return;
   if (!(await ensureLogin())) return;
   await reboot();
   msg('mHome', 'i', "Router qayta yoqilmoqda. 2–3 daqiqadan so'ng Wi‑Fi'ga qayta ulanib, «Yangilash»ni bosing.");
@@ -735,7 +751,7 @@ async function openInet() {
 }
 async function saveInet() {
   var c = readWanForm('i'); if (c.err) return msg('mInet', 'e', c.err);
-  if (!confirm("Internet sozlamalari saqlansinmi? Internet bir necha soniyaga uziladi.")) return;
+  if (!await ask("<b>Internet sozlamalarini saqlaymi?</b><br><span class=hint>Internet bir necha soniyaga uziladi.</span>", 'Ha, saqla', "Yo'q")) return;
   $('bInet').disabled = true; msg('mInet', 'i', 'Saqlanmoqda…');
   var ok = (await ensureLogin()) && (await readWan()) && (await setWan(wanInfo, c));
   $('bInet').disabled = false;
@@ -986,7 +1002,7 @@ async function saveTime() {
   $('bTm').disabled = false;
 }
 async function delTime() {
-  if (!confirm('Vaqt cheklovi olib tashlansinmi?')) return;
+  if (!await ask('<b>⏰ Vaqt cheklovini olib tashlaymi?</b>', 'Ha, olib tashla', "Yo'q")) return;
   msg('mTm', 'i', "O'chirilmoqda…");
   await ensureLogin(); await pcRemove(tmMac); await readPc();
   $('tmCur').textContent = "cheklov yo'q"; $('tmCur').className = 'v ok'; $('bTmDel').classList.add('hidden');
