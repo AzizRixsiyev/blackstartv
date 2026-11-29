@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -1206,16 +1206,22 @@ var Player = (function () {
     setBuffer: function () {}
   };
 
+  function mvApi() {
+    if (U.platform === 'android' && window.BSTNative && window.BSTNative.mvSet) return window.BSTNative;
+    if (window.BSTDesktop && window.BSTDesktop.mpv && window.BSTDesktop.mpv.mvSet) return window.BSTDesktop.mpv;
+    return null;
+  }
   var isDesk = !!(window.BSTDesktop && window.BSTDesktop.hasMpv && window.BSTDesktop.mpv);
   var impl = U.platform === 'android' ? android : U.platform === 'tizen' ? tizen : U.platform === 'ios' ? ios : isDesk ? desktop : browser; // webos -> browser
 
   return {
     init: function (fn) { listener = fn; impl.init(); },
     // Ekranni bo'lish (Android): rects — [[x,y,w,h], ...] oyna ulushida, 0 — asosiy pleyer
-    mvSupported: function () { return U.platform === 'android' && !!(window.BSTNative && window.BSTNative.mvSet); },
-    mvSet: function (rects, active) { try { window.BSTNative.mvSet(JSON.stringify(rects), active | 0); } catch (e) {} },
-    mvPlay: function (i, url) { try { window.BSTNative.mvPlay(i | 0, url); } catch (e) {} },
-    mvActive: function (i) { try { window.BSTNative.mvActive(i | 0); } catch (e) {} },
+    // Android (BSTNative) yoki kompyuter (BSTDesktop.mpv) — bir xil buyruqlar
+    mvSupported: function () { return !!mvApi(); },
+    mvSet: function (rects, active) { try { mvApi().mvSet(JSON.stringify(rects), active | 0); } catch (e) {} },
+    mvPlay: function (i, url) { try { mvApi().mvPlay(i | 0, url); } catch (e) {} },
+    mvActive: function (i) { try { mvApi().mvActive(i | 0); } catch (e) {} },
     play: function (url, headers, eng) { curUrl = url; impl.play(url, headers, eng); },
     // Ovozni bir pog'ona o'zgartirish; yangi daraja (0..100) yoki -1
     volumeStep: function (d) {
@@ -3639,7 +3645,7 @@ var App = (function () {
   'use strict';
 
   var $ = U.$;
-  var VERSION = '1.7.8';
+  var VERSION = (window.BSTDesktop && window.BSTDesktop.version) ? window.BSTDesktop.version() : '1.7.8';
 
   var cfg = U.store('cfg') || {};
   function def(k, v) { if (cfg[k] === undefined) cfg[k] = v; }
@@ -4574,7 +4580,16 @@ var App = (function () {
 
 
   /* ================= Avtomatik yangilanish (Android) ================= */
-  function canUpdate() { return !!(window.BSTNative && window.BSTNative.installUpdate && BST_CONFIG.updateUrl); }
+  function canUpdate() { return !!(window.BSTNative && window.BSTNative.installUpdate && BST_CONFIG.updateUrl) || !!(window.BSTDesktop && window.BSTDesktop.updCheck); }
+  // Kompyuter: yangilanishni Electron o'zi tekshiradi va yuklaydi (faqat ilova kodi, ~1 MB)
+  if (window.BSTDesktop && window.BSTDesktop.updCheck) window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (!d.bstDeskUpd) return;
+    if (d.bstDeskUpd === 'latest') toast('Sizda eng yangi versiya: ' + VERSION, 4000);
+    else if (d.bstDeskUpd === 'err') toast('Tekshirib bo\'lmadi: ' + d.msg, 5000);
+    else if (d.bstDeskUpd === 'ready') dialog('Yangi versiya chiqdi: ' + d.msg + '\nHozir yangilaymizmi?', ['Keyinroq', 'Yangilash'],
+      [function () { toast('Ilova yopilganda o\'zi yangilanadi', 4000); }, function () { window.BSTDesktop.updApply(); }]);
+  });
   function runAction(id) {
     if (id === 'upd') { closeSettings(); checkUpdate(true); }
     else if (id === 'winsize') { window.BSTDesktop.fullscreen(); }
@@ -4585,6 +4600,7 @@ var App = (function () {
   }
   var updBusy = false;
   function checkUpdate(manual) {
+    if (window.BSTDesktop && window.BSTDesktop.updCheck) { if (manual) { toast('Yangilanish tekshirilmoqda...', 3000); window.BSTDesktop.updCheck(); } return; }
     if (!canUpdate() || updBusy) return;
     if (manual) toast('Yangilanish tekshirilmoqda...', 3000);
     U.fetchText(BST_CONFIG.updateUrl + '?t=' + Date.now(), function (err, txt) {
