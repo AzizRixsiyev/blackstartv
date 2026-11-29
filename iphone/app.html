@@ -481,8 +481,10 @@ var U = (function () {
     var t = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
     s.style.webkitTransform = t; s.style.transform = t;
   }
+  var fitBox = null;
+  function setFitBox(b) { fitBox = b; fitStage(); }
   function fitStage() {
-    var s = $('stage'), v = viewSize();
+    var s = $('stage'), v = fitBox || viewSize();
     var k = Math.min(v.w / 1920, v.h / 1080) * uiScale;
     apply(s, k, Math.round((v.w - 1920 * k) / 2), Math.round((v.h - 1080 * k) / 2));
     // Tekshirish: haqiqatda sig'dimi?
@@ -493,7 +495,7 @@ var U = (function () {
       apply(s, k, Math.round((v.w - 1920 * k) / 2), Math.round((v.h - 1080 * k) / 2));
     }
   }
-  function setUiScale(p) { uiScale = (p || 100) / 100; fitStage(); }
+  function setUiScale_(p) { uiScale = (p || 100) / 100; fitStage(); }
   function watchFit() {
     fitStage();
     window.addEventListener('resize', fitStage);
@@ -526,7 +528,212 @@ var U = (function () {
     return (h >>> 0).toString(36);
   }
 
-  return { lastTap: function () { return lastTap; }, platform: platform, $: $, store: store, pad: pad, hhmm: hhmm, esc: esc, fetchText: fetchText, fitStage: fitStage, watchFit: watchFit, deviceId: deviceId, fmtId: fmtId, setUiScale: setUiScale, hash: hash };
+  return { lastTap: function () { return lastTap; }, platform: platform, $: $, store: store, pad: pad, hhmm: hhmm, esc: esc, fetchText: fetchText, fitStage: fitStage, watchFit: watchFit, deviceId: deviceId, fmtId: fmtId, setUiScale: setUiScale_, setFitBox: setFitBox, hash: hash };
+})();
+</script>
+<script>/* Til: O'zbekcha (asosiy) / Русский.
+ * Interfeys o'zbekcha yozilgan; rus tili tanlansa, ekrandagi yozuvlar shu lug'at bo'yicha
+ * avtomatik almashtiriladi (kanal va ko'rsatuv nomlariga tegmaydi). */
+var I18N = (function () {
+  'use strict';
+  var lang = 'uz';
+  try { lang = (JSON.parse(localStorage.getItem('bst.cfg') || '{}') || {}).lang || 'uz'; } catch (e) {}
+
+  // Aniq mos keladigan yozuvlar
+  var RU = {
+    "Barcha kanallar": "Все каналы", "★ Sevimlilar": "★ Избранное", "⭐ Sevimlilar": "⭐ Избранное", "Sevimlilar": "Избранное",
+    "🔍 Qidiruv": "🔍 Поиск", "Qidiruv": "Поиск", "🩺 Tekshirish": "🩺 Проверка", "⚙ Sozlamalar": "⚙ Настройки", "Sozlamalar": "Настройки",
+    "Pleylist yuklanmoqda...": "Загрузка плейлиста...", "Token bo'yicha kanal topilmadi: token noto'g'ri yoki obuna tugagan": "По токену каналы не найдены: неверный токен или подписка закончилась",
+    "Internet yo'q — saqlangan ro'yxat ochildi": "Нет интернета — открыт сохранённый список",
+    "📼 Bu vaqt uchun arxiv topilmadi": "📼 Архив на это время не найден", "Jonli efir": "Прямой эфир",
+    "🔴 Internet yo'q — router yoki kabelni tekshiring": "🔴 Нет интернета — проверьте роутер или кабель",
+    "Kanal ochilmayapti": "Канал не открывается", "Internet sekin": "Медленный интернет",
+    "server rad etdi": "сервер отказал", "ulanib bo'lmadi": "не удалось подключиться", "server javob bermadi": "сервер не ответил",
+    "oqim formati noma'lum": "неизвестный формат потока", "pleylist buzuq": "плейлист повреждён", "dekoder ishga tushmadi": "декодер не запустился",
+    "format qo'llanmaydi": "формат не поддерживается", "DRM himoyasi": "защита DRM", "DRM litsenziyasi olinmadi": "не получена лицензия DRM",
+    "Internet sekin — yuklanmoqda...": "Медленный интернет — загрузка...", "Yuklanmoqda...": "Загрузка...",
+    "Kanal VLC pleyerida ochiladi. VLC yo'q bo'lsa — App Store'dan bepul o'rnating": "Канал откроется в VLC. Если VLC нет — установите бесплатно из App Store",
+    "Yo'q": "Нет", "Ha": "Да", "VLC da ochish": "Открыть в VLC", "Dastur ma'lumoti yo'q": "Нет программы передач",
+    "Sevimli kanallar yo'q.": "Нет избранных каналов.", "Kanal ustida QIZIL tugmani bosing.": "Нажмите КРАСНУЮ кнопку на канале.",
+    "Kanal topilmadi": "Канал не найден", "Bu kanal uchun dastur ma'lumoti yo'q": "Для этого канала нет программы передач",
+    "Dastur yuklanmoqda...": "Программа загружается...", "EPG manzili kiritilmagan": "Адрес EPG не указан",
+    "Bu ko'rsatuv hali boshlanmagan": "Эта передача ещё не началась", "Bu kanal uchun arxiv yo'q": "Для этого канала нет архива",
+    "Bu kanal uchun dastur yo'q": "Для этого канала нет программы", "Dastur hali yuklanmagan": "Программа ещё не загружена",
+    "Dastur ma'lumoti yo'q — arxivni soat bo'yicha tanlang": "Нет программы — выберите архив по часам",
+    "Bu kanalda arxiv yo'q, faqat dastur ko'rinadi": "У этого канала нет архива, показывается только программа",
+    "★ Sevimlilardan olish": "★ Убрать из избранного", "☆ Sevimlilarga qo'shish": "☆ Добавить в избранное",
+    "📼 Arxiv / dastur": "📼 Архив / программа", "📋 Dastur (EPG)": "📋 Программа (EPG)",
+    "Kichik (~10 s)": "Малый (~10 с)", "O'rta (~20 s)": "Средний (~20 с)", "Katta (~30 s)": "Большой (~30 с)",
+    "Moslash": "Вписать", "To'ldirish": "Заполнить", "Kattalashtirish": "Увеличить",
+    "IPTV token (1 cent)": "IPTV токен (1 cent)", "Pleylist (M3U) manzili": "Адрес плейлиста (M3U)", "Sizning ID": "Ваш ID",
+    "EPG manzili": "Адрес EPG", "Saqlash va yuklash": "Сохранить и загрузить", "🩺 Tekshirish (internet tezligi)": "🩺 Проверка (скорость интернета)",
+    "Tezlikni doim ko'rsatish": "Всегда показывать скорость", "Interfeys o'lchami": "Размер интерфейса",
+    "Shrift o'lchami (barcha yozuvlar)": "Размер шрифта (все надписи)", "Odatiy": "Обычный", "Kichik (80%)": "Мелкий (80%)",
+    "Katta (130%)": "Крупный (130%)", "Juda katta (150%)": "Очень крупный (150%)", "Menyu shaffofligi": "Прозрачность меню",
+    "Ekran o'lchami": "Формат экрана", "Bufer (internet uzilsa)": "Буфер (при обрывах интернета)", "Oxirgi kanaldan boshlash": "Начинать с последнего канала",
+    "EPG vaqtini siljitish": "Сдвиг времени EPG", "SD kanallarda chiziqlarni tekislash": "Сглаживать полосы на SD каналах",
+    "Kadr chegarasini aniqlash": "Определять границы кадров", "Pristavka yoqilganda ochilsin": "Запускать при включении приставки",
+    "⬆ Yangilanishni tekshirish": "⬆ Проверить обновление", "🗗 Oyna o'lchami: to'liq / katta / kichik (F11)": "🗗 Размер окна: полный / большой / малый (F11)",
+    "➖ Ilovani yashirish (pastga)": "➖ Свернуть приложение", "Til / Язык": "Til / Язык",
+    "Boshlash uchun IPTV token yoki pleylist (M3U) manzilini kiriting": "Для начала введите IPTV токен или адрес плейлиста (M3U)",
+    "Boshlash uchun IPTV pleylist (M3U) manzilini kiriting": "Для начала введите адрес IPTV плейлиста (M3U)",
+    "Token noto'g'ri: faqat harf va raqamlar bo'ladi": "Неверный токен: только буквы и цифры",
+    "iPhone'da http havola (masalan o4.vc) ochilmaydi — «IPTV token» qatoriga tokenni yozing. Tokenni sotuvchidan oling.": "На iPhone http-ссылки (например o4.vc) не открываются — введите токен в строку «IPTV токен». Токен можно получить у продавца.",
+    "Pleylist manzili http:// yoki https:// bilan boshlanishi kerak": "Адрес плейлиста должен начинаться с http:// или https://",
+    "Yangilanish tekshirilmoqda...": "Проверка обновления...", "javob noto'g'ri": "неверный ответ", "ma'lumot yo'q": "нет данных",
+    "Ruxsat bering: «Noma'lum manbalardan o'rnatish» ni yoqing, keyin yana «Yangilash» ni bosing": "Разрешите «Установку из неизвестных источников», затем снова нажмите «Обновить»",
+    "O'rnatish oynasida «O'rnatish» ni bosing": "В окне установки нажмите «Установить»",
+    "Ilovadan chiqasizmi?": "Выйти из приложения?", "Ha, chiqish": "Да, выйти", "Brauzerda chiqish yo'q": "В браузере выход недоступен",
+    " (tugagan)": " (закончилась)", "⛔ Obunangiz muddati tugagan": "⛔ Срок вашей подписки истёк", "⚠ Obunangiz bugun tugaydi": "⚠ Ваша подписка заканчивается сегодня",
+    "Kanallar ochilmayapti — obunangiz tugagan bo'lishi mumkin.": "Каналы не открываются — возможно, ваша подписка закончилась.",
+    "Sotuvchiga murojaat qiling": "Обратитесь к продавцу", "Obunani uzaytirish uchun sotuvchingizga murojaat qiling": "Для продления подписки обратитесь к продавцу",
+    "javob yo'q": "нет ответа", "Internet aloqasi": "Подключение к интернету", "tekshirilmoqda...": "проверка...", "Internet tezligi": "Скорость интернета",
+    "o'lchab bo'lmadi": "не удалось измерить", "o'lchanmoqda (8 soniya)...": "измерение (8 секунд)...", "Kanallar serveri": "Сервер каналов",
+    "javob bermayapti": "не отвечает", "Joriy kanal": "Текущий канал", "Video dekoder": "Видеодекодер", "ID / Versiya": "ID / Версия",
+    "❌ Internet yo'q.": "❌ Нет интернета.", "Router yoqilganini va kabel ulanganini tekshiring.": "Проверьте, что роутер включён и кабель подключён.",
+    "❌ Kanallar serveri javob bermayapti.": "❌ Сервер каналов не отвечает.", "Obuna muddatini tekshiring yoki biz bilan bog'laning.": "Проверьте срок подписки или свяжитесь с нами.",
+    "HD kanallar uchun kamida 6–8 Mbit/s kerak. Internet provayderingizga murojaat qiling.": "Для HD каналов нужно минимум 6–8 Мбит/с. Обратитесь к интернет-провайдеру.",
+    "Oddiy kanallar ishlaydi, HD kanallar qotishi mumkin.": "Обычные каналы работают, HD каналы могут подвисать.",
+    "⚠ Tezlikni o'lchab bo'lmadi.": "⚠ Не удалось измерить скорость.", "Internet va kanallar serveri ishlayapti.": "Интернет и сервер каналов работают.",
+    "✅ Hammasi joyida.": "✅ Всё в порядке.", "Agar baribir qotsa, Sozlamalarda \"Bufer\"ni \"Katta\" qiling.": "Если всё равно подвисает, в Настройках поставьте «Буфер» на «Большой».",
+    "sotuvchingizga yuboring": "отправьте продавцу", "Sevimli kanal yo'q — kanal yonidagi ★ ni bosing": "Нет избранных — нажмите ★ рядом с каналом",
+    "Hech narsa topilmadi": "Ничего не найдено", "Arxiv yo'q": "Архива нет", "Arxiv": "Архив", "Yopish": "Закрыть", "Hammasi": "Все",
+    "EPG o'qilmadi": "EPG не прочитан", "EPG manzili yo'q": "Нет адреса EPG", "juda katta": "слишком большой", "URL noto'g'ri": "неверный URL",
+    "gzip ochilmadi": "gzip не распакован", "Internetga ulanib bo'lmadi": "Не удалось подключиться к интернету", "Vaqt tugadi (server javob bermadi)": "Время вышло (сервер не ответил)",
+    "Bu qurilma video formatini qo'llamaydi: video/mpeg2": "Устройство не поддерживает формат видео: video/mpeg2", "Video xatosi": "Ошибка видео",
+    "Bu M3U pleylist emas": "Это не M3U плейлист", "Pleylistda kanal topilmadi": "В плейлисте нет каналов",
+    "Ko'rish": "Смотреть", "Menyu": "Меню", "Sevimli": "Избранное", "Ekran": "Экран", "Kanal qidirish": "Поиск канала",
+    "Uzaytirish uchun botga yozing:": "Для продления напишите боту:", "yoki qo'ng'iroq qiling:": "или позвоните:", "Sizning ID:": "Ваш ID:",
+    "Telefon kamerasi bilan QR-kodni skanerlang — bot ID'ingiz bilan ochiladi": "Отсканируйте QR-код камерой телефона — бот откроется с вашим ID",
+    "Tushunarli": "Понятно", "Kanal nomini yozing...": "Введите название канала...", "Bugun": "Сегодня", "Kecha": "Вчера",
+    "Kanallar ro'yxati (Enter)": "Список каналов (Enter)", "Oyna o'lchami (F11)": "Размер окна (F11)", "Yashirish": "Свернуть", "Chiqish": "Выход",
+    "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
+    "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
+    "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир"
+  };
+
+  // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
+  var DAYS = { Yakshanba: 'Воскресенье', Dushanba: 'Понедельник', Seshanba: 'Вторник', Chorshanba: 'Среда', Payshanba: 'Четверг', Juma: 'Пятница', Shanba: 'Суббота' };
+  var PAT = [
+    [/^Qidiruv: (.*)$/, 'Поиск: $1'],
+    [/^Pleylist yuklanmadi: (.*)$/, 'Плейлист не загружен: $1'],
+    [/^EPG yuklanmadi: (.*)$/, 'EPG не загружен: $1'],
+    [/^📼 Arxiv: (.*)$/, '📼 Архив: $1'],
+    [/^(.*)  •  ◀▶ — siljitish, ORQAGA — jonli efir$/, '$1  •  ◀▶ — перемотка, НАЗАД — прямой эфир'],
+    [/^Bu vaqt uchun arxiv topilmadi \(server javobi: (.*)\)\. Provayder bu kanalni yoki shu vaqtni yozmagan bo'lishi mumkin\. Jonli efirga qaytildi\.$/, 'Архив на это время не найден (ответ сервера: $1). Провайдер мог не записать этот канал или время. Возврат в прямой эфир.'],
+    [/^(.*) — qayta ulanmoqda\.\.\.$/, '$1 — переподключение...'],
+    [/^🔴 Internet: ([\d.,]+) Mbit\/s — kam\. Bu kanalga ~([\d.,]+) Mbit\/s kerak$/, '🔴 Интернет: $1 Мбит/с — мало. Этому каналу нужно ~$2 Мбит/с'],
+    [/^🟡 Internet yaxshi \(([\d.,]+) Mbit\/s\) — kanal serveri sekin javob bermoqda$/, '🟡 Интернет хороший ($1 Мбит/с) — сервер канала отвечает медленно'],
+    [/^⬇ ([\d.,]+) Mbit\/s(.*)  •  kerak ~(.*)$/, '⬇ $1 Мбит/с$2  •  нужно ~$3'],
+    [/^Bu kanal shu qurilmada ochilmaydi \((.*) formati\)\.\nVLC pleyerida ochaymi\?$/, 'Этот канал не открывается на устройстве (формат $1).\nОткрыть в VLC?'],
+    [/^📼 ARXIV  (.*)$/, '📼 АРХИВ  $1'],
+    [/^Sevimlilardan olindi: (.*)$/, 'Убрано из избранного: $1'],
+    [/^Sevimlilarga qo'shildi: (.*)$/, 'Добавлено в избранное: $1'],
+    [/^▣ Ekran o'lchami: (.*)$/, '▣ Формат экрана: $1'],
+    [/^Ekran: (.*)$/, 'Экран: $1'],
+    [/^(\d+)-raqamli kanal yo'q$/, 'Канала №$1 нет'],
+    [/^masalan: (.*)$/, 'например: $1'],
+    [/^Bo'sh qolsa — pleylistdagisi$/, 'Если пусто — из плейлиста'],
+    [/^([+-]?\d+) soat$/, '$1 ч'],
+    [/^(\d+) ta kanal yuklandi$/, 'Загружено каналов: $1'],
+    [/^Tekshirib bo'lmadi: (.*)$/, 'Не удалось проверить: $1'],
+    [/^Sizda eng yangi versiya: (.*)$/, 'У вас последняя версия: $1'],
+    [/^Yangi versiya chiqdi: ([^\n]*)([\s\S]*)\nHozir yangilaymizmi\?$/, 'Вышла новая версия: $1$2\nОбновить сейчас?'],
+    [/^Yangilanish yuklanmoqda\.\.\. (\d+)%$/, 'Загрузка обновления... $1%'],
+    [/^Yangilab bo'lmadi: (.*)$/, 'Не удалось обновить: $1'],
+    [/^Muddat: (.*)$/, 'Срок: $1'],
+    [/^\((\d+) kun\)$/, '($1 дн.)'],
+    [/^⚠ Obunangiz (\d+) kundan keyin tugaydi$/, '⚠ Ваша подписка закончится через $1 дн.'],
+    [/^bor \((\d+) ms\)$/, 'есть ($1 мс)'],
+    [/^❌ Internet juda sekin \(([\d.,]+)$/, '❌ Интернет очень медленный ($1'],
+    [/^⚠ Internet o'rtacha \(([\d.,]+)$/, '⚠ Интернет средний ($1'],
+    [/^Muammo bo'lsa, shu ekranni rasmga olib (.*)$/, 'Если есть проблема, сфотографируйте этот экран и $1'],
+    [/^yuboring yoki qo'ng'iroq qiling: (.*)$/, 'отправьте или позвоните: $1'],
+    [/^Yana (\d+) ta — qidiruvdan foydalaning$/, 'Ещё $1 — воспользуйтесь поиском'],
+    [/^Kanal qidirish \((\d+) ta\)$/, 'Поиск канала ($1)'],
+    [/^Server javobi: (.*)$/, 'Ответ сервера: $1'],
+    [/^O'qishda xato: (.*)$/, 'Ошибка чтения: $1'],
+    [/^(Bugun|Kecha|Yakshanba|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba)(\b.*)$/, function (m, d, rest) { return (d === 'Bugun' ? 'Сегодня' : d === 'Kecha' ? 'Вчера' : DAYS[d]) + rest; }],
+    [/^ga yuboring$/, 'отправьте'],
+    [/^📼 (\d\d:\d\d)  → Jonli$/, '📼 $1  → Эфир'],
+    [/^Kanal VLC'da ochildi/, 'Канал открыт в VLC']
+  ];
+  // Bitta qatorga yig'ilgan texnik yozuvlar (Sozlamalar pastidagi qator va h.k.)
+  var FRAG = [
+    [/\bVersiya /g, 'Версия '], [/ ta kanal\b/g, ' каналов'], [/\bQurilma /g, 'Устройство '], [/\bEkran (\d)/g, 'Экран $1'],
+    [/OK — tahrirlash\/tanlash/g, 'OK — изменить/выбрать'], [/◀ ▶ — qiymatni o'zgartirish/g, '◀ ▶ — изменить значение'], [/ORQAGA — chiqish/g, 'НАЗАД — выход'],
+    [/Yordam:/g, 'Помощь:'], [/shu yerdan ushlab suring/g, 'перетаскивайте здесь'], [/F11 — o'lcham/g, 'F11 — размер'],
+    [/ \(server javobi: /g, ' (ответ сервера: '], [/ Mbit\/s\)\./g, ' Мбит/с).'], [/ Mbit\/s/g, ' Мбит/с']
+  ];
+  var HELP = /^Qanday ishlatiladi:/;
+  var HELP_RU = 'Как пользоваться:\n• Enter или щелчок мышью — список каналов, выбор\n• ↑ ↓ — переключение каналов,  ← → — столбцы\n• Esc — назад / выход\n• F11 — размер окна: полный экран → большой → малый\n• В оконном режиме перетаскивайте за полосу сверху\n• Если пошевелить мышью, справа вверху появятся кнопки\n• Громкость: кнопки + / − или колёсико';
+
+  function tr(s) {
+    if (!s) return s;
+    var t = s.replace(/ /g, ' '), k = t.trim();
+    if (!k) return s;
+    var lead = t.match(/^\s*/)[0], tail = t.match(/\s*$/)[0];
+    if (RU.hasOwnProperty(k)) return lead + RU[k] + tail;
+    if (HELP.test(k)) return HELP_RU;
+    for (var i = 0; i < PAT.length; i++) if (PAT[i][0].test(k)) return lead + k.replace(PAT[i][0], PAT[i][1]) + tail;
+    var r = t;
+    for (i = 0; i < FRAG.length; i++) r = r.replace(FRAG[i][0], FRAG[i][1]);
+    return r;
+  }
+
+  // Kanal/ko'rsatuv nomlari tarjima qilinmaydi
+  var SKIP = /(^| )(ch-name|ch-epg|ib-title|mn|ltr|ch-logo)( |$)/;
+  function skip(el) {
+    for (var n = 0; el && n < 4; n++, el = el.parentNode) {
+      if (el.className && typeof el.className === 'string' && SKIP.test(el.className)) return true;
+      if (el.id === 'ibNowTitle' || el.id === 'ibNextTitle' || el.id === 'ibName' || el.id === 'epgHead') return true;
+    }
+    return false;
+  }
+  var busy = false;
+  function fixText(node) {
+    var p = node.parentNode;
+    if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || skip(p)) return;
+    var v = node.nodeValue, r = tr(v);
+    if (r !== v) node.nodeValue = r;
+  }
+  function fixEl(el) {
+    if (el.nodeType === 3) { fixText(el); return; }
+    if (el.nodeType !== 1 || el.nodeName === 'SCRIPT' || el.nodeName === 'STYLE') return;
+    var a;
+    if ((a = el.getAttribute('placeholder'))) { var r = tr(a); if (r !== a) el.setAttribute('placeholder', r); }
+    if ((a = el.getAttribute('title'))) { var r2 = tr(a); if (r2 !== a) el.setAttribute('title', r2); }
+    var w = document.createTreeWalker(el, 1 | 4, null, false), n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 3) fixText(n);
+      else if (n.getAttribute) {
+        if ((a = n.getAttribute('placeholder'))) { var r3 = tr(a); if (r3 !== a) n.setAttribute('placeholder', r3); }
+        if ((a = n.getAttribute('title'))) { var r4 = tr(a); if (r4 !== a) n.setAttribute('title', r4); }
+      }
+    }
+  }
+  function start() {
+    if (lang !== 'ru' || !document.body) return;
+    fixEl(document.body);
+    var Obs = window.MutationObserver || window.WebKitMutationObserver;
+    if (!Obs) { setInterval(function () { fixEl(document.body); }, 700); return; }
+    new Obs(function (list) {
+      if (busy) return;
+      busy = true;
+      try {
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i];
+          if (m.type === 'characterData') fixText(m.target);
+          else if (m.type === 'attributes') fixEl(m.target);
+          else for (var j = 0; j < m.addedNodes.length; j++) fixEl(m.addedNodes[j]);
+        }
+      } finally { busy = false; }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+
+  return { lang: function () { return lang; }, tr: tr };
 })();
 </script>
 <script>
@@ -3427,7 +3634,7 @@ var App = (function () {
 
   var cfg = U.store('cfg') || {};
   function def(k, v) { if (cfg[k] === undefined) cfg[k] = v; }
-  def('url', ''); def('epgUrl', ''); def('lastId', ''); def('aspect', 'fit'); def('autoLast', true); def('epgShift', 0); def('autostart', false); def('buffer', 'mid'); def('uiScale', 100); def('engine', 'auto'); def('detectAu', false); def('userId', ''); def('showSpeed', false); def('deint2', false); def('panelAlpha', 'def'); def('token', '');
+  def('url', ''); def('epgUrl', ''); def('lastId', ''); def('aspect', 'fit'); def('autoLast', true); def('epgShift', 0); def('autostart', false); def('buffer', 'mid'); def('uiScale', 100); def('engine', 'auto'); def('detectAu', false); def('userId', ''); def('showSpeed', false); def('deint2', false); def('panelAlpha', 'def'); def('token', ''); def('chFont', 'def'); def('lang', 'uz');
   function tokenTpl() { return (window.BST_CONFIG || {}).tokenUrl || ''; }
   function tokenUrl(t) { return tokenTpl().replace('{token}', encodeURIComponent(t)); }
   function saveCfg() { U.store('cfg', cfg); }
@@ -3518,6 +3725,7 @@ var App = (function () {
       channels = res.channels; playlistEpg = res.epgUrl;
       buildGroups();
       status('');
+      if (M.on) mobRender(true);
       if (fromCache) toast('Internet yo\'q — saqlangan ro\'yxat ochildi', 4000);
       loadEpg();
       if (cb) cb();
@@ -3614,6 +3822,7 @@ var App = (function () {
     if (list && list.length) zapList = list;
     else if (!zapList.length) zapList = channels;
     cfg.lastId = ch.id; saveCfg();
+    if (M.on) setTimeout(mobRender, 0);
     status('');
     startPlay(ch);
     showInfo();
@@ -4095,6 +4304,38 @@ var App = (function () {
     if (+v >= 40) el.classList.add('see'); else el.classList.remove('see');
   }
 
+  // Shrift o'lchami (Sozlamalar -> "Shrift o'lchami"): ilovadagi BARCHA yozuvlar
+  // CSS dagi har bir font-size (px) shu foizga ko'paytiriladi; joylashuv o'zgarmaydi.
+  var fontBase = null;
+  function applyChFont() {
+    var el = document.getElementById('chFontCss');
+    if (!el) { el = document.createElement('style'); el.id = 'chFontCss'; document.head.appendChild(el); }
+    var v = cfg.chFont, k = v === 'def' || !v ? 1 : (+v) / 100;
+    if (k === 1) { el.textContent = ''; return; }
+    if (!fontBase) {
+      fontBase = [];
+      var ss = document.styleSheets, i, j, r, fs;
+      for (i = 0; i < ss.length; i++) {
+        if (ss[i].ownerNode === el) continue;
+        var rules; try { rules = ss[i].cssRules; } catch (e) { continue; }
+        for (j = 0; rules && j < rules.length; j++) {
+          r = rules[j];
+          if (!r.style || !r.selectorText) continue;
+          fs = /^([\d.]+)px$/.exec(r.style.fontSize || '');
+          // Logotip, ID va texnik ma'lumot o'z o'lchamida qoladi (joyiga sig'ishi uchun)
+          if (fs && !/brand|dev-id|dev-until|\.ver|ib-id|setFoot|set-foot/.test(r.selectorText)) fontBase.push([r.selectorText, +fs[1]]);
+        }
+      }
+    }
+    var css = '', n;
+    for (n = 0; n < fontBase.length; n++) css += fontBase[n][0] + '{font-size:' + Math.round(fontBase[n][1] * k) + 'px!important}';
+    // Uzun yozuvlar qatorga sig'masa — "..." bilan qisqaradi
+    css += '.ch-name,.ch-epg,.epg-row,.row{line-height:1.15}.ch-name,.ch-epg{white-space:nowrap}';
+    css += '.epg-row .t{width:' + Math.round(84 * Math.max(1, k)) + 'px;flex:none}';
+    if (k > 1.2) css += '.ch-epg{margin-top:1px}.ch-prog{margin-top:4px}';
+    el.textContent = css;
+  }
+
   /* ================= Sozlamalar ================= */
   var S = { items: [], sel: 0, first: false, editing: null };
 
@@ -4106,15 +4347,18 @@ var App = (function () {
       { id: 'userId', lbl: 'Sizning ID', type: 'input', ph: 'masalan: box988' },
       { id: 'epgUrl', lbl: 'EPG manzili', type: 'input', ph: 'Bo\'sh qolsa — pleylistdagisi' },
       { id: 'save', lbl: 'Saqlash va yuklash', type: 'btn' },
+      { id: 'lang', lbl: 'Til / Язык', type: 'choice', opts: ['uz', 'ru'], names: { uz: 'O\'zbekcha', ru: 'Русский' } },
       { id: 'diag', lbl: '\uD83E\uDE7A Tekshirish (internet tezligi)', type: 'action' },
       { id: 'showSpeed', lbl: 'Tezlikni doim ko\'rsatish', type: 'bool' },
       { id: 'uiScale', lbl: 'Interfeys o\'lchami', type: 'choice', opts: [100, 95, 90, 85, 80], names: { 100: '100%', 95: '95%', 90: '90%', 85: '85%', 80: '80%' } },
+      { id: 'chFont', lbl: 'Shrift o\'lchami (barcha yozuvlar)', type: 'choice', opts: ['def', 80, 90, 115, 130, 150], names: { def: 'Odatiy', 80: 'Kichik (80%)', 90: '90%', 115: '115%', 130: 'Katta (130%)', 150: 'Juda katta (150%)' } },
       { id: 'panelAlpha', lbl: 'Menyu shaffofligi', type: 'choice', opts: ['def', 20, 40, 60, 80], names: { def: 'Odatiy', 20: '20%', 40: '40%', 60: '60%', 80: '80%' } },
       { id: 'aspect', lbl: 'Ekran o\'lchami', type: 'choice', opts: ASPECTS, names: ASPECT_NAMES },
       { id: 'buffer', lbl: 'Bufer (internet uzilsa)', type: 'choice', opts: BUFS, names: BUF_NAMES },
       { id: 'autoLast', lbl: 'Oxirgi kanaldan boshlash', type: 'bool' },
       { id: 'epgShift', lbl: 'EPG vaqtini siljitish', type: 'shift' }
     ]);
+    if (!(window.BST_CONFIG || {}).chFont) it = it.filter(function (x) { return x.id !== 'chFont'; }); // faqat sotuvchi versiyasida
     if (window.BSTNative && window.BSTNative.setDeint) it.push({ id: 'deint2', lbl: 'SD kanallarda chiziqlarni tekislash', type: 'bool' });
     if (window.BSTNative && window.BSTNative.setDetectAu) it.push({ id: 'detectAu', lbl: 'Kadr chegarasini aniqlash', type: 'bool' });
     if (U.platform === 'android') it.push({ id: 'autostart', lbl: 'Pristavka yoqilganda ochilsin', type: 'bool' });
@@ -4126,7 +4370,8 @@ var App = (function () {
     return it;
   }
 
-  function openSettings(first) {
+  function openSettings(first, again) {
+    if (M.on && !again) { setOrient('landscape'); setTimeout(function () { openSettings(first, true); }, 600); return; }
     if (view === 'panel') closePanel();
     hideInfo();
     S.items = settingsItems(); S.first = !!first || !channels.length;
@@ -4194,7 +4439,7 @@ var App = (function () {
   }
 
   function changeSetting(it, d) {
-    if (it.type === 'choice') { cfg[it.id] = it.opts[(it.opts.indexOf(cfg[it.id]) + d + it.opts.length) % it.opts.length]; if (it.id === 'aspect') Player.setAspect(cfg.aspect); if (it.id === 'uiScale') U.setUiScale(cfg.uiScale); if (it.id === 'panelAlpha') applyPanelAlpha(); if (it.id === 'buffer') { Player.setBuffer(cfg.buffer); if (playing) startPlay(playing); } }
+    if (it.type === 'choice') { cfg[it.id] = it.opts[(it.opts.indexOf(cfg[it.id]) + d + it.opts.length) % it.opts.length]; if (it.id === 'aspect') Player.setAspect(cfg.aspect); if (it.id === 'uiScale') U.setUiScale(cfg.uiScale); if (it.id === 'panelAlpha') applyPanelAlpha(); if (it.id === 'chFont') applyChFont(); if (it.id === 'lang') { readInputs(); saveCfg(); setTimeout(function () { location.reload(); }, 150); return; } if (it.id === 'buffer') { Player.setBuffer(cfg.buffer); if (playing) startPlay(playing); } }
     else if (it.type === 'bool') { cfg[it.id] = !cfg[it.id]; if (it.id === 'detectAu') { Player.setDetectAu(cfg.detectAu); if (playing) startPlay(playing); } if (it.id === 'autostart' && window.BSTNative && BSTNative.setAutostart) BSTNative.setAutostart(cfg.autostart); if (it.id === 'deint2' && window.BSTNative && BSTNative.setDeint) BSTNative.setDeint(cfg.deint2); }
     else if (it.type === 'shift') { cfg.epgShift = Math.max(-12, Math.min(12, cfg.epgShift + d)); }
     else return;
@@ -4230,6 +4475,7 @@ var App = (function () {
   }
 
   function closeSettings() {
+    if (phoneApp() && M.forced === 'landscape') setOrient('user');
     stopEdit();
     $('settings').classList.add('hidden');
     document.body.classList.remove('solid');
@@ -4529,6 +4775,7 @@ var App = (function () {
   function onKeyDown(e) {
     var c = e.keyCode, k = KEYS[c];
     var inInput = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (inInput && document.activeElement.id === 'mq') { if (k === 'ok' || k === 'imedone') document.activeElement.blur(); return; }
     if (inInput) {
       if (!k || (c === 8) || (c === 37 || c === 39)) return; // matn tahrirlash
       if (view === 'search') {
@@ -4554,6 +4801,7 @@ var App = (function () {
   }
 
   function key(k) {
+    if (k === 'back' && view === 'none' && mobBack()) return;
     if (view === 'pay') { if (k === 'ok' || k === 'back') closePayWarn(); return; }
     if (view === 'diag') { if (k === 'ok' || k === 'back') closeDiag(); return; }
     if (view === 'dialog') return dialogKey(k);
@@ -4591,6 +4839,7 @@ var App = (function () {
 
   function refreshVisible() {
     if (view === 'panel') renderChannels();
+    if (M.on) mobRender();
     if (!$('infoBar').classList.contains('hidden')) showInfo(true);
   }
 
@@ -4637,6 +4886,7 @@ var App = (function () {
       return;
     }
     if (numBuf) { numGo(); return; }
+    if (M.on) { if ($('mctl').classList.contains('hidden')) showCtl(); else $('mctl').classList.add('hidden'); return; } // telefon vertikal: ro'yxat pastda turibdi
     openPanel(); // video ustiga bosilsa — kanallar paneli
   }
 
@@ -4674,6 +4924,7 @@ var App = (function () {
       if (swipe.dir === 'h') {
         e.preventDefault();
         swipe.moved = true;
+        if (phoneApp()) { seekMove(p.clientX - swipe.x); swipe.x = p.clientX; return; }
         swipe.accX += p.clientX - swipe.x;
         var vstep = 60 * (window.innerWidth / 1920);
         while (swipe.accX > vstep) { swipe.accX -= vstep; showVolume(Player.volumeStep(1)); }
@@ -4688,6 +4939,7 @@ var App = (function () {
     }
   }
   function onTouchEnd(e) {
+    if (phoneApp() && SK.active) { seekEnd(); setTimeout(function () { swipe.moved = false; }, 80); return; }
     // Panel yopiq bo'lsa: tepaga/pastga surish — kanal almashtirish
     if (view === 'none' && swipe.moved && swipe.dir !== 'h') {
       var total = swipe.startY - e.changedTouches[0].clientY;
@@ -4714,6 +4966,222 @@ var App = (function () {
     st.addEventListener('wheel', onWheel, false);
   }
 
+  /* ================= Telefon: vertikal holat (tepada video, pastda kanallar) ================= */
+  // Faqat telefon versiyasida (BST_PHONEAPP). TV box va boshqa platformalarga ta'sir qilmaydi.
+  var M = { on: false, grp: 'all', q: '', vh: 0, forced: '' };
+  function phoneApp() { return !!window.BST_PHONEAPP; }
+  function setOrient(m) { M.forced = m; try { if (window.BSTNative && BSTNative.setOrientation) BSTNative.setOrientation(m); } catch (e) {} }
+  function mobCheck() {
+    if (!phoneApp()) return;
+    var w = window.innerWidth, h = window.innerHeight, on = h > w * 1.15;
+    if (on === M.on && (!on || M.vh === Math.round(w * 9 / 16))) return;
+    M.on = on; M.vh = Math.round(w * 9 / 16);
+    document.body.classList[on ? 'add' : 'remove']('mport');
+    var mob = $('mob');
+    if (on) {
+      if (view === 'panel') closePanel();
+      if (view === 'settings') closeSettings();
+      U.setFitBox({ w: w, h: M.vh });
+      mob.style.top = M.vh + 'px';
+      $('mfs').style.top = '10px';
+      mob.classList.remove('hidden'); $('mfs').classList.remove('hidden');
+      mobRender(true);
+    } else {
+      U.setFitBox(null);
+      mob.classList.add('hidden'); $('mfs').classList.add('hidden'); mobSheet(null);
+    }
+  }
+  function mobGroups() {
+    var out = [{ k: 'fav', n: '⭐ Sevimlilar' }, { k: 'all', n: 'Hammasi' }], seen = {}, i;
+    for (i = 0; i < channels.length; i++) if (channels[i].group && !seen[channels[i].group]) { seen[channels[i].group] = 1; out.push({ k: 'g:' + channels[i].group, n: channels[i].group }); }
+    return out;
+  }
+  function mobList() {
+    var q = M.q.toLowerCase(), out = [], i, c;
+    for (i = 0; i < channels.length; i++) {
+      c = channels[i];
+      if (q) { if (c.name.toLowerCase().indexOf(q) >= 0) out.push(c); continue; }
+      if (M.grp === 'all' || (M.grp === 'fav' && isFav(c)) || M.grp === 'g:' + c.group) out.push(c);
+    }
+    return out;
+  }
+  var mobShown = [];
+  function mobRender(scrollToPlaying) {
+    if (!M.on) return;
+    var gs = mobGroups(), h = '', i;
+    for (i = 0; i < gs.length; i++) h += '<div class="mg' + (gs[i].k === M.grp && !M.q ? ' on' : '') + '" data-mg="' + U.esc(gs[i].k) + '">' + U.esc(gs[i].n) + '</div>';
+    $('mGroups').innerHTML = h;
+    var l = mobList(); mobShown = l.slice(0, 400); h = '';
+    for (i = 0; i < mobShown.length; i++) {
+      var c = mobShown[i], cur = EPG.current(c);
+      h += '<div class="mc' + (c === playing ? ' on' : '') + '" data-mc="' + i + '">' +
+        '<div class="ml">' + logoHtml(c) + '</div>' +
+        '<div class="mn"><div>' + U.esc(c.name) + '</div><small>' + U.esc(cur.now ? U.hhmm(new Date(cur.now.s)) + '  ' + cur.now.t : c.group || '') + '</small></div>' +
+        (c.catchup ? '<div class="ma" data-ma="' + i + '">⏪</div>' : '') +
+        '<div class="mf' + (isFav(c) ? ' on' : '') + '" data-mf="' + i + '">★</div></div>';
+    }
+    if (!l.length) h = '<div class="mh">' + (M.grp === 'fav' && !M.q ? 'Sevimli kanal yo\'q — kanal yonidagi ★ ni bosing' : 'Hech narsa topilmadi') + '</div>';
+    if (l.length > 400) h += '<div class="mh">Yana ' + (l.length - 400) + ' ta — qidiruvdan foydalaning</div>';
+    $('mList').innerHTML = h;
+    $('mq').placeholder = 'Kanal qidirish (' + channels.length + ' ta)';
+    if (scrollToPlaying) { var el = $('mList').querySelector('.mc.on'); if (el) $('mList').scrollTop = Math.max(0, el.offsetTop - 80); }
+  }
+  function mobSheet(html) {
+    var sh = $('msheet');
+    if (!html) { sh.classList.add('hidden'); return; }
+    $('msheetIn').innerHTML = html; sh.classList.remove('hidden');
+  }
+  var mobArch = null;
+  function mobArchive(c) {
+    var pl = progList(c), l = pl.list, h = '<div class="msh-t">⏪ ' + U.esc(c.name) + '</div>', i, p, n = 0, now = Date.now(), lastDay = '';
+    mobArch = { c: c, l: l };
+    for (i = l.length - 1; i >= 0 && n < 200; i--) {
+      p = l[i]; if (p.s > now - 60000) continue;
+      if (p.s < now - (c.catchup.days || 1) * 86400000) break;
+      var d = dayLabel(new Date(p.s));
+      if (d !== lastDay) { h += '<div class="msh-d">' + U.esc(d) + '</div>'; lastDay = d; }
+      h += '<div class="msh-p" data-mp="' + i + '"><b>' + U.hhmm(new Date(p.s)) + '</b> ' + U.esc(p.slot ? 'Arxiv' : p.t) + '</div>'; n++;
+    }
+    if (!n) h += '<div class="mh">Arxiv yo\'q</div>';
+    mobSheet(h + '<div class="msh-x" data-mx="1">Yopish</div>');
+  }
+  function mobTap(e) {
+    var t = e.target, a;
+    if ((a = attr(t, 'data-mg'))) { M.grp = a.v; M.q = ''; $('mq').value = ''; mobRender(); $('mList').scrollTop = 0; return; }
+    if ((a = attr(t, 'data-mf'))) { var fc = mobShown[+a.v]; if (favs[fc.id]) delete favs[fc.id]; else favs[fc.id] = 1; U.store('favs', favs); buildGroups(); mobRender(); return; }
+    if ((a = attr(t, 'data-ma'))) { mobArchive(mobShown[+a.v]); return; }
+    if ((a = attr(t, 'data-mc'))) { playChannel(mobShown[+a.v], mobList()); mobRender(); return; }
+    if ((a = attr(t, 'data-mp'))) { var ar = mobArch; mobSheet(null); playArchive(ar.c, ar.l[+a.v]); mobRender(); return; }
+    if (attr(t, 'data-mx') || t === $('msheet')) { mobSheet(null); return; }
+    if (attr(t, 'data-mset')) { setOrient('landscape'); setTimeout(function () { openSettings(); }, 400); return; }
+  }
+  var MOB_CSS = '' +
+    'body.mport #panel,body.mport #clock{display:none!important}' +
+    '#mob{position:fixed;left:0;right:0;bottom:0;background:#0b0b0d;color:#eee;display:flex;flex-direction:column;font-family:Roboto,Arial,sans-serif;z-index:50}' +
+    '#mob .mtop{display:flex;gap:8px;padding:8px 10px 4px}' +
+    '#mq{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:0;background:#1b1b20;color:#fff;font-size:15px;outline:none}' +
+    '#mob .mbtn{width:40px;border-radius:10px;background:#1b1b20;display:flex;align-items:center;justify-content:center;font-size:19px}' +
+    '#mGroups{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 8px;flex:none;scrollbar-width:none}#mGroups::-webkit-scrollbar{display:none}' +
+    '.mg{flex:none;padding:6px 12px;border-radius:15px;background:#1b1b20;color:#bbb;font-size:13px;white-space:nowrap}.mg.on{background:#f5b400;color:#000;font-weight:600}' +
+    '#mList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #1d1d22}' +
+    '.mc{display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid #16161a}.mc.on{background:#2a2410}.mc.on .mn div{color:#f5b400}' +
+    '.ml{width:50px;height:32px;flex:none;border-radius:6px;background:#16161a;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:14px;color:#f5b400}' +
+    '.ml img{max-width:100%;max-height:100%}.ml *{font-size:14px!important;width:auto!important;height:auto!important;max-width:100%;max-height:100%}' +
+    '.mn{flex:1;min-width:0}.mn div{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mn small{display:block;color:#888;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.ma,.mf{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:17px;color:#555}.ma{color:#f5b400;background:#1b1b20}.mf.on{color:#f5b400}' +
+    '.mh{color:#888;font-size:13px;padding:14px}' +
+    '#mfs{position:fixed;right:8px;width:38px;height:38px;border-radius:9px;background:rgba(0,0,0,.45);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;z-index:51}' +
+    '#msheet{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end}' +
+    '#msheetIn{background:#151519;width:100%;max-height:70%;overflow-y:auto;border-radius:14px 14px 0 0;padding:12px 12px 18px;color:#eee;font-family:Roboto,Arial,sans-serif}' +
+    '.msh-t{font-size:17px;font-weight:600;margin:2px 0 8px}.msh-d{color:#888;font-size:12px;margin:10px 0 4px}' +
+    '.msh-p{padding:10px 8px;border-radius:8px;background:#1d1d23;margin-bottom:5px;font-size:14px}.msh-p b{color:#f5b400;margin-right:6px}' +
+    '.msh-x{margin-top:10px;padding:12px;text-align:center;border-radius:10px;background:#22222a}' +
+    '#mseek{position:fixed;left:0;right:0;text-align:center;color:#fff;font:700 52px Roboto,Arial,sans-serif;text-shadow:0 2px 8px #000,0 0 2px #000;z-index:55;pointer-events:none}#mseek small{display:block;font-size:18px;font-weight:500}' +
+    '#mctl{position:fixed;left:0;right:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));z-index:52;font-family:Roboto,Arial,sans-serif}' +
+    '#mctl div{height:38px;min-width:44px;padding:0 10px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}' +
+    '#mctl #mcLive{margin-left:auto}#mctl #mcLive.live{color:#ff5252}#mctl #mcLive.arch{color:#f5b400}' +
+    '#mob.hidden,#mfs.hidden,#msheet.hidden,#mseek.hidden,#mctl.hidden{display:none!important}';
+  function initMobile() {
+    if (!phoneApp()) return;
+    var st = document.createElement('style'); st.textContent = MOB_CSS; document.head.appendChild(st);
+    var d = document.createElement('div');
+    d.innerHTML = '<div id="mfs" class="hidden">\u26F6</div>' +
+      '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
+      '<div id="msheet" class="hidden"><div id="msheetIn"></div></div>' +
+      '<div id="mseek" class="hidden"></div>' +
+      '<div id="mctl" class="hidden"><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="back">\u23EA 30s</div><div data-mc2="fwd">30s \u23E9</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
+    while (d.firstChild) document.body.appendChild(d.firstChild);
+    $('mob').addEventListener('click', mobTap);
+    $('msheet').addEventListener('click', mobTap);
+    $('mq').addEventListener('input', function () { M.q = this.value; mobRender(); $('mList').scrollTop = 0; });
+    $('mfs').addEventListener('click', function () { setOrient('landscape'); });
+    $('mctl').addEventListener('click', ctlTap);
+    window.addEventListener('resize', function () { setTimeout(mobCheck, 50); });
+    setInterval(function () { if (M.on) mobRender(); }, 60000);
+    mobCheck();
+  }
+  /* ---- Telefon: barmoq bilan surib orqaga/oldinga o'tish (arxiv orqali) ---- */
+  var SK = { off: 0, base: 0, active: false }, ctlT = 0;
+  function nowAbs() {
+    if (archive && archive.prog) { var st = Player.stats() || {}; return archive.prog.s + (st.pos || 0); }
+    return Date.now();
+  }
+  function fmtOff(ms) {
+    var s = Math.round(Math.abs(ms) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+    return (ms < 0 ? '\u2212' : '+') + (h ? h + ':' + U.pad(m) : m) + ':' + U.pad(ss);
+  }
+  function seekBox() { return M.on ? { top: 0, h: M.vh } : { top: 0, h: window.innerHeight }; }
+  function seekLabel(txt, sub) {
+    var el = $('mseek');
+    if (!txt) { el.classList.add('hidden'); return; }
+    var b = seekBox();
+    el.style.top = Math.round(b.top + b.h / 2 - 40) + 'px';
+    el.innerHTML = U.esc(txt) + (sub ? '<small>' + U.esc(sub) + '</small>' : '');
+    el.classList.remove('hidden');
+  }
+  function seekApply(abs) {
+    var ch = playing, now = Date.now();
+    if (!ch) return;
+    if (abs >= now - 20000) { if (archive) backToLive(); else toast('Jonli efir'); return; }
+    if (!ch.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; }
+    var min = now - (ch.catchup.days || 1) * 86400000 + 120000;
+    if (abs < min) abs = min;
+    playArchive(ch, { s: abs, e: now, t: dayLabel(new Date(abs)) });
+    if (M.on) showCtl();
+  }
+  function seekMove(dx) {
+    if (!SK.active) { SK.active = true; SK.base = nowAbs(); SK.off = 0; }
+    var w = Math.max(320, window.innerWidth);
+    SK.off += dx / w * 20 * 60000;                 // ekran kengligi = 20 daqiqa
+    if (SK.base + SK.off > Date.now()) SK.off = Date.now() - SK.base;
+    var tgt = SK.base + SK.off, live = tgt >= Date.now() - 20000;
+    seekLabel(live ? 'Jonli efir' : fmtOff(SK.off), live ? '' : U.hhmm(new Date(tgt)));
+  }
+  function seekEnd() {
+    if (!SK.active) return;
+    SK.active = false;
+    setTimeout(function () { seekLabel(''); }, 400);
+    if (Math.abs(SK.off) < 3000) return;
+    seekApply(SK.base + SK.off);
+  }
+  function ctlState() {
+    var st = Player.stats() || {};
+    $('mcPause').textContent = st.playing === false ? '\u25B6' : '\u23F8';
+    $('mcLive').textContent = archive ? '\uD83D\uDCFC ' + U.hhmm(new Date(nowAbs())) + '  \u2192 Jonli' : '\u25CF Jonli';
+    $('mcLive').className = archive ? 'arch' : 'live';
+  }
+  function showCtl() {
+    if (!M.on || !playing) return;
+    ctlState();
+    hideInfo();
+    $('mctl').style.top = (M.vh - 52) + 'px';
+    $('mctl').classList.remove('hidden');
+    clearTimeout(ctlT);
+    ctlT = setTimeout(function () { $('mctl').classList.add('hidden'); }, 5000);
+  }
+  function ctlTap(e) {
+    var a = attr(e.target, 'data-mc2');
+    if (!a) return;
+    e.stopPropagation();
+    if (a.v === 'pause') { Player.togglePause(); setTimeout(ctlState, 300); }
+    else if (a.v === 'back') seekApply(nowAbs() - 30000);
+    else if (a.v === 'fwd') seekApply(nowAbs() + 30000);
+    else if (a.v === 'live') { if (archive) backToLive(); }
+    showCtl();
+  }
+
+  // Telefon: yotiq holatdagi "ORQAGA" — vertikal holatga qaytish
+  function mobBack() {
+    if (!phoneApp()) return false;
+    if (M.on) {
+      if (!$('msheet').classList.contains('hidden')) { mobSheet(null); return true; }
+      if (M.q) { M.q = ''; $('mq').value = ''; mobRender(); return true; }
+      return false;
+    }
+    if (M.forced === 'landscape' && view === 'none') { setOrient('portrait'); setTimeout(function () { setOrient('user'); }, 4000); return true; }
+    return false;
+  }
+
   /* ================= Ishga tushirish ================= */
   function tick() {
     $('clock').textContent = U.hhmm(new Date());
@@ -4736,6 +5204,8 @@ var App = (function () {
     U.watchFit();
     document.addEventListener('keydown', onKeyDown, true);
     initTouch();
+    applyChFont();
+    initMobile();
     initDesktopUi();
     if (U.platform === 'tizen') registerTizenKeys();
     $('clock').classList.add('hidden');
