@@ -1,6 +1,6 @@
 {
- "versionCode": 11,
- "versionName": "0.11",
+ "versionCode": 12,
+ "versionName": "0.12",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Boshqa proshivkalarda internet ma'lumotlari to'g'ri o'qiladi; Wi-Fi'ga internet berilmaganini aniqlaydi"
+ "notes": "Versiya ko'rsatiladi, yangilanishni qo'lda tekshirish tugmasi"
 }

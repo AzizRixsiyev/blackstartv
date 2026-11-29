@@ -140,6 +140,8 @@
       <div class="tile big hidden" id="tShop" onclick="callShop()"><span class="ic">🛠</span>Ustani chaqirish</div>
     </div>
     <div class="msg" id="mHome"></div>
+    <div class="hint" style="text-align:center;margin-top:18px">Versiya <span id="verTxt">—</span> · <a style="color:var(--gold)" onclick="checkUpdate(true)">Yangilanishni tekshirish</a></div>
+    <div class="msg" id="mUpd"></div>
   </section>
 
   <!-- WI-FI -->
@@ -1022,16 +1024,19 @@ function techEnd() {
 
 /* ===== Avtomatik yangilanish ===== */
 var updApk = '';
-async function checkUpdate() {
+async function checkUpdate(manual) {
   if (window.__REMOTE__) return;
-  var cur = 0; try { cur = R.versionCode(); } catch (e) { return; }
+  var cur = 0, curName = ''; try { cur = R.versionCode(); curName = R.versionName ? R.versionName() : ''; } catch (e) { if (manual) msg('mUpd', 'e', 'Versiyani aniqlab bo\'lmadi.'); return; }
+  if ($('verTxt')) $('verTxt').textContent = (curName || cur);
+  if (manual) msg('mUpd', 'i', 'Tekshirilmoqda…');
   try {
     var v = await (await fetch(UPDATE_URL + '?t=' + Date.now(), { cache: 'no-store' })).json();
     if (v.versionCode > cur) {
       updApk = v.apk; $('updVer').textContent = v.versionName; $('updNotes').textContent = v.notes || '';
-      $('updBox').classList.remove('hidden');
-    }
-  } catch (e) {}
+      $('updBox').classList.remove('hidden'); window.scrollTo(0, 0);
+      if (manual) msg('mUpd', 's', 'Yangi versiya bor: ' + v.versionName + '. Tepadagi «Yangilash»ni bosing.');
+    } else if (manual) msg('mUpd', 's', '✓ Sizda eng oxirgi versiya (' + (curName || cur) + ').');
+  } catch (e) { if (manual) msg('mUpd', 'e', "Tekshirib bo'lmadi — internetni tekshiring."); }
 }
 function doUpdate() { if (updApk) R.open(updApk + '?v=' + Date.now()); }
 
