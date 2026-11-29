@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -4801,6 +4801,7 @@ var App = (function () {
   }
 
   function key(k) {
+    if (k === 'arxiv') { if (view === 'panel') closePanel(); if (!playing || !playing.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; } showCtl(true); return; }
     if (k === 'back' && view === 'none' && mobBack()) return;
     if (view === 'pay') { if (k === 'ok' || k === 'back') closePayWarn(); return; }
     if (view === 'diag') { if (k === 'ok' || k === 'back') closeDiag(); return; }
@@ -4882,31 +4883,78 @@ var App = (function () {
       if ((a = attr(t, 'data-g'))) { P.col = 0; P.gi = +a.v; P.ci = 0; if (runGroupAction()) return; renderPanel(); return; }
       if ((a = attr(t, 'data-c'))) { P.col = 1; P.ci = +a.v; panelKey('ok'); return; }
       if ((a = attr(t, 'data-e'))) { P.col = 2; P.ei = +a.v; epgOk(); return; }
+      if (phoneApp() && !attr(t, 'data-k')) { closePanel(); return; } // telefon: bo'sh joyga bosilsa — menyu yopiladi
       if (!inside(t, 'col-groups') && !inside(t, 'col-channels') && !inside(t, 'col-epg') && !inside(t, 'hints')) closePanel();
       return;
     }
     if (numBuf) { numGo(); return; }
-    if (M.on) { if ($('mctl').classList.contains('hidden')) showCtl(); else $('mctl').classList.add('hidden'); return; } // telefon vertikal: ro'yxat pastda turibdi
+    if (M.on) { if ($('mctl').classList.contains('hidden')) showCtl(); else $('mctl').classList.add('hidden'); return; }
+    if (phoneApp() && !$('mctl').classList.contains('hidden')) { $('mctl').classList.add('hidden'); return; } // telefon vertikal: ro'yxat pastda turibdi
     openPanel(); // video ustiga bosilsa — kanallar paneli
   }
 
   function listCol(t) { return inside(t, 'col-groups') ? 0 : inside(t, 'col-channels') ? 1 : -1; }
+  // Barmoq bilan aylantirish: qadamlar yig'iladi va kadrda bir marta chiziladi (tez va silliq)
+  var scrollPend = 0, scrollCol = -1, scrollRaf = 0, fling = null;
   function scrollBy(col, d) {
     if (view !== 'panel' || col < 0) return;
-    P.col = col;
-    moveSel(d);
-    renderPanel();
+    if (scrollCol !== col) { scrollFlush(); scrollCol = col; }
+    scrollPend += d;
+    if (!scrollRaf) scrollRaf = (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(scrollFlush);
   }
+  function scrollFlush() {
+    scrollRaf = 0;
+    var d = scrollPend, col = scrollCol; scrollPend = 0;
+    if (!d || col < 0 || view !== 'panel') return;
+    var colChanged = P.col !== col;
+    P.col = col;
+    if (col === 0) {
+      var gi = Math.max(0, Math.min(groups.length - 1, P.gi + d));
+      if (gi !== P.gi) { P.gi = gi; P.ci = 0; renderGroups(); renderChannels(); }
+    } else {
+      var n = curGroup().list.length;
+      if (!n) return;
+      var ci = Math.max(0, Math.min(n - 1, P.ci + d));
+      if (ci !== P.ci) { P.ci = ci; renderChannels(); }
+    }
+    if (colChanged) renderPanel();
+  }
+  // Barmoq qo'yib yuborilganda inersiya bilan davom etish
+  function startFling(col, v, step) {
+    stopFling();
+    if (col < 0 || Math.abs(v) < 0.25) return;
+    var acc = 0, last = Date.now();
+    fling = setInterval(function () {
+      var now = Date.now(), dt = now - last; last = now;
+      acc += v * dt; v *= Math.pow(0.996, dt);
+      while (acc > step) { acc -= step; scrollBy(col, 1); }
+      while (acc < -step) { acc += step; scrollBy(col, -1); }
+      if (Math.abs(v) < 0.05 || view !== 'panel') stopFling();
+    }, 16);
+  }
+  function stopFling() { if (fling) { clearInterval(fling); fling = null; } }
   function onTouchStart(e) {
     var p = e.touches[0];
+    stopFling();
+    swipe.on = true;
     swipe.y = swipe.startY = p.clientY; swipe.acc = 0; swipe.moved = false; swipe.col = listCol(e.target);
+    swipe.t = Date.now(); swipe.v = 0;
     swipe.x = swipe.startX = p.clientX; swipe.accX = 0; swipe.dir = '';
+    // Telefon: chap chet — yorug'lik, o'ng chet — ovoz, o'rta — kanal almashtirish
+    var vw = window.innerWidth; swipe.zone = !phoneApp() ? '' : p.clientX < vw * 0.3 ? 'light' : p.clientX > vw * 0.7 ? 'vol' : ''; swipe.adj = false; swipe.accY = 0;
   }
 
   // Ovoz ko'rsatkichi
   var volT = 0;
-  function showVolume(v) {
+  function levelStep(zone, d) {
+    if (zone === 'vol') { showVolume(Player.volumeStep(d)); return; }
+    var v = -1;
+    try { if (window.BSTNative && BSTNative.brightnessStep) v = BSTNative.brightnessStep(d); } catch (e) {}
+    showVolume(v, '\u2600');
+  }
+  function showVolume(v, ico) {
     if (v < 0) return;
+    var vi = document.querySelector('#volBadge .vol-ico'); if (vi) vi.innerHTML = ico || '&#128266;';
     $('volBar').style.width = v + '%';
     $('volVal').textContent = v;
     $('volBadge').classList.remove('hidden');
@@ -4921,6 +4969,15 @@ var App = (function () {
     if (view === 'none') {
       var dxAll = p.clientX - swipe.startX, dyAll = p.clientY - swipe.startY;
       if (!swipe.dir && (Math.abs(dxAll) > 20 * k || Math.abs(dyAll) > 20 * k)) swipe.dir = Math.abs(dxAll) > Math.abs(dyAll) ? 'h' : 'v';
+      if (swipe.dir === 'v' && swipe.zone) {
+        e.preventDefault();
+        swipe.moved = true; swipe.adj = true;
+        swipe.accY += dy;
+        var ystep = (M.on ? M.vh : window.innerHeight) / 16;
+        while (swipe.accY > ystep) { swipe.accY -= ystep; levelStep(swipe.zone, 1); }
+        while (swipe.accY < -ystep) { swipe.accY += ystep; levelStep(swipe.zone, -1); }
+        return;
+      }
       if (swipe.dir === 'h') {
         e.preventDefault();
         swipe.moved = true;
@@ -4934,13 +4991,20 @@ var App = (function () {
     }
     if (view === 'panel') {
       e.preventDefault();
+      // qator balandligi ekranda (78px sahnada) — barmoq bilan bir xil tezlikda
+      var rowPx = 78 * Math.min(window.innerWidth / 1920, window.innerHeight / 1080) * 0.85;
+      step = Math.max(8, rowPx);
+      var tn = Date.now(), dtm = Math.max(1, tn - swipe.t); swipe.t = tn;
+      swipe.v = swipe.v * 0.6 + (dy / dtm) * 0.4; swipe.step = step;
       while (swipe.acc > step) { swipe.acc -= step; scrollBy(swipe.col, 1); }
       while (swipe.acc < -step) { swipe.acc += step; scrollBy(swipe.col, -1); }
     }
   }
   function onTouchEnd(e) {
+    if (view === 'panel' && swipe.moved && swipe.col >= 0 && Date.now() - swipe.t < 120) startFling(swipe.col, swipe.v, swipe.step || 40);
     if (phoneApp() && SK.active) { seekEnd(); setTimeout(function () { swipe.moved = false; }, 80); return; }
     // Panel yopiq bo'lsa: tepaga/pastga surish — kanal almashtirish
+    if (swipe.adj) { swipe.adj = false; setTimeout(function () { swipe.moved = false; }, 80); return; }
     if (view === 'none' && swipe.moved && swipe.dir !== 'h') {
       var total = swipe.startY - e.changedTouches[0].clientY;
       if (Math.abs(total) > window.innerHeight * 0.15) zap(total > 0 ? 1 : -1);
@@ -4961,8 +5025,20 @@ var App = (function () {
     var st = $('stage');
     st.addEventListener('click', onTap);
     st.addEventListener('touchstart', onTouchStart, false);
-    st.addEventListener('touchmove', onTouchMove, false);
-    st.addEventListener('touchend', onTouchEnd, false);
+    // Qator qayta chizilganda ham barmoq harakati yo'qolmasin — hujjat darajasida tinglaymiz
+    // (qator o'chirilsa, hodisalar faqat o'sha elementning o'ziga keladi — unga ham tinglovchi qo'yamiz)
+    function mv(e) { if (!swipe.on || e.__bst) return; e.__bst = 1; onTouchMove(e); }
+    function en(e) { if (!swipe.on || e.__bst) return; e.__bst = 1; swipe.on = false; untie(); onTouchEnd(e); }
+    function cn() { swipe.on = false; untie(); }
+    var tied = null;
+    function untie() { if (tied) { tied.removeEventListener('touchmove', mv); tied.removeEventListener('touchend', en); tied.removeEventListener('touchcancel', cn); tied = null; } }
+    st.addEventListener('touchstart', function (e) {
+      untie(); tied = e.target;
+      tied.addEventListener('touchmove', mv, { passive: false }); tied.addEventListener('touchend', en, false); tied.addEventListener('touchcancel', cn, false);
+    }, false);
+    document.addEventListener('touchmove', mv, { passive: false });
+    document.addEventListener('touchend', en, false);
+    document.addEventListener('touchcancel', cn, false);
     st.addEventListener('wheel', onWheel, false);
   }
 
@@ -5102,8 +5178,14 @@ var App = (function () {
     $('mq').addEventListener('input', function () { M.q = this.value; mobRender(); $('mList').scrollTop = 0; });
     $('mfs').addEventListener('click', function () { setOrient('landscape'); });
     $('mctl').addEventListener('click', ctlTap);
+    // Sahna tashqarisidagi (chetdagi qora) joyga bosilsa ham menyu yopilsin
+    document.addEventListener('click', function (e) {
+      if (view === 'panel' && !$('stage').contains(e.target) && !$('mob').contains(e.target)) closePanel();
+    }, false);
     ['touchstart', 'touchmove', 'touchend'].forEach(function (ev) { $('mbar').addEventListener(ev, barTouch, false); });
     document.body.classList.add('phoneapp');
+    var hs = document.querySelector('#panel .hints'), fav = hs && hs.querySelector('[data-k="red"]');
+    if (fav) { var ab = document.createElement('span'); ab.setAttribute('data-k', 'arxiv'); ab.innerHTML = '<i class="k" style="background:#f5b400"></i>\u23EA Arxiv'; hs.insertBefore(ab, fav); }
     window.addEventListener('resize', function () { setTimeout(mobCheck, 50); });
     setInterval(function () { if (M.on) mobRender(); }, 60000);
     mobCheck();
@@ -5136,12 +5218,13 @@ var App = (function () {
     var min = now - (ch.catchup.days || 1) * 86400000 + 120000;
     if (abs < min) abs = min;
     var st = Player.stats() || {};
-    if (archive && archive.ch === ch && st.dur > 0 && st.live === false) archVod = true;
+    // archVod: 1 cent serverida arxiv ichida siljish ishonchsiz (qotib qoladi) — hozircha o'chiq
+    if (window.BST_FASTSEEK && archive && archive.ch === ch && st.dur > 0 && st.live === false) archVod = true;
     // 1) Ochiq arxiv ichida — qayta yuklamasdan, bir zumda
     if (archive && archive.ch === ch && archVod && abs >= archive.prog.s && abs <= archive.prog.s + st.dur - 5000) {
       Player.seekBy(Math.round(abs - nowAbs()));
       archive.at = abs;
-      if (M.on) showCtl();
+      showCtl();
       return;
     }
     // 2) Yangi arxiv: server VOD bersa — 1 soatlik bo'lak ochib, kerakli joyidan boshlaymiz
@@ -5149,7 +5232,7 @@ var App = (function () {
     if (from < abs && window.BSTNative && BSTNative.setStartPos) BSTNative.setStartPos(Math.round(abs - from));
     else from = abs;
     playArchive(ch, { s: from, e: now, t: dayLabel(new Date(abs)), at: abs });
-    if (M.on) showCtl();
+    showCtl();
   }
   function seekMove(dx) {
     if (!SK.active) { SK.active = true; SK.base = nowAbs(); SK.off = 0; }
@@ -5172,11 +5255,11 @@ var App = (function () {
     $('mcLive').textContent = archive ? '\uD83D\uDCFC ' + U.hhmm(new Date(nowAbs())) + '  \u2192 Jonli' : '\u25CF Jonli';
     $('mcLive').className = archive ? 'arch' : 'live';
   }
-  function showCtl() {
-    if (!M.on || !playing) return;
+  function showCtl(force) {
+    if (!phoneApp() || !playing || (!M.on && !force && $('mctl').classList.contains('hidden'))) return;
     ctlState();
     hideInfo();
-    $('mctl').style.top = (M.vh - 52) + 'px';
+    $('mctl').style.top = ((M.on ? M.vh : window.innerHeight) - 56) + 'px';
     barDraw();
     $('mctl').classList.remove('hidden');
     clearTimeout(ctlT);
