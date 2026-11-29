@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -656,6 +656,8 @@ var I18N = (function () {
     [/^O'qishda xato: (.*)$/, 'Ошибка чтения: $1'],
     [/^(Bugun|Kecha|Yakshanba|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba)(\b.*)$/, function (m, d, rest) { return (d === 'Bugun' ? 'Сегодня' : d === 'Kecha' ? 'Вчера' : DAYS[d]) + rest; }],
     [/^ga yuboring$/, 'отправьте'],
+    [/^◀ (\d+) soat$/, '◀ $1 ч'], [/^◀ (\d+) kun$/, '◀ $1 дн.'],
+    [/^Polzunok: oxirgi (\d+) soat$/, 'Шкала: последние $1 ч'], [/^Polzunok: oxirgi (\d+) kun$/, 'Шкала: последние $1 дн.'],
     [/^📼 (\d\d:\d\d)  → Jonli$/, '📼 $1  → Эфир'],
     [/^Kanal VLC'da ochildi/, 'Канал открыт в VLC']
   ];
@@ -5230,8 +5232,9 @@ var App = (function () {
     '#mbar i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.3);position:relative}#mbar b{position:absolute;left:0;top:0;bottom:0;background:#f5b400;border-radius:3px}' +
     '#mbar u{position:absolute;top:-8px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#f5b400;box-shadow:0 0 6px #000}' +
     '#mctl{position:fixed;left:0;right:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));z-index:52;font-family:Roboto,Arial,sans-serif}' +
-    '#mctl div{height:38px;min-width:44px;padding:0 10px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}' +
-    '#mctl #mcLive{margin-left:auto}#mctl #mcLive.live{color:#ff5252}#mctl #mcLive.arch{color:#f5b400}' +
+    '#mbL{min-width:64px;padding:5px 8px;border-radius:7px;background:rgba(0,0,0,.6);border:1px solid #f5b400;color:#f5b400;text-align:center;white-space:nowrap}' +
+    '#mctl div{height:38px;min-width:40px;padding:0 7px;white-space:nowrap;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}' +
+    '#mctl>div{font-size:14px!important}#mctl #mcLive{margin-left:auto}#mctl #mcLive.live{color:#ff5252}#mctl #mcLive.arch{color:#f5b400}' +
     'body.phoneapp .hints{left:1600px;top:0;bottom:0;height:1080px;width:320px;flex-direction:column;align-items:stretch;justify-content:center;padding:0 22px;border-top:0;border-left:1px solid rgba(255,255,255,.08);background:rgba(8,8,10,.92)}' +
     'body.phoneapp .hints span{margin:0 0 16px;padding:20px 18px;border-radius:12px;background:rgba(255,255,255,.08);font-size:28px;color:#eee}' +
     'body.phoneapp .hints span:not([data-k]){display:none}body.phoneapp .hints .k{width:30px;height:20px}' +
@@ -5244,7 +5247,7 @@ var App = (function () {
       '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-mcast="1">\uD83D\uDCFA</div><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
       '<div id="msheet" class="hidden"><div id="msheetIn"></div></div>' +
       '<div id="mseek" class="hidden"></div>' +
-      '<div id="mctl" class="hidden"><div id="mbar"><span id="mbL"></span><i><b id="mbFill"></b><u id="mbKnob"></u></i><span id="mbR">Jonli</span></div><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="back">\u23EA 30s</div><div data-mc2="fwd">30s \u23E9</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
+      '<div id="mctl" class="hidden"><div id="mbar"><span id="mbL"></span><i><b id="mbFill"></b><u id="mbKnob"></u></i><span id="mbR">Jonli</span></div><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="bh">\u00AB1 soat</div><div data-mc2="back">\u23EA30s</div><div data-mc2="fwd">30s\u23E9</div><div data-mc2="fh">1 soat\u00BB</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
     while (d.firstChild) document.body.appendChild(d.firstChild);
     $('mob').addEventListener('click', mobTap);
     $('msheet').addEventListener('click', mobTap);
@@ -5327,7 +5330,7 @@ var App = (function () {
   function ctlState() {
     var st = Player.stats() || {};
     $('mcPause').textContent = st.playing === false ? '\u25B6' : '\u23F8';
-    $('mcLive').textContent = archive ? '\uD83D\uDCFC ' + U.hhmm(new Date(nowAbs())) + '  \u2192 Jonli' : '\u25CF Jonli';
+    $('mcLive').textContent = archive ? '\u2192 Jonli' : '\u25CF Jonli';
     $('mcLive').className = archive ? 'arch' : 'live';
   }
   function showCtl(force) {
@@ -5341,14 +5344,25 @@ var App = (function () {
     ctlT = setTimeout(function () { $('mctl').classList.add('hidden'); }, 5000);
   }
   // Vaqt chizig'i: oxirgi 3 soat (arxiv muddati ichida) — surib tanlanadi
+  // Polzunok oralig'i: 3 soat / 12 soat / 1 kun / arxivning hammasi (chapdagi yozuvni bosib almashtiriladi)
+  var RANGES = [3, 12, 24, 168], rangeI = +(U.store('seekRange') || 0) || 0;
+  function arcDays() { return playing && playing.catchup ? Math.min(7, playing.catchup.days || 1) : 0; }
+  function rangeH() { var h = RANGES[rangeI % RANGES.length]; return Math.min(h, arcDays() * 24 || 3); }
+  function rangeName() { var h = rangeH(); return h < 24 ? h + ' soat' : (h / 24) + ' kun'; }
+  function nextRange() {
+    var cur = rangeH();
+    for (var k = 1; k <= RANGES.length; k++) { rangeI = (rangeI + 1) % RANGES.length; if (rangeH() !== cur) break; }
+    U.store('seekRange', rangeI); barDraw(); clearTimeout(ctlT); ctlT = setTimeout(function () { $('mctl').classList.add('hidden'); }, 6000);
+    toast('Polzunok: oxirgi ' + rangeName());
+  }
   function barWin() {
-    var now = Date.now(), days = playing && playing.catchup ? playing.catchup.days || 1 : 0;
-    return { a: Math.max(now - 3 * 3600000, now - days * 86400000 + 120000), b: now };
+    var now = Date.now(), days = arcDays();
+    return { a: Math.max(now - rangeH() * 3600000, now - days * 86400000 + 120000), b: now };
   }
   function barDraw(t) {
     var w = barWin(), cur = t || nowAbs(), f = Math.max(0, Math.min(1, (cur - w.a) / (w.b - w.a)));
     $('mbFill').style.width = (f * 100) + '%'; $('mbKnob').style.left = (f * 100) + '%';
-    $('mbL').textContent = U.hhmm(new Date(w.a));
+    $('mbL').textContent = '\u25C0 ' + rangeName();
   }
   var barDrag = null;
   function barAt(x) {
@@ -5357,6 +5371,7 @@ var App = (function () {
     return w.a + f * (w.b - w.a);
   }
   function barTouch(e) {
+    if (e.target && e.target.id === 'mbL') { if (e.type === 'touchend') { e.preventDefault(); nextRange(); } return; }
     if (!playing || !playing.catchup) { if (e.type === 'touchstart') toast('Bu kanal uchun arxiv yo\'q'); return; }
     var p = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
     e.preventDefault(); e.stopPropagation();
@@ -5364,7 +5379,7 @@ var App = (function () {
     if (e.type !== 'touchend') {
       barDrag = barAt(p.clientX); barDraw(barDrag);
       var live = barDrag >= Date.now() - 20000;
-      seekLabel(live ? 'Jonli efir' : fmtOff(barDrag - Date.now()), live ? '' : U.hhmm(new Date(barDrag)));
+      seekLabel(live ? 'Jonli efir' : fmtOff(barDrag - Date.now()), live ? '' : dayLabel(new Date(barDrag)) + ', ' + U.hhmm(new Date(barDrag)));
       return;
     }
     seekLabel('');
@@ -5379,6 +5394,8 @@ var App = (function () {
     if (a.v === 'pause') { Player.togglePause(); setTimeout(ctlState, 300); }
     else if (a.v === 'back') seekApply(nowAbs() - 30000);
     else if (a.v === 'fwd') seekApply(nowAbs() + 30000);
+    else if (a.v === 'bh') seekApply(nowAbs() - 3600000);
+    else if (a.v === 'fh') seekApply(nowAbs() + 3600000);
     else if (a.v === 'live') { if (archive) backToLive(); }
     showCtl();
   }
