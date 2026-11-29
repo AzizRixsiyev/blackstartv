@@ -411,15 +411,38 @@ async function ensureLogin() {
 /* ===== Holat ===== */
 var PON = { O1:'Signal yo\'q (O1)', O2:'Kutilmoqda (O2)', O3:'SN tekshirilmoqda (O3)', O4:'Ulanmoqda (O4)', O5:'Ro\'yxatdan o\'tgan ✓', O6:'Aloqa uzilgan (O6)', O7:'Bloklangan (O7)' };
 var wanInfo = null, wifiInfo = [], snInfo = '', wlanCfg = {};
+var wanFields = null;
+async function wanFieldNames() {
+  if (wanFields) return wanFields;
+  try {
+    var r = await GET('/html/bbsp/common/getWanDynamicData.asp', '/index.asp');
+    var m = /function\s+WanPPP\s*\(([^)]*)\)/.exec(r.text || '');
+    if (m) wanFields = m[1].split(',').map(function (x) { return x.trim(); });
+  } catch (e) {}
+  return wanFields;
+}
+function wanNameOf(domain) { var d = domain.split('.'); return 'wan' + d[2] + '.' + d[4] + (domain.indexOf('WANIPConnection') < 0 ? '.ppp' : '.ip') + d[6]; }
 async function readWan() {
+  var names = await wanFieldNames();
   var tok = await randToken();
   var r = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + tok, '/index.asp');
   var list = ctorArgs(r.text || '', 'WanPPP').filter(function (a) { return a.length > 24; });
-  wanInfo = null;
+  var pr = await GET('/html/bbsp/common/get_wan_list_policyroute.asp?_=' + Date.now(), '/index.asp');
+  var binds = ctorArgs(pr.text || '', 'PolicyRouteItem').filter(function (a) { return a[1] === 'SourcePhyPort'; });
+  wanInfo = null; var best = -1;
   for (var i = 0; i < list.length; i++) {
-    var a = list[i];
-    var w = { domain: a[0], status: a[5], name: a[8], ip: a[14], user: a[19], pass: a[20], vlan: a[23], mru: a[37], pri: a[36] };
-    if (/INTERNET/i.test(w.name) || !wanInfo) wanInfo = w;
+    var a = list[i], w;
+    if (names && names.length >= 30) {
+      var f = {}; names.forEach(function (n, k) { f[n] = a[k]; });
+      w = { domain: a[0], status: f.ConnectionStatus || f.Status, name: f.Name, ip: f.IPAddress, user: f.Username, pass: f.Password,
+            vlan: f.VlanId, mru: f.MaxMRUSize, pri: f.Pri8021 != null ? f.Pri8021 : f.DefaultPri, service: f.ServiceList || '' };
+    } else {
+      w = { domain: a[0], status: a[5], name: a[8], ip: a[14], user: a[19], pass: a[20], vlan: a[23], mru: a[37], pri: a[36], service: a[27] || '' };
+    }
+    var b = binds.filter(function (x) { return x[3] === wanNameOf(w.domain); })[0];
+    w.bind = b ? b[5] : null;
+    var score = (/INTERNET/i.test(w.service) ? 2 : 0) + (/INTERNET/i.test(w.name) ? 1 : 0) - (/TR069/i.test(w.name + w.service) ? 3 : 0);
+    if (score > best) { best = score; wanInfo = w; }
   }
   return wanInfo;
 }
@@ -433,7 +456,8 @@ async function refresh() {
   setV('sPon', PON[code] || (code || 'Noma\'lum'), code === 'O5' ? 'ok' : 'bad');
 
   var w = await readWan();
-  if (w) { setV('sWan', w.status === 'Connected' ? 'Ulangan ✓' : (w.status || 'Ulanmagan'), w.status === 'Connected' ? 'ok' : 'bad'); setV('sIp', w.ip || '—'); }
+  if (w) { setV('sWan', w.status === 'Connected' ? 'Ulangan ✓' : (w.status || 'Ulanmagan'), w.status === 'Connected' ? 'ok' : 'bad'); setV('sIp', w.ip || '—');
+    if (w.bind != null && !/SSID/.test(w.bind)) msg('mHome', 'e', "⚠️ Internet faqat kabelga (" + esc(w.bind || '—') + ") berilgan, Wi‑Fi'ga berilmagan. «Internet sozlamalari → Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab Saqlang."); }
   else { setV('sWan', 'Sozlanmagan', 'warn'); setV('sIp', '—'); }
 
   var wl = await GET('/html/amp/wlanbasic/WlanBasic.asp?2G', '/index.asp');
@@ -658,7 +682,10 @@ function callShop() {
 
 /* ===== Almashtirish ustasi ===== */
 var wiz = null;
-function openWizard() { ['wiz2','wiz3'].forEach(function (i) { $(i).classList.add('hidden'); }); $('wiz1').classList.remove('hidden'); hideMsg('mWiz1'); show('pWiz'); }
+function openWizard() { ['wiz2','wiz3'].forEach(function (i) { $(i).classList.add('hidden'); }); $('wiz1').classList.remove('hidden'); hideMsg('mWiz1'); show('pWiz');
+  var w = wanInfo; if (w) { if (w.vlan) $('zVlan').value = w.vlan; if (w.mru) $('zMru').value = w.mru;
+    var bd = (w.bind && /SSID/.test(w.bind)) ? w.bind : ((w.bind ? w.bind + ',' : '') + 'SSID1,SSID5');
+    BINDS.forEach(function (b) { $('zB_' + b).checked = bd.split(',').indexOf(b) >= 0; }); } }
 function wizEdit() { $('wiz2').classList.add('hidden'); $('wiz1').classList.remove('hidden'); }
 function wizReview() {
   var sn = snToHex($('zSn').value), wan = readWanForm('z');
@@ -700,6 +727,8 @@ async function openInet() {
   if (w) {
     $('iUser').value = w.user || ''; $('iPass').value = (w.pass && !/\*/.test(w.pass)) ? w.pass : '';
     $('iVlan').value = w.vlan || '720'; $('iMru').value = w.mru || '1480'; $('iPri').value = /^[0-7]$/.test(w.pri || '') ? w.pri : '0';
+    if (w.bind != null) BINDS.forEach(function (b) { $('iB_' + b).checked = w.bind.split(',').indexOf(b) >= 0; });
+    if (w.bind != null && !/SSID/.test(w.bind)) msg('mInet', 'e', "⚠️ Internet Wi‑Fi'ga berilmagan (faqat " + esc(w.bind || 'hech narsa') + "). Wi‑Fi'da internet bo'lmaydi — «Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab, Saqlang.");
   } else msg('mInet', 'e', "Routerda PPPoE ulanish topilmadi.");
 }
 async function saveInet() {

@@ -1,6 +1,6 @@
 {
- "versionCode": 10,
- "versionName": "0.10",
+ "versionCode": 11,
+ "versionName": "0.11",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Qayta yoqish belgisi tuzatildi"
+ "notes": "Boshqa proshivkalarda internet ma'lumotlari to'g'ri o'qiladi; Wi-Fi'ga internet berilmaganini aniqlaydi"
 }
