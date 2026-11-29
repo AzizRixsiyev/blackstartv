@@ -1,6 +1,6 @@
 {
- "versionCode": 18,
- "versionName": "0.18",
+ "versionCode": 19,
+ "versionName": "0.19",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "K662C: internet, Wi‑Fi va vaqt cheklovi tuzatildi"
+ "notes": "Parol ochiq ko'rinadi, kirish xatolari aniqroq"
 }

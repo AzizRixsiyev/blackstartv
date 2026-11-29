@@ -88,7 +88,7 @@
       <h2>Routerga ulanish</h2>
       <div class="hint">Telefon routerning Wi‑Fi tarmog'iga ulangan bo'lishi kerak.</div>
       <label>Administrator paroli</label>
-      <input id="lPass" type="password" placeholder="admintelecom" autocomplete="off">
+      <input id="lPass" type="text" placeholder="admintelecom" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
       <div class="hint">Router orqasidagi stikerda yoki do'kon bergan parol. Bo'sh qoldirsangiz, zavod paroli ishlatiladi.</div>
       <button class="btn" id="bLogin" onclick="doLogin()">Ulanish</button>
       <div class="msg" id="mLogin"></div>
@@ -452,10 +452,12 @@ async function login(pass) {
   var tok = (t.text || '').trim();
   await POST('/login.cgi', 'UserName=telecomadmin&PassWord=' + enc(b64(pass)) + '&Language=english&x.X_HW_Token=' + tok, '/');
   var chk = await GET('/html/bbsp/common/ontstate.asp', '/index.asp');
-  return /OntStateInfo/.test(chk.text || '') ? 'ok' : 'bad';
+  if (/OntStateInfo/.test(chk.text || '')) return 'ok';
+  try { var lp = await GET('/', '/'); var lk = /var LockLeftTime = '(\d+)'/.exec(lp.text || ''); if (lk && +lk[1] > 0) { window.__lock = +lk[1]; return 'lock'; } } catch (e) {}
+  return 'bad';
 }
 async function doLogin() {
-  var pass = $('lPass').value || 'admintelecom';
+  var pass = $('lPass').value.trim() || 'admintelecom';
   $('bLogin').disabled = true; msg('mLogin', 'i', 'Ulanilmoqda…');
   var r = await login(pass);
   $('bLogin').disabled = false;
@@ -465,8 +467,10 @@ async function doLogin() {
     if (pass === 'admintelecom') msg('mHome', 'i', "⚠️ Router zavod parolida turibdi. Xavfsizlik uchun do'kondan parolni almashtirishni so'rang.");
   } else if (r === 'net') {
     msg('mLogin', 'e', "Routerga ulanib bo'lmadi. Telefon routerning Wi‑Fi'siga ulanganini tekshiring (manzil 192.168.100.1).");
+  } else if (r === 'lock') {
+    msg('mLogin', 'e', "Router bir necha marta xato paroldan keyin bloklandi. " + Math.ceil((window.__lock || 60) / 60) + " daqiqa kutib, qayta urinib ko'ring.");
   } else {
-    msg('mLogin', 'e', "Parol noto'g'ri. Bir necha marta xato kiritilsa, router bir necha daqiqaga bloklanadi.");
+    msg('mLogin', 'e', "Kira olmadim. Tekshiring:<br>• parol to'g'ri yozilganmi (kichik harflar, bo'sh joysiz);<br>• kompyuter yoki boshqa telefonda routerga kirib turgan bo'lsangiz, u yerda <b>Logout</b> qiling — router bir vaqtda faqat bitta kirishga ruxsat beradi.");
   }
 }
 async function ensureLogin() {
