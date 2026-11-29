@@ -3795,7 +3795,7 @@ var App = (function () {
     showInfo();
     clearTimeout(archiveT);
     archiveT = setTimeout(function () { if (archive && !started) archiveFail(''); }, 20000);
-    toast('\uD83D\uDCFC Arxiv: ' + U.hhmm(new Date(p.s)) + ' ' + p.t + '  •  \u25C0\u25B6 — siljitish, ORQAGA — jonli efir', 5000);
+    toast('\uD83D\uDCFC Arxiv: ' + U.hhmm(new Date(p.at || p.s)) + ' ' + p.t + '  •  \u25C0\u25B6 — siljitish, ORQAGA — jonli efir', 5000);
   }
   var archiveT = 0;
   // Server arxivni bermasa — sababini aytib, jonli efirga qaytamiz
@@ -4988,7 +4988,7 @@ var App = (function () {
       mobRender(true);
     } else {
       U.setFitBox(null);
-      mob.classList.add('hidden'); $('mfs').classList.add('hidden'); mobSheet(null);
+      mob.classList.add('hidden'); $('mfs').classList.add('hidden'); $('mctl').classList.add('hidden'); $('mseek').classList.add('hidden'); mobSheet(null);
     }
   }
   function mobGroups() {
@@ -5077,9 +5077,15 @@ var App = (function () {
     '.msh-p{padding:10px 8px;border-radius:8px;background:#1d1d23;margin-bottom:5px;font-size:14px}.msh-p b{color:#f5b400;margin-right:6px}' +
     '.msh-x{margin-top:10px;padding:12px;text-align:center;border-radius:10px;background:#22222a}' +
     '#mseek{position:fixed;left:0;right:0;text-align:center;color:#fff;font:700 52px Roboto,Arial,sans-serif;text-shadow:0 2px 8px #000,0 0 2px #000;z-index:55;pointer-events:none}#mseek small{display:block;font-size:18px;font-weight:500}' +
+    '#mbar{position:absolute;left:10px;right:10px;top:-38px;height:34px;display:flex!important;align-items:center;gap:8px;background:none!important;padding:0!important;font-size:12px!important;color:#ddd}' +
+    '#mbar i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.3);position:relative}#mbar b{position:absolute;left:0;top:0;bottom:0;background:#f5b400;border-radius:3px}' +
+    '#mbar u{position:absolute;top:-8px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#f5b400;box-shadow:0 0 6px #000}' +
     '#mctl{position:fixed;left:0;right:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));z-index:52;font-family:Roboto,Arial,sans-serif}' +
     '#mctl div{height:38px;min-width:44px;padding:0 10px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}' +
     '#mctl #mcLive{margin-left:auto}#mctl #mcLive.live{color:#ff5252}#mctl #mcLive.arch{color:#f5b400}' +
+    'body.phoneapp .hints{left:1600px;top:0;bottom:0;height:1080px;width:320px;flex-direction:column;align-items:stretch;justify-content:center;padding:0 22px;border-top:0;border-left:1px solid rgba(255,255,255,.08);background:rgba(8,8,10,.92)}' +
+    'body.phoneapp .hints span{margin:0 0 16px;padding:20px 18px;border-radius:12px;background:rgba(255,255,255,.08);font-size:28px;color:#eee}' +
+    'body.phoneapp .hints span:not([data-k]){display:none}body.phoneapp .hints .k{width:30px;height:20px}' +
     '#mob.hidden,#mfs.hidden,#msheet.hidden,#mseek.hidden,#mctl.hidden{display:none!important}';
   function initMobile() {
     if (!phoneApp()) return;
@@ -5089,13 +5095,15 @@ var App = (function () {
       '<div id="mob" class="hidden"><div class="mtop"><input id="mq" type="search" autocomplete="off"><div class="mbtn" data-mset="1">\u2699</div></div><div id="mGroups"></div><div id="mList"></div></div>' +
       '<div id="msheet" class="hidden"><div id="msheetIn"></div></div>' +
       '<div id="mseek" class="hidden"></div>' +
-      '<div id="mctl" class="hidden"><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="back">\u23EA 30s</div><div data-mc2="fwd">30s \u23E9</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
+      '<div id="mctl" class="hidden"><div id="mbar"><span id="mbL"></span><i><b id="mbFill"></b><u id="mbKnob"></u></i><span id="mbR">Jonli</span></div><div id="mcPause" data-mc2="pause">\u23F8</div><div data-mc2="back">\u23EA 30s</div><div data-mc2="fwd">30s \u23E9</div><div id="mcLive" data-mc2="live">\u25CF Jonli</div></div>';
     while (d.firstChild) document.body.appendChild(d.firstChild);
     $('mob').addEventListener('click', mobTap);
     $('msheet').addEventListener('click', mobTap);
     $('mq').addEventListener('input', function () { M.q = this.value; mobRender(); $('mList').scrollTop = 0; });
     $('mfs').addEventListener('click', function () { setOrient('landscape'); });
     $('mctl').addEventListener('click', ctlTap);
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (ev) { $('mbar').addEventListener(ev, barTouch, false); });
+    document.body.classList.add('phoneapp');
     window.addEventListener('resize', function () { setTimeout(mobCheck, 50); });
     setInterval(function () { if (M.on) mobRender(); }, 60000);
     mobCheck();
@@ -5119,6 +5127,7 @@ var App = (function () {
     el.innerHTML = U.esc(txt) + (sub ? '<small>' + U.esc(sub) + '</small>' : '');
     el.classList.remove('hidden');
   }
+  var archVod = false; // arxiv oqimi ichida siljish mumkinmi (server VOD bersa)
   function seekApply(abs) {
     var ch = playing, now = Date.now();
     if (!ch) return;
@@ -5126,7 +5135,20 @@ var App = (function () {
     if (!ch.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; }
     var min = now - (ch.catchup.days || 1) * 86400000 + 120000;
     if (abs < min) abs = min;
-    playArchive(ch, { s: abs, e: now, t: dayLabel(new Date(abs)) });
+    var st = Player.stats() || {};
+    if (archive && archive.ch === ch && st.dur > 0 && st.live === false) archVod = true;
+    // 1) Ochiq arxiv ichida — qayta yuklamasdan, bir zumda
+    if (archive && archive.ch === ch && archVod && abs >= archive.prog.s && abs <= archive.prog.s + st.dur - 5000) {
+      Player.seekBy(Math.round(abs - nowAbs()));
+      archive.at = abs;
+      if (M.on) showCtl();
+      return;
+    }
+    // 2) Yangi arxiv: server VOD bersa — 1 soatlik bo'lak ochib, kerakli joyidan boshlaymiz
+    var from = archVod ? Math.max(min, abs - 3600000) : abs;
+    if (from < abs && window.BSTNative && BSTNative.setStartPos) BSTNative.setStartPos(Math.round(abs - from));
+    else from = abs;
+    playArchive(ch, { s: from, e: now, t: dayLabel(new Date(abs)), at: abs });
     if (M.on) showCtl();
   }
   function seekMove(dx) {
@@ -5155,8 +5177,41 @@ var App = (function () {
     ctlState();
     hideInfo();
     $('mctl').style.top = (M.vh - 52) + 'px';
+    barDraw();
     $('mctl').classList.remove('hidden');
     clearTimeout(ctlT);
+    ctlT = setTimeout(function () { $('mctl').classList.add('hidden'); }, 5000);
+  }
+  // Vaqt chizig'i: oxirgi 3 soat (arxiv muddati ichida) — surib tanlanadi
+  function barWin() {
+    var now = Date.now(), days = playing && playing.catchup ? playing.catchup.days || 1 : 0;
+    return { a: Math.max(now - 3 * 3600000, now - days * 86400000 + 120000), b: now };
+  }
+  function barDraw(t) {
+    var w = barWin(), cur = t || nowAbs(), f = Math.max(0, Math.min(1, (cur - w.a) / (w.b - w.a)));
+    $('mbFill').style.width = (f * 100) + '%'; $('mbKnob').style.left = (f * 100) + '%';
+    $('mbL').textContent = U.hhmm(new Date(w.a));
+  }
+  var barDrag = null;
+  function barAt(x) {
+    var r = $('mbar').querySelector('i').getBoundingClientRect(), w = barWin();
+    var f = Math.max(0, Math.min(1, (x - r.left) / r.width));
+    return w.a + f * (w.b - w.a);
+  }
+  function barTouch(e) {
+    if (!playing || !playing.catchup) { if (e.type === 'touchstart') toast('Bu kanal uchun arxiv yo\'q'); return; }
+    var p = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    e.preventDefault(); e.stopPropagation();
+    clearTimeout(ctlT);
+    if (e.type !== 'touchend') {
+      barDrag = barAt(p.clientX); barDraw(barDrag);
+      var live = barDrag >= Date.now() - 20000;
+      seekLabel(live ? 'Jonli efir' : fmtOff(barDrag - Date.now()), live ? '' : U.hhmm(new Date(barDrag)));
+      return;
+    }
+    seekLabel('');
+    if (barDrag) seekApply(barDrag);
+    barDrag = null;
     ctlT = setTimeout(function () { $('mctl').classList.add('hidden'); }, 5000);
   }
   function ctlTap(e) {
