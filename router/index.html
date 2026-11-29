@@ -479,23 +479,36 @@ async function ensureLogin() {
 var PON = { O1:'Signal yo\'q (O1)', O2:'Kutilmoqda (O2)', O3:'SN tekshirilmoqda (O3)', O4:'Ulanmoqda (O4)', O5:'Ro\'yxatdan o\'tgan ✓', O6:'Aloqa uzilgan (O6)', O7:'Bloklangan (O7)' };
 var wanInfo = null, wifiInfo = [], snInfo = '', wlanCfg = {};
 var wanFields = null;
+var wanK = false; // K662C uslubidagi WAN (getWanDynamicData'da WanPPP yo'q)
 async function wanFieldNames() {
   if (wanFields) return wanFields;
-  try {
-    var r = await GET('/html/bbsp/common/getWanDynamicData.asp', '/index.asp');
-    var m = /function\s+WanPPP\s*\(([^)]*)\)/.exec(r.text || '');
-    if (m) wanFields = m[1].split(',').map(function (x) { return x.trim(); });
-  } catch (e) {}
+  var srcs = ['/html/bbsp/common/getWanDynamicData.asp', '/html/bbsp/common/wan_list_info.asp'];
+  for (var i = 0; i < srcs.length && !wanFields; i++) {
+    try {
+      var r = await GET(srcs[i], '/index.asp');
+      var m = /function\s+WanPPP\s*\(([^)]*)\)/.exec(r.text || '');
+      if (m) { wanFields = m[1].split(',').map(function (x) { return x.trim(); }); if (i > 0) wanK = true; }
+    } catch (e) {}
+  }
   return wanFields;
 }
 function wanNameOf(domain) { var d = domain.split('.'); return 'wan' + d[2] + '.' + d[4] + (domain.indexOf('WANIPConnection') < 0 ? '.ppp' : '.ip') + d[6]; }
+function isHashPass(p) { return /^[0-9a-f]{64}$/i.test(p || ''); }
 async function readWan() {
   var names = await wanFieldNames();
   var tok = await randToken();
   var r = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + tok, '/index.asp');
   var list = ctorArgs(r.text || '', 'WanPPP').filter(function (a) { return a.length > 24; });
+  var wl = null;
+  if (!list.length || wanK) {
+    wl = await GET('/html/bbsp/common/wan_list.asp', '/html/bbsp/wan/wan.asp');
+    var l2 = ctorArgs(wl.text || '', 'WanPPP').filter(function (a) { return a.length > 24; });
+    if (l2.length) list = l2;
+  }
   var pr = await GET('/html/bbsp/common/get_wan_list_policyroute.asp?_=' + Date.now(), '/index.asp');
-  var binds = ctorArgs(pr.text || '', 'PolicyRouteItem').filter(function (a) { return a[1] === 'SourcePhyPort'; });
+  var binds = ctorArgs(pr.status === 200 ? (pr.text || '') : '', 'PolicyRouteItem');
+  if (!binds.length) { if (!wl) wl = await GET('/html/bbsp/common/wan_list.asp', '/html/bbsp/wan/wan.asp'); binds = ctorArgs(wl.text || '', 'PolicyRouteItem'); }
+  binds = binds.filter(function (a) { return a[1] === 'SourcePhyPort'; });
   wanInfo = null; var best = -1;
   for (var i = 0; i < list.length; i++) {
     var a = list[i], w;
@@ -577,17 +590,22 @@ async function setWifi(inst, ssid, pass, o) {
   var page = await GET('/html/amp/wlanbasic/WlanBasic.asp?2G', '/index.asp');
   var tok = pageToken(page.text || '');
   var d = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.' + inst;
-  var url = '/html/amp/wlanbasic/set.cgi?c1=InternetGatewayDevice.X_HW_DEBUG.WLANConfigAction&w=InternetGatewayDevice.X_HW_DEBUG.AMP.WifiCoverSetWlanBasic' +
-    '&y=' + d + '&z=' + d + '.WPS&k=' + d + '.PreSharedKey.1&c2=InternetGatewayDevice.X_HW_DEBUG.WLANConfigAction&RequestFile=html/amp/wlanbasic/WlanBasic.asp';
-  var b = 'y.Enable=1&y.SSIDAdvertisementEnabled=' + bc + '&y.SSID=' + enc(ssid) + '&y.X_HW_AssociateNum=' + mx + '&y.BeaconType=11i&y.IEEE11iAuthenticationMode=PSKAuthentication' +
-    '&y.IEEE11iEncryptionModes=AESEncryption&y.X_HW_GroupRekey=3600&z.Enable=' + wps + '&z.X_HW_ConfigMethod=PushButton';
+  var html = page.text || '', hasC = /WLANConfigAction/.test(html);
+  var sw = ctorArgs(html, 'stWlan').filter(function (x) { return x[0] === d; })[0] || [];
+  var mixed = sw[7] === 'WPAand11i', em = mixed ? (sw[16] || 'TKIPandAESEncryption') : 'AESEncryption';
+  var url = '/html/amp/wlanbasic/set.cgi?' + (hasC ? 'c1=InternetGatewayDevice.X_HW_DEBUG.WLANConfigAction&' : '') + 'w=InternetGatewayDevice.X_HW_DEBUG.AMP.WifiCoverSetWlanBasic' +
+    '&y=' + d + '&z=' + d + '.WPS&k=' + d + '.PreSharedKey.1' + (hasC ? '&c2=InternetGatewayDevice.X_HW_DEBUG.WLANConfigAction' : '') + '&RequestFile=html/amp/wlanbasic/WlanBasic.asp';
+  var b = 'y.Enable=1&y.SSIDAdvertisementEnabled=' + bc + '&y.SSID=' + enc(ssid) + '&y.X_HW_AssociateNum=' + mx +
+    (mixed ? '&y.BeaconType=WPAand11i&y.X_HW_WPAand11iAuthenticationMode=PSKAuthentication&y.X_HW_WPAand11iEncryptionModes=' + em
+           : '&y.BeaconType=11i&y.IEEE11iAuthenticationMode=PSKAuthentication&y.IEEE11iEncryptionModes=AESEncryption');
   if (pass) b += '&k.PreSharedKey=' + enc(pass);
-  b += '&w.SsidInst=' + inst + '&w.SSID=' + enc(ssid) + '&w.Enable=1&w.Standard=11ax&w.BasicAuthenticationMode=None&w.BasicEncryptionModes=AESEncryption' +
-    '&w.WPAAuthenticationMode=EAPAuthentication&w.WPAEncryptionModes=AESEncryption&w.IEEE11iAuthenticationMode=PSKAuthentication&w.IEEE11iEncryptionModes=AESEncryption' +
-    '&w.MixAuthenticationMode=EAPAuthentication&w.MixEncryptionModes=AESEncryption&w.SSIDAdvertisementEnabled=' + bc + '&w.WMMEnable=1&w.MaxAssociateNum=' + mx + '&w.BeaconType=11i' +
+  b += '&y.X_HW_GroupRekey=3600&z.Enable=' + wps + '&z.X_HW_ConfigMethod=PushButton';
+  b += '&w.SsidInst=' + inst + '&w.SSID=' + enc(ssid) + '&w.Enable=1&w.Standard=11ax&w.BasicAuthenticationMode=None&w.BasicEncryptionModes=' + em +
+    '&w.WPAAuthenticationMode=EAPAuthentication&w.WPAEncryptionModes=' + em + '&w.IEEE11iAuthenticationMode=' + (mixed ? 'EAPAuthentication' : 'PSKAuthentication') + '&w.IEEE11iEncryptionModes=' + em +
+    '&w.MixAuthenticationMode=' + (mixed ? 'PSKAuthentication' : 'EAPAuthentication') + '&w.MixEncryptionModes=' + em + '&w.SSIDAdvertisementEnabled=' + bc + '&w.WMMEnable=1&w.MaxAssociateNum=' + mx + '&w.BeaconType=' + (mixed ? 'WPAand11i' : '11i') +
     '&w.WEPEncryptionLevel=104-bit&w.WEPKeyIndex=1';
   if (pass) b += '&w.Key=' + enc(pass);
-  b += '&c1.ActionType=0&c2.ActionType=1&c2.SSIDList=' + inst + '&x.X_HW_Token=' + tok;
+  b += (hasC ? '&c1.ActionType=0&c2.ActionType=1&c2.SSIDList=' + inst : '') + '&x.X_HW_Token=' + tok;
   var r = await POST(url, b, '/html/amp/wlanbasic/WlanBasic.asp?2G');
   return r.status === 200 || r.status === 0; // 0: Wi-Fi qayta ishga tushib aloqa uzilgan bo'lishi mumkin
 }
@@ -781,7 +799,8 @@ function togglePw(id, el) { var i = $(id); i.type = i.type === 'password' ? 'tex
 function readWanForm(p) {
   var c = { user: $(p + 'User').value.trim(), pass: $(p + 'Pass').value, vlan: $(p + 'Vlan').value.trim(), mru: $(p + 'Mru').value.trim(), pri: $(p + 'Pri').value.trim(),
     bind: BINDS.filter(function (b) { return $(p + 'B_' + b).checked; }).join(',') };
-  if (!c.user || !c.pass) return { err: 'Internet login va parolini kiriting (provayder shartnomasida bor).' };
+  if (!c.pass && p === 'i' && wanInfo && isHashPass(wanInfo.pass)) c.keep = 1;
+  if (!c.user || (!c.pass && !c.keep)) return { err: 'Internet login va parolini kiriting (provayder shartnomasida bor).' };
   if (!/^\d+$/.test(c.vlan) || +c.vlan < 1 || +c.vlan > 4094) return { err: "VLAN 1–4094 oralig'ida bo'lishi kerak." };
   if (!/^\d+$/.test(c.mru) || +c.mru < 1 || +c.mru > 1540) return { err: "MRU 1–1540 oralig'ida bo'lishi kerak (odatda 1480)." };
   if (!/^[0-7]$/.test(c.pri)) return { err: "802.1p 0–7 oralig'ida bo'lishi kerak (odatda 0)." };
@@ -792,7 +811,7 @@ async function openInet() {
   show('pInet'); hideMsg('mInet');
   var w = (await ensureLogin()) ? await readWan() : null;
   if (w) {
-    $('iUser').value = w.user || ''; $('iPass').value = (w.pass && !/\*/.test(w.pass)) ? w.pass : '';
+    $('iUser').value = w.user || ''; $('iPass').value = (w.pass && !/\*/.test(w.pass) && !isHashPass(w.pass)) ? w.pass : ''; $('iPass').placeholder = isHashPass(w.pass) ? "O'zgartirmasangiz bo'sh qoldiring" : '';
     $('iVlan').value = w.vlan || '720'; $('iMru').value = w.mru || '1480'; $('iPri').value = /^[0-7]$/.test(w.pri || '') ? w.pri : '0';
     if (w.bind != null) BINDS.forEach(function (b) { $('iB_' + b).checked = w.bind.split(',').indexOf(b) >= 0; });
     if (w.bind != null && !/SSID/.test(w.bind)) msg('mInet', 'e', "⚠️ Internet Wi‑Fi'ga berilmagan (faqat " + esc(w.bind || 'hech narsa') + "). Wi‑Fi'da internet bo'lmaydi — «Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab, Saqlang.");
@@ -814,9 +833,9 @@ async function setWan(w, c) {
   var tok = pageToken(page.text || '');
   var b = 'y.X_HW_IPv4Enable=1&y.X_HW_IPv6Enable=0&y.X_HW_IPv6MultiCastVLAN=-1&y.X_HW_SERVICELIST=INTERNET&y.X_HW_ExServiceList=' +
     '&y.X_HW_VLAN=' + c.vlan + '&y.X_HW_PRI=' + c.pri + '&y.X_HW_PriPolicy=Specified&y.X_HW_DefaultPri=0&y.X_HW_MultiCastVLAN=4294967295' +
-    '&y.NATEnabled=1&y.X_HW_NatType=0&y.X_HW_BridgeEnable=0&y.X_HW_LcpEchoReqCheck=0&y.ConnectionTrigger=AlwaysOn&y.DNSEnabled=1' +
+    '&y.NATEnabled=1&y.X_HW_NatType=0' + (wanK ? '' : '&y.X_HW_BridgeEnable=0') + '&y.X_HW_LcpEchoReqCheck=0&y.ConnectionTrigger=AlwaysOn&y.DNSEnabled=1' +
     '&y.MaxMRUSize=' + c.mru + '&y.DNSOverrideAllowed=0&y.DNSServers=&y.X_HW_BindPhyPortInfo=' + enc(c.bind) +
-    '&X_HW_OverrideAllowed=0&y.Enable=1&y.ConnectionType=IP_Routed&y.Username=' + enc(c.user) + '&y.Password=' + enc(c.pass) +
+    '&X_HW_OverrideAllowed=0&y.Enable=1&y.ConnectionType=IP_Routed&y.Username=' + enc(c.user) + '&y.Password=' + enc(c.pass || (isHashPass(w.pass) ? w.pass : '')) +
     '&x.X_HW_Token=' + tok;
   var r = await POST('/html/bbsp/wan/complex.cgi?y=' + w.domain + '&RequestFile=html/bbsp/wan/confirmwancfginfo.html', b, '/html/bbsp/wan/wan.asp');
   return r.status === 200;
