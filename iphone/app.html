@@ -3766,6 +3766,10 @@ var App = (function () {
     var start = Math.floor(p.s / 1000), end = Math.floor(Math.min(p.e, Date.now()) / 1000);
     var dur = Math.max(60, Math.floor(p.e / 1000) - start), now = Math.floor(Date.now() / 1000);
     var url = ch.url, src = ch.catchup.source, sep = url.indexOf('?') >= 0 ? '&' : '?';
+    // Telefon: Flussonic serverida arxivni tayyor VOD ro'yxat sifatida olamiz —
+    // tez ochiladi va ichida bir zumda siljish mumkin (video-<boshi>-<davomiyligi>.m3u8)
+    var fv = vodUrl(url, start, end - start);
+    if (fv) return fv;
     function fill(t) {
       var d = new Date(p.s);
       return t.replace(/\$?\{(utc|start|timestamp_start)\}/g, start)
@@ -3789,8 +3793,15 @@ var App = (function () {
     }
     return url + sep + 'utc=' + start + '&lutc=' + now;
   }
+  function vodUrl(url, start, dur) {
+    if (!phoneApp() || dur < 60) return '';
+    var m = /^(https?:\/\/[^?#]*\/)(video|index|mono)\.m3u8(\?[^#]*)?$/.exec(url);
+    return m ? m[1] + 'video-' + start + '-' + dur + '.m3u8' + (m[3] || '') : '';
+  }
   function playArchive(ch, p) {
     archive = { ch: ch, prog: p, url: archiveUrl(ch, p) };
+    archive.vod = /\/video-\d+-\d+\.m3u8/.test(archive.url);
+    archive.end = Math.min(p.e, Date.now());
     if (window.console) console.log('archive', archive.url);
     playing = ch; retry = 0; started = false;
     clearTimeout(retryT); netBadge('');
@@ -3937,6 +3948,8 @@ var App = (function () {
       } else toast(msg, 8000);
     } else if (ev === 'error' && archive && !started) {
       archiveFail(msg);
+    } else if (ev === 'ended' && archive && archive.vod) {
+      backToLive(); // arxiv bo'lagi tugadi — jonli efirga
     } else if (ev === 'error' || ev === 'ended') {
       lastErr = errText(msg);
       if (/BAD_HTTP_STATUS (401|402|403|410)/.test(String(msg)) && playing) {
@@ -5272,7 +5285,6 @@ var App = (function () {
     el.innerHTML = U.esc(txt) + (sub ? '<small>' + U.esc(sub) + '</small>' : '');
     el.classList.remove('hidden');
   }
-  var archVod = false; // arxiv oqimi ichida siljish mumkinmi (server VOD bersa)
   function seekApply(abs, tol) {
     var ch = playing, now = Date.now();
     if (!ch) return;
@@ -5280,20 +5292,20 @@ var App = (function () {
     if (!ch.catchup) { toast('Bu kanal uchun arxiv yo\'q'); return; }
     var min = now - (ch.catchup.days || 1) * 86400000 + 120000;
     if (abs < min) abs = min;
-    var st = Player.stats() || {};
-    // archVod: 1 cent serverida arxiv ichida siljish ishonchsiz (qotib qoladi) — hozircha o'chiq
-    if (window.BST_FASTSEEK && archive && archive.ch === ch && st.dur > 0 && st.live === false) archVod = true;
-    // 1) Ochiq arxiv ichida — qayta yuklamasdan, bir zumda
-    if (archive && archive.ch === ch && archVod && abs >= archive.prog.s && abs <= archive.prog.s + st.dur - 5000) {
+    // 1) Ochiq arxiv (VOD) ichida — qayta yuklamasdan, bir zumda
+    if (archive && archive.ch === ch && archive.vod && abs >= archive.prog.s && abs <= archive.end - 5000) {
       Player.seekBy(Math.round(abs - nowAbs()));
       archive.at = abs;
       showCtl();
       return;
     }
-    // 2) Yangi arxiv: server VOD bersa — 1 soatlik bo'lak ochib, kerakli joyidan boshlaymiz
-    var from = archVod ? Math.max(min, abs - 3600000) : abs;
-    if (from < abs && window.BSTNative && BSTNative.setStartPos) BSTNative.setStartPos(Math.round(abs - from));
-    else from = abs;
+    // 2) Yangi arxiv bo'lagi: kerakli joydan 2 soat oldindan hozirgacha — keyingi siljishlar tez bo'ladi
+    var from = abs;
+    if (vodUrl(ch.url, 1, 3600)) {
+      from = Math.max(min, abs - 2 * 3600000);
+      if (from < abs && window.BSTNative && BSTNative.setStartPos) BSTNative.setStartPos(Math.round(abs - from));
+      else from = abs;
+    }
     playArchive(ch, { s: from, e: now, t: dayLabel(new Date(abs)), at: abs });
     showCtl();
   }
