@@ -299,8 +299,8 @@
     <div class="card"><h2>📞 IP telefoniya</h2>
       <div class="hint">Eski routerga ulanganda bu yerga kiring — uy telefoni (IP telefoniya) sozlamalari telefonga saqlanadi. Keyin yangi routerga ulanib, shu yerdan yozasiz. Qiymatni nusxalash uchun ustiga bosing.</div>
       <div id="vpList" style="margin-top:10px">Yuklanmoqda…</div>
-      <label>SIP paroli</label><input id="vpPass" type="text" autocapitalize="none" placeholder="router ko'rsatmaydi — provayderdan oling">
-      <div class="hint">Router SIP parolini yashiradi. Bilsangiz yozib qo'ying — yangi routerga yozishda kerak bo'ladi.</div>
+      <label>SIP paroli</label><input id="vpPass" type="text" autocapitalize="none" placeholder="12345678">
+      <div class="hint">Odatda <b>12345678</b>. Boshqacha bo'lsa, o'zgartiring.</div>
       <button class="btn" onclick="voipSave()">💾 Telefonga saqlash</button>
       <button class="btn2" id="bVpWrite" onclick="voipWrite()">➡️ Shu routerga yozish</button>
       <div class="msg" id="mVp"></div></div>
@@ -1361,7 +1361,7 @@ async function readVoip() {
   if (ws[0]) { var w = ws[0]; v.wan = { name: w.Name, vlan: w.VlanId, pri: w.Pri8021, ipMode: w.IPMode, ip: w.IPAddress, mask: w.SubnetMask, gw: w.Gateway, dns: (w.dnsstr || '').split(',')[0] || '', dns2: (w.dnsstr || '').split(',')[1] || '', status: w.ConnectionStatus }; }
   return v;
 }
-var voipCur = null;
+var voipCur = null, SIP_DEFAULT = '12345678';
 function vpRows(v, title) {
   var w = v.wan || {};
   return (title ? '<h2 style="font-size:16px;color:var(--gold);margin-top:12px">' + title + '</h2>' : '') +
@@ -1379,7 +1379,7 @@ async function openVoip() {
   if (v && v.number) h += vpRows(v, '📍 Shu routerdagi');
   if (saved && saved.number && (!v || saved.number !== v.number)) h += vpRows(saved, '⬅️ Eski routerdan saqlangan');
   $('vpList').innerHTML = h || '<div class="hint">Bu routerda IP telefoniya sozlanmagan, saqlangan ma\'lumot ham yo\'q.</div>';
-  $('vpPass').value = (v && v.pass) || (saved && saved.pass) || '';
+  $('vpPass').value = (v && v.pass) || (saved && saved.pass) || SIP_DEFAULT;
   $('bVpWrite').classList.toggle('hidden', !(saved && saved.number && (!v || saved.number !== v.number)));
   if (v && v.number) voipSave(true);
 }
@@ -1393,8 +1393,7 @@ function voipSave(silent) {
 }
 async function voipWrite() {
   var o = (oldRouter() || {}).voip; if (!o || !o.number) return msg('mVp', 'e', "Eski routerdan saqlangan IP telefoniya ma'lumoti yo'q.");
-  var pass = $('vpPass').value.trim() || o.pass || '';
-  if (!pass && !await ask("<b>SIP paroli kiritilmagan.</b><br><span class=hint>Parolsiz telefon ro'yxatdan o'tmasligi mumkin. Baribir yozaymi?</span>", 'Ha, yozish', "Yo'q")) return;
+  var pass = $('vpPass').value.trim() || o.pass || SIP_DEFAULT;
   if (!await ask('<b>📞 IP telefoniyani shu routerga yozaymi?</b><br><span class=hint>Raqam ' + esc(o.number) + ', server ' + esc(o.proxy) + '</span>', 'Ha, yoz', "Yo'q")) return;
   msg('mVp', 'i', 'Yozilmoqda…');
   if (!(await ensureLogin())) return msg('mVp', 'e', 'Routerga kira olmadim.');
