@@ -1,102 +1,4 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
-<title>Koinot Kitobi — Fizika</title>
-<style>
-:root{
-  --bg:#0b1020; --card:#141b33; --card2:#1b2445; --line:#26305a;
-  --gold:#d9b35b; --gold2:#f1d48c; --text:#e9ecf5; --muted:#9aa3c0;
-  --ok:#3fb67a; --bad:#e0605a;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6}
-body{padding-bottom:env(safe-area-inset-bottom)}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
-header.top{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.94);
-  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
-.back{background:none;border:0;color:var(--gold);font-size:26px;line-height:1;padding:4px 8px 4px 0;cursor:pointer}
-.ttl{font-weight:700;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hero{padding:34px 0 18px;text-align:center}
-.hero .star{font-size:40px;color:var(--gold)}
-.hero h1{margin:6px 0 4px;font-size:28px;color:var(--gold2);letter-spacing:.5px}
-.hero p{margin:0;color:var(--muted)}
-.ayahline{margin:18px auto 0;max-width:520px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.ayahline .ar{font-size:22px}
-.progress{margin:22px 0 6px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between}
-.bar{height:6px;background:var(--card2);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--gold);width:0}
-h2.sec{margin:28px 0 10px;font-size:15px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
-.lesson{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;color:var(--text);font:inherit;cursor:pointer}
-.lesson .n{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;
-  background:var(--card2);color:var(--gold);font-weight:700}
-.lesson .t{flex:1}
-.lesson .t b{display:block;font-weight:600}
-.lesson .t small{color:var(--muted)}
-.lesson.locked{opacity:.5;cursor:default}
-.lesson.done .n{background:var(--gold);color:#1a1300}
-.tag{font-size:12px;color:var(--muted)}
-/* lesson view */
-.part{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
-.part h3{margin:0 0 10px;color:var(--gold2);font-size:20px}
-.part .lbl{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
-.part p{margin:10px 0}
-.part ul,.part ol{padding-left:22px;margin:8px 0}
-.part li{margin:6px 0}
-.big-q{font-size:20px;font-weight:700;color:var(--gold2);border-left:3px solid var(--gold);padding-left:12px}
-.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:22px;text-align:center;
-  background:var(--card2);border-radius:12px;padding:14px;margin:12px 0}
-.deep summary{cursor:pointer;color:var(--gold);font-weight:600;list-style:none}
-.deep summary::before{content:"▸ "} .deep[open] summary::before{content:"▾ "}
-.ar{font-family:"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic",serif;
-  direction:rtl;text-align:right;font-size:25px;line-height:2.1;color:#fff}
-.name{text-align:center;padding:10px 0 4px}
-.name .arn{font-size:44px;color:var(--gold2);font-family:"Noto Naskh Arabic","Amiri",serif}
-.name .uzn{font-size:22px;font-weight:700}
-.name .mn{color:var(--muted)}
-.note{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
-.src{font-size:14px;color:var(--gold)}
-/* quiz */
-.q{margin:16px 0 22px}
-.q .qt{font-weight:600;margin-bottom:8px}
-.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);
-  color:var(--text);font:inherit;border-radius:12px;padding:11px 14px;margin:7px 0;cursor:pointer}
-.opt.ok{border-color:var(--ok);background:rgba(63,182,122,.16)}
-.opt.bad{border-color:var(--bad);background:rgba(224,96,90,.16)}
-.opt:disabled{cursor:default}
-.score{text-align:center;font-size:20px;font-weight:700;color:var(--gold2);margin-top:8px}
-textarea{width:100%;min-height:110px;background:var(--card2);color:var(--text);border:1px solid var(--line);
-  border-radius:12px;padding:12px;font:inherit}
-.btn{display:block;width:100%;background:var(--gold);color:#1a1300;border:0;border-radius:14px;
-  padding:14px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
-.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
-.listen{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0 0}
-.listen button{background:var(--card2);border:1px solid var(--line);color:var(--gold);border-radius:30px;padding:8px 16px;font:inherit;cursor:pointer}
-footer{color:var(--muted);font-size:13px;text-align:center;margin-top:34px}
-.hidden{display:none}
-.tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
-.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
-.tbl th{color:var(--gold);font-weight:600}
-.upd{display:block;background:var(--gold);color:#1a1300;text-decoration:none;border-radius:14px;padding:12px 14px;margin:14px 0 0;font-weight:700;text-align:center}
-</style>
-</head>
-<body>
-<header class="top"><div class="wrap">
-  <button class="back hidden" id="backBtn" aria-label="Orqaga">‹</button>
-  <div class="ttl" id="topTitle">Koinot Kitobi</div>
-</div></header>
-
-<main class="wrap" id="app"></main>
-
-<script>
-const APP_VERSION=2, APP_VERSION_NAME='0.2';
-const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
-// ===================== DARSLAR MA'LUMOTI =====================
+// Darslar ma'lumoti
 const SECTIONS = [
  {t:"I. Kirish", l:[[1,"Koinot — o'qiladigan kitob","Al-Alim"],[2,"Hamma narsa o'lchov bilan","Al-Muqtadir"]]},
  {t:"II. Harakat va kuch", l:[[3,"Hamma narsa harakatda","Al-Qayyum"],[4,"Inersiya","Al-Hakim"],[5,"Kuch va tezlanish","Al-Qaviy"],[6,"Ta'sir va aks ta'sir","Al-Adl"],[7,"Tortishish","Al-Jome'"],[8,"Ishqalanish","Al-Latif"],[9,"Bosim, suzish va uchish","Ar-Rahmon"]]},
@@ -253,135 +155,76 @@ const LESSONS = {
  }
 };
 
-// ===================== SAQLASH =====================
-const store = {
-  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+// Asmoul Husno kolleksiyasi (har dars uchun bitta ism)
+const NAMES = {
+ 1:["العَلِيمُ","Al-Alim","Biluvchi"], 2:["المُقْتَدِرُ","Al-Muqtadir","Har narsaga to'liq qodir, o'lchov Egasi"],
+ 3:["القَيُّومُ","Al-Qayyum","Hamma narsani tutib, boshqarib turuvchi"], 4:["الحَكِيمُ","Al-Hakim","Hikmat egasi"],
+ 5:["القَوِيُّ","Al-Qaviy","Kuchli"], 6:["العَدْلُ","Al-Adl","Odil"], 7:["الجَامِعُ","Al-Jome'","Jamlovchi"],
+ 8:["اللَّطِيفُ","Al-Latif","Lutfli, nozik ishlarni biluvchi"], 9:["الرَّحْمٰنُ","Ar-Rahmon","O'ta mehribon"],
+ 10:["القَادِرُ","Al-Qodir","Qodir"], 11:["الحَسِيبُ","Al-Hasib","Hisob-kitob qiluvchi"], 12:["الرَّزَّاقُ","Ar-Razzoq","Rizq beruvchi"],
+ 13:["الرَّحِيمُ","Ar-Rahim","Rahmli"], 14:["الرَّؤُوفُ","Ar-Rauf","O'ta shafqatli"], 15:["المُحْيِي","Al-Muhyi","Hayot beruvchi"],
+ 16:["البَدِيعُ","Al-Badi'","Misli yo'q qilib yaratuvchi"], 17:["السَّمِيعُ","As-Sami'","Eshituvchi"], 18:["النُّورُ","An-Nur","Nur"],
+ 19:["البَصِيرُ","Al-Basir","Ko'ruvchi"], 20:["المُصَوِّرُ","Al-Musavvir","Surat beruvchi"], 21:["القَابِضُ","Al-Qobiz","Tutib turuvchi"],
+ 22:["العَزِيزُ","Al-Aziz","Qudratli, g'olib"], 23:["الحَفِيظُ","Al-Hafiz","Saqlovchi"], 24:["الخَالِقُ","Al-Xoliq","Yaratuvchi"],
+ 25:["الخَبِيرُ","Al-Xobir","Har narsadan xabardor"], 26:["المَلِكُ","Al-Malik","Podshoh, mulk Egasi"], 27:["البَارِئُ","Al-Bori'","Yo'qdan bor qiluvchi"],
+ 28:["الأَوَّلُ · الآخِرُ","Al-Avval, Al-Oxir","Avval va Oxir"], 29:["الوَاسِعُ","Al-Vosi'","Keng"], 30:["الأَحَدُ","Al-Ahad","Yagona"]
 };
 
-// ===================== EKRANLAR =====================
-const app=document.getElementById('app'), backBtn=document.getElementById('backBtn'), topTitle=document.getElementById('topTitle');
-backBtn.onclick=()=>{ location.hash=''; };
-window.addEventListener('hashchange',route);
+// ---------- Rasmlar (SVG), tajribalar va ulashish matni ----------
+const FIG = {
+ cycle:`<svg viewBox="0 0 320 200" class="fig" role="img" aria-label="Kuzatish, tajriba, qonun">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--gold)"/></marker></defs>
+  <g font-size="13" text-anchor="middle" fill="var(--text)">
+   <circle cx="60" cy="140" r="44" fill="var(--card2)" stroke="var(--gold)"/><text x="60" y="137" font-size="22">👁</text><text x="60" y="160">Kuzatish</text>
+   <circle cx="160" cy="52" r="44" fill="var(--card2)" stroke="var(--gold)"/><text x="160" y="49" font-size="22">⚗</text><text x="160" y="72">Tajriba</text>
+   <circle cx="260" cy="140" r="44" fill="var(--card2)" stroke="var(--gold)"/><text x="260" y="137" font-size="22">📜</text><text x="260" y="160">Qonun</text>
+  </g>
+  <g stroke="var(--gold)" stroke-width="2" fill="none" marker-end="url(#ah)">
+   <path d="M88,106 Q105,72 120,66"/><path d="M200,66 Q218,74 232,106"/><path d="M215,160 Q160,186 106,160"/>
+  </g></svg>`,
+ beruniy:`<svg viewBox="0 0 320 230" class="fig" role="img" aria-label="Beruniy usuli">
+  <circle cx="160" cy="300" r="190" fill="var(--card2)" stroke="var(--muted)"/>
+  <path d="M120,118 L150,72 L180,118 Z" fill="var(--gold)" opacity=".85"/>
+  <line x1="150" y1="72" x2="310" y2="150" stroke="var(--gold2)" stroke-dasharray="5 4"/>
+  <line x1="150" y1="72" x2="310" y2="72" stroke="var(--muted)" stroke-dasharray="2 4"/>
+  <path d="M200,72 A50,50 0 0,1 196,94" stroke="var(--gold2)" fill="none"/>
+  <text x="214" y="88" font-size="13" fill="var(--gold2)">α</text>
+  <line x1="160" y1="300" x2="150" y2="72" stroke="var(--muted)"/>
+  <text x="122" y="70" font-size="12" fill="var(--text)">tog' (h)</text>
+  <text x="166" y="210" font-size="13" fill="var(--text)">R</text>
+  <text x="250" y="140" font-size="12" fill="var(--text)">ufq</text>
+  <text x="160" y="226" font-size="12" text-anchor="middle" fill="var(--muted)">R = h·cos α / (1 − cos α)</text></svg>`,
+ zone:`<svg viewBox="0 0 320 170" class="fig" role="img" aria-label="Yashash zonasi">
+  <circle cx="20" cy="85" r="34" fill="#f5b942"/><circle cx="20" cy="85" r="44" fill="#f5b942" opacity=".2"/>
+  <rect x="140" y="10" width="70" height="150" rx="10" fill="#3fb67a" opacity=".22"/>
+  <text x="175" y="26" font-size="11" text-anchor="middle" fill="var(--ok)">suv suyuq</text>
+  <circle cx="110" cy="85" r="8" fill="#e8c27a"/><text x="110" y="112" font-size="11" text-anchor="middle" fill="var(--text)">Venera</text><text x="110" y="126" font-size="10" text-anchor="middle" fill="var(--bad)">≈ 460°C</text>
+  <circle cx="175" cy="85" r="9" fill="#4a90d9"/><text x="175" y="112" font-size="11" text-anchor="middle" fill="var(--text)">Yer</text><text x="175" y="126" font-size="10" text-anchor="middle" fill="var(--ok)">≈ 15°C</text>
+  <circle cx="255" cy="85" r="6" fill="#d0643c"/><text x="255" y="112" font-size="11" text-anchor="middle" fill="var(--text)">Mars</text><text x="255" y="126" font-size="10" text-anchor="middle" fill="#7fb2ff">≈ −60°C</text>
+  <text x="160" y="160" font-size="11" text-anchor="middle" fill="var(--muted)">o'rtacha sirt harorati</text></svg>`,
+ scale:`<svg viewBox="0 0 320 300" class="fig" role="img" aria-label="O'lchamlar zinapoyasi">
+  <line x1="60" y1="20" x2="60" y2="280" stroke="var(--gold)" stroke-width="2"/>
+  <g font-size="13" fill="var(--text)">
+   <circle cx="60" cy="270" r="6" fill="var(--gold)"/><text x="78" y="266">Atom</text><text x="78" y="281" fill="var(--muted)" font-size="11">10⁻¹⁰ m</text>
+   <circle cx="60" cy="222" r="6" fill="var(--gold)"/><text x="78" y="218">Hujayra</text><text x="78" y="233" fill="var(--muted)" font-size="11">10⁻⁵ m</text>
+   <circle cx="60" cy="174" r="6" fill="var(--gold)"/><text x="78" y="170">Inson</text><text x="78" y="185" fill="var(--muted)" font-size="11">≈ 1,7 m</text>
+   <circle cx="60" cy="126" r="6" fill="var(--gold)"/><text x="78" y="122">Yer</text><text x="78" y="137" fill="var(--muted)" font-size="11">1,3 × 10⁷ m</text>
+   <circle cx="60" cy="78" r="6" fill="var(--gold)"/><text x="78" y="74">Yer — Quyosh</text><text x="78" y="89" fill="var(--muted)" font-size="11">1,5 × 10¹¹ m</text>
+   <circle cx="60" cy="30" r="6" fill="var(--gold)"/><text x="78" y="26">Galaktika</text><text x="78" y="41" fill="var(--muted)" font-size="11">≈ 10²¹ m</text>
+  </g>
+  <text x="30" y="150" font-size="11" fill="var(--muted)" transform="rotate(-90 30 150)" text-anchor="middle">har pog'ona — minglab, millionlab marta katta</text></svg>`
+};
 
-function route(){
-  stopSpeak();
-  const m=location.hash.match(/^#dars-(\d+)/);
-  if(m && LESSONS[m[1]]) showLesson(+m[1]); else showHome();
-  window.scrollTo(0,0);
-}
-
-function showHome(){
-  backBtn.classList.add('hidden'); topTitle.textContent='Koinot Kitobi';
-  const done=store.get('done',{}); const total=30, avail=Object.keys(LESSONS).length;
-  const nDone=Object.keys(done).length;
-  let h=`<section class="hero">
-    <div class="star">✦</div>
-    <h1>Koinot Kitobi</h1>
-    <p>Fizika — Allohni tanitadigan fan</p>
-    <div class="ayahline">
-      <div class="ar">سَنُرِيهِمْ آيَاتِنَا فِي الْآفَاقِ وَفِي أَنفُسِهِمْ</div>
-      <div class="tag">«Biz ularga oyatlarimizni ufqlarda va o'zlarida ko'rsatamiz» — Fussilat, 53 (ma'nosi)</div>
-    </div>
-  </section>
-  <div class="progress"><span>O'qildi: ${nDone} / ${total}</span><span>Tayyor darslar: ${avail}</span></div>
-  <div class="bar"><i style="width:${nDone/total*100}%"></i></div>`;
-  for(const s of SECTIONS){
-    h+=`<h2 class="sec">${s.t}</h2>`;
-    for(const [n,t,name] of s.l){
-      const ok=!!LESSONS[n];
-      h+=`<button class="lesson ${ok?'':'locked'} ${done[n]?'done':''}" ${ok?`onclick="location.hash='dars-${n}'"`:''}>
-        <span class="n">${done[n]?'✓':n}</span>
-        <span class="t"><b>${t}</b><small>${name}${ok?'':' · tez orada'}</small></span>
-      </button>`;
-    }
-  }
-  h+=`<footer>Manbalar: Qur'oni Karim; hadislar — hadis.islom.uz; tafakkur usuli — Risola-i Nur.<br>Versiya ${APP_VERSION_NAME} · sinov uchun</footer>`;
-  h=h.replace('<div class="progress">','<div id="updBox"></div><div class="progress">');
-  app.innerHTML=h;
-  checkUpdate();
-}
-
-let updInfo=null;
-function checkUpdate(){
-  const show=()=>{const b=document.getElementById('updBox'); if(b&&updInfo&&updInfo.versionCode>APP_VERSION)
-    b.innerHTML=`<a class="upd" href="${updInfo.apk}">⬇ Yangi versiya ${updInfo.versionName}: ${updInfo.notes||''} — yuklab olish</a>`;};
-  if(updInfo){show();return;}
-  fetch(UPDATE_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{updInfo=j;show();}).catch(()=>{});
-}
-
-function showLesson(n){
-  const L=LESSONS[n];
-  backBtn.classList.remove('hidden'); topTitle.textContent=`${n}-dars`;
-  let h=`<section class="hero" style="padding-top:22px">
-     <p class="tag">${n}-dars</p><h1>${L.title}</h1>
-     <div class="listen"><button id="spk">▶ Tinglash</button></div>
-     <p class="tag" id="spkNote"></p>
-   </section>`;
-  L.parts.forEach(p=>{
-    if(p.deep){
-      h+=`<div class="part"><div class="lbl">${p.lbl}</div><details class="deep"><summary>${p.h} — ochish</summary>${p.html}</details></div>`;
-    } else {
-      h+=`<div class="part"><div class="lbl">${p.lbl}</div><h3>${p.h}</h3>${p.html}</div>`;
-    }
-  });
-  h+=`<div class="part" id="quiz"><div class="lbl">7 · Test</div><h3>O'zingizni sinang</h3>`;
-  L.quiz.forEach((q,i)=>{
-    h+=`<div class="q" data-i="${i}"><div class="qt">${i+1}. ${q.q}</div>`+
-      q.o.map((o,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}) ${o}</button>`).join('')+`</div>`;
-  });
-  h+=`<div class="score" id="score"></div>
-     <h3 style="margin-top:22px">O'ylab ko'r</h3><p>${L.think}</p>
-     <textarea id="think" placeholder="Javobingizni shu yerga yozing…"></textarea>
-     <button class="btn" id="finish">Darsni tugatdim ✓</button></div>`;
-  app.innerHTML=h;
-
-  const ans={};
-  app.querySelectorAll('.q').forEach(qe=>{
-    const i=+qe.dataset.i;
-    qe.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-      if(ans[i]!==undefined) return;
-      const j=+b.dataset.j; ans[i]=j;
-      qe.querySelectorAll('.opt').forEach(x=>{x.disabled=true; if(+x.dataset.j===L.quiz[i].a) x.classList.add('ok')});
-      if(j!==L.quiz[i].a) b.classList.add('bad');
-      if(Object.keys(ans).length===L.quiz.length){
-        const c=L.quiz.filter((q,k)=>ans[k]===q.a).length;
-        document.getElementById('score').textContent=`Natija: ${c} / ${L.quiz.length}`+(c===L.quiz.length?' — barakalla!':'');
-      }
-    });
-  });
-  const tk='think-'+n, ta=document.getElementById('think');
-  ta.value=store.get(tk,''); ta.oninput=()=>store.set(tk,ta.value);
-  document.getElementById('finish').onclick=()=>{
-    const d=store.get('done',{}); d[n]=1; store.set('done',d); location.hash='';
-  };
-  setupSpeak(L);
-}
-
-// ===================== TINGLASH (telefon ovozi) =====================
-function stopSpeak(){ try{speechSynthesis.cancel()}catch(e){} }
-function setupSpeak(L){
-  const btn=document.getElementById('spk'), note=document.getElementById('spkNote');
-  if(!('speechSynthesis' in window)){ btn.disabled=true; note.textContent="Audio keyingi versiyada qo'shiladi."; return; }
-  let speaking=false;
-  btn.onclick=()=>{
-    if(speaking){ stopSpeak(); speaking=false; btn.textContent='▶ Tinglash'; return; }
-    const tmp=document.createElement('div');
-    tmp.innerHTML=L.parts.map(p=>p.h+'. '+p.html.replace(/<p class="ar">[\s\S]*?<\/p>/g,'')).join(' ');
-    const text=tmp.textContent.replace(/\s+/g,' ');
-    const voices=speechSynthesis.getVoices();
-    const v=voices.find(x=>/^uz/i.test(x.lang))||voices.find(x=>/^tr/i.test(x.lang))||null;
-    const chunks=text.match(/[^.!?]+[.!?]*/g)||[text];
-    let k=0; speaking=true; btn.textContent='■ To\'xtatish';
-    note.textContent = v&&/^uz/i.test(v.lang) ? '' : "Telefoningizda o'zbekcha ovoz topilmadi — talaffuz to'liq to'g'ri bo'lmasligi mumkin. Professional audio keyingi versiyada qo'shiladi.";
-    const next=()=>{ if(!speaking||k>=chunks.length){speaking=false;btn.textContent='▶ Tinglash';return;}
-      const u=new SpeechSynthesisUtterance(chunks[k++]); if(v){u.voice=v;u.lang=v.lang}else{u.lang='uz-UZ'}
-      u.rate=.95; u.onend=next; u.onerror=next; speechSynthesis.speak(u); };
-    next();
-  };
-}
-
-route();
-</script>
-</body>
-</html>
+const EXTRAS = {
+ 1:{ figs:{1:{svg:'cycle',cap:"Ilmiy usul: kuzatish → tajriba → qonun, va yana kuzatish"}, 2:{svg:'beruniy',cap:"Beruniy usuli: tog' balandligi h va ufqqa qarash burchagi α orqali Yer radiusi R topiladi"}},
+     sim:{after:1, id:'fall'},
+     share:{quote:"Agar bir qator yozuv yozuvchisiz bo'lmasa, butun koinot kitobi Yozuvchisiz bo'la oladimi?",
+            ar:"إِنَّ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ وَاخْتِلَافِ اللَّيْلِ وَالنَّهَارِ لَآيَاتٍ لِّأُولِي الْأَلْبَابِ",
+            mean:"Osmonlar va yerning yaratilishida, kecha va kunduzning almashinishida aql egalari uchun oyatlar bor. — Oli Imron, 190"} },
+ 2:{ figs:{0:{svg:'zone',cap:"Yer Quyoshdan aynan suv suyuq holda qoladigan masofada joylashgan"}, 1:{svg:'scale',cap:"Atomdan galaktikagacha — hammasi aniq o'lchov bilan"}},
+     sim:{after:2, id:'orbit'},
+     share:{quote:"Agar bir non uchun o'lchov kerak bo'lsa, butun dunyo uchun o'lchovni kim qo'ydi?",
+            ar:"إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ",
+            mean:"Albatta, Biz har bir narsani o'lchov bilan yaratdik. — Qamar, 49"} }
+};

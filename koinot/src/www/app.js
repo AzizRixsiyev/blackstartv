@@ -1,0 +1,249 @@
+// Koinot Kitobi — ilova mantig'i
+const APP_VERSION=3, APP_VERSION_NAME='0.3';
+const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
+const NATIVE = window.Android || null;
+
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+// ---------- Sozlamalar ----------
+const S = Object.assign({theme:'dark', font:17, colors:false, remOn:false, remH:20, remM:0}, store.get('settings',{}));
+function saveS(){ store.set('settings',S); }
+function applyS(){
+  document.body.classList.toggle('light', S.theme==='light');
+  document.documentElement.style.fontSize = S.font+'px';
+  document.body.classList.toggle('colors', !!S.colors);
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.content = S.theme==='light' ? '#efe4cc' : '#0b1020';
+  if(NATIVE && NATIVE.setBars) try{ NATIVE.setBars(S.theme==='light'); }catch(e){}
+  const tb=document.getElementById('tbColor'); if(tb) tb.classList.toggle('on', !!S.colors);
+  const tt=document.getElementById('tbTheme'); if(tt) tt.textContent = S.theme==='light' ? '🌙' : '☀';
+}
+
+// ---------- Rangli gaplar ----------
+// Har bir gap alohida rangli fonga o'raladi (rasmdagidek). Arabcha matn, formula va jadvallar tegilmaydi.
+function colorize(root){
+  let k=0;
+  root.querySelectorAll('.part p, .part li').forEach(el=>{
+    if(el.closest('.name, table, .formula, .simbox') || el.classList.contains('ar') || el.classList.contains('src') || el.querySelector('ul,ol')) return;
+    const html=el.innerHTML;
+    const pieces=html.split(/(?<=[.!?…](?:[»"”)])?(?:<\/b>)?)\s+(?=(?:<b>)?[«"(A-ZÀ-ÝА-ЯЎҚҒҲOʻ0-9])/u);
+    el.innerHTML = pieces.map(p=>`<span class="sn c${(k++)%5}">${p}</span>`).join(' ');
+  });
+}
+
+// ---------- Navigatsiya ----------
+const app=document.getElementById('app'), backBtn=document.getElementById('backBtn'), topTitle=document.getElementById('topTitle'), tools=document.getElementById('tools');
+backBtn.onclick=()=>{ history.length>1 ? history.back() : (location.hash=''); };
+window.addEventListener('hashchange',route);
+document.getElementById('tbColor').onclick=()=>{ S.colors=!S.colors; saveS(); applyS(); rerender(); };
+document.getElementById('tbTheme').onclick=()=>{ S.theme = S.theme==='light'?'dark':'light'; saveS(); applyS(); rerender(); };
+document.getElementById('tbMinus').onclick=()=>{ S.font=Math.max(13,S.font-1); saveS(); applyS(); };
+document.getElementById('tbPlus').onclick=()=>{ S.font=Math.min(28,S.font+1); saveS(); applyS(); };
+
+function rerender(){ const y=window.scrollY; route(true); window.scrollTo(0,y); }
+function route(keep){
+  stopSpeak(); stopSims();
+  const h=location.hash;
+  let m;
+  if((m=h.match(/^#dars-(\d+)/)) && LESSONS[m[1]]) showLesson(+m[1]);
+  else if(h==='#ismlar') showNames();
+  else if(h==='#sozlamalar') showSettings();
+  else showHome();
+  if(keep!==true) window.scrollTo(0,0);
+}
+function setTop(title, back){ topTitle.textContent=title; backBtn.classList.toggle('hidden',!back); }
+
+// ---------- Bosh sahifa ----------
+function showHome(){
+  setTop('Koinot Kitobi', false);
+  const done=store.get('done',{}), nDone=Object.keys(done).length, avail=Object.keys(LESSONS).length;
+  let h=`<section class="hero">
+    <div class="star">✦</div><h1>Koinot Kitobi</h1><p>Fizika — Allohni tanitadigan fan</p>
+    <div class="ayahline"><div class="ar">سَنُرِيهِمْ آيَاتِنَا فِي الْآفَاقِ وَفِي أَنفُسِهِمْ</div>
+      <div class="tag">«Biz ularga oyatlarimizni ufqlarda va o'zlarida ko'rsatamiz» — Fussilat, 53 (ma'nosi)</div></div>
+  </section>
+  <div id="updBox"></div>
+  <div class="homebtns"><button onclick="location.hash='ismlar'">✦ Ismlar kolleksiyasi <small>${nDone} / 30</small></button>
+    <button onclick="location.hash='sozlamalar'">⚙ Sozlamalar</button></div>
+  <div class="progress"><span>O'qildi: ${nDone} / 30</span><span>Tayyor darslar: ${avail}</span></div>
+  <div class="bar"><i style="width:${nDone/30*100}%"></i></div>`;
+  for(const s of SECTIONS){
+    h+=`<h2 class="sec">${s.t}</h2>`;
+    for(const [n,t,name] of s.l){
+      const ok=!!LESSONS[n];
+      h+=`<button class="lesson ${ok?'':'locked'} ${done[n]?'done':''}" ${ok?`onclick="location.hash='dars-${n}'"`:''}>
+        <span class="n">${done[n]?'✓':n}</span><span class="t"><b>${t}</b><small>${name}${ok?'':' · tez orada'}</small></span></button>`;
+    }
+  }
+  h+=`<footer>Manbalar: Qur'oni Karim; hadislar — hadis.islom.uz; tafakkur usuli — Risola-i Nur.<br>Versiya ${APP_VERSION_NAME} · sinov uchun</footer>`;
+  app.innerHTML=h; checkUpdate();
+}
+
+let updInfo=null;
+function checkUpdate(){
+  const show=()=>{const b=document.getElementById('updBox'); if(b&&updInfo&&updInfo.versionCode>APP_VERSION)
+    b.innerHTML=`<a class="upd" href="${updInfo.apk}">⬇ Yangi versiya ${updInfo.versionName}: ${updInfo.notes||''} — yuklab olish</a>`;};
+  if(updInfo){show();return;}
+  fetch(UPDATE_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{updInfo=j;show();}).catch(()=>{});
+}
+
+// ---------- Dars ----------
+function showLesson(n){
+  const L=LESSONS[n], X=EXTRAS[n]||{};
+  setTop(`${n}-dars`, true);
+  let h=`<section class="hero" style="padding-top:22px"><p class="tag">${n}-dars</p><h1>${L.title}</h1>
+     <div class="listen"><button id="spk">▶ Tinglash</button><button id="shareBtn">↗ Ulashish</button></div>
+     <p class="tag" id="spkNote"></p></section>`;
+  L.parts.forEach((p,i)=>{
+    const body = p.deep ? `<details class="deep"><summary>${p.h} — ochish</summary>${p.html}</details>` : `<h3>${p.h}</h3>${p.html}`;
+    h+=`<div class="part"><div class="lbl">${p.lbl}</div>${body}`;
+    const f = X.figs && X.figs[i];
+    if(f) h+=`<figure>${FIG[f.svg]}<figcaption>${f.cap}</figcaption></figure>`;
+    h+=`</div>`;
+    if(X.sim && X.sim.after===i){ const sm=SIMS[X.sim.id]; h+=`<div class="part simbox"><div class="lbl">🔬 Jonli tajriba</div><h3>${sm.title}</h3>${sm.html}</div>`; }
+  });
+  h+=`<div class="part" id="quiz"><div class="lbl">7 · Test</div><h3>O'zingizni sinang</h3>`;
+  L.quiz.forEach((q,i)=>{
+    h+=`<div class="q" data-i="${i}"><div class="qt">${i+1}. ${q.q}</div>`+
+      q.o.map((o,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}) ${o}</button>`).join('')+`</div>`;
+  });
+  h+=`<div class="score" id="score"></div>
+     <h3 style="margin-top:22px">O'ylab ko'r</h3><p>${L.think}</p>
+     <textarea id="think" placeholder="Javobingizni shu yerga yozing…"></textarea>
+     <button class="btn" id="finish">Darsni tugatdim ✓</button></div>`;
+  app.innerHTML=h;
+  if(S.colors) colorize(app);
+
+  const ans={};
+  app.querySelectorAll('.q').forEach(qe=>{
+    const i=+qe.dataset.i;
+    qe.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(ans[i]!==undefined) return;
+      const j=+b.dataset.j; ans[i]=j;
+      qe.querySelectorAll('.opt').forEach(x=>{x.disabled=true; if(+x.dataset.j===L.quiz[i].a) x.classList.add('ok')});
+      if(j!==L.quiz[i].a) b.classList.add('bad');
+      if(Object.keys(ans).length===L.quiz.length){
+        const c=L.quiz.filter((q,k)=>ans[k]===q.a).length;
+        document.getElementById('score').textContent=`Natija: ${c} / ${L.quiz.length}`+(c===L.quiz.length?' — barakalla!':'');
+      }
+    });
+  });
+  const tk='think-'+n, ta=document.getElementById('think');
+  ta.value=store.get(tk,''); ta.oninput=()=>store.set(tk,ta.value);
+  document.getElementById('finish').onclick=()=>{
+    const d=store.get('done',{}); const isNew=!d[n]; d[n]=1; store.set('done',d);
+    if(isNew) showUnlock(n); else location.hash='';
+  };
+  document.getElementById('shareBtn').onclick=()=>shareCard(n);
+  if(X.sim) SIMS[X.sim.id].init();
+  setupSpeak(L);
+}
+
+// ---------- Ism ochildi ----------
+function showUnlock(n){
+  const [ar,uz,mn]=NAMES[n];
+  const d=document.createElement('div'); d.className='modal';
+  d.innerHTML=`<div class="mcard"><div class="tag">Yangi ism ochildi</div>
+    <div class="arn">${ar}</div><div class="uzn">${uz}</div><div class="mn">${mn}</div>
+    <button class="btn" id="mOk">Kolleksiyaga qo'shildi ✦</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#mOk').onclick=()=>{ d.remove(); location.hash='ismlar'; };
+}
+
+// ---------- Ismlar kolleksiyasi ----------
+function showNames(){
+  setTop('Ismlar kolleksiyasi', true);
+  const done=store.get('done',{});
+  let h=`<section class="hero" style="padding-top:22px"><h1>Asmoul Husno</h1>
+    <p>Har bir tugatilgan dars Allohning bitta go'zal ismini ochadi.</p>
+    <p class="tag">${Object.keys(done).length} / 30 ochildi</p></section><div class="grid">`;
+  for(let n=1;n<=30;n++){
+    const [ar,uz,mn]=NAMES[n], open=!!done[n];
+    h+= open ? `<div class="ncard open"><div class="arn">${ar}</div><div class="uzn">${uz}</div><div class="mn">${mn}</div><div class="tag">${n}-dars</div></div>`
+             : `<div class="ncard"><div class="lock">🔒</div><div class="tag">${n}-dars</div></div>`;
+  }
+  app.innerHTML=h+'</div>';
+}
+
+// ---------- Sozlamalar sahifasi ----------
+function showSettings(){
+  setTop('Sozlamalar', true);
+  const pad=v=>String(v).padStart(2,'0');
+  app.innerHTML=`<div class="part"><h3>Ko'rinish</h3>
+    <div class="row"><span>Rejim</span><div class="seg"><button id="sDark" class="${S.theme!=='light'?'on':''}">🌙 Qorong'i</button><button id="sLight" class="${S.theme==='light'?'on':''}">☀ Yorug'</button></div></div>
+    <div class="row"><span>Shrift o'lchami: <b id="fv">${S.font}</b></span></div>
+    <input type="range" id="fs" min="13" max="28" value="${S.font}">
+    <p class="preview">Koinot — bu ulkan kitob, har bir zarra uning bir harfi.</p>
+    <div class="row"><span>Rangli gaplar</span><label class="sw"><input type="checkbox" id="sc" ${S.colors?'checked':''}><i></i></label></div>
+    <p class="preview" id="cprev"><span class="sn c0">Har bir gap o'z rangida.</span> <span class="sn c1">O'qish osonlashadi.</span> <span class="sn c2">Ko'z gapdan gapga oson o'tadi.</span></p>
+  </div>
+  <div class="part"><h3>Kunlik eslatma</h3>
+    <p class="tag">Har kuni belgilangan vaqtda «Bugungi tafakkur» xabari keladi.</p>
+    <div class="row"><span>Eslatma</span><label class="sw"><input type="checkbox" id="ro" ${S.remOn?'checked':''}><i></i></label></div>
+    <div class="row"><span>Vaqti</span><input type="time" id="rt" value="${pad(S.remH)}:${pad(S.remM)}"></div>
+    <p class="tag" id="rnote">${NATIVE?'':'Eslatma faqat telefondagi ilovada ishlaydi.'}</p>
+  </div>`;
+  document.getElementById('sDark').onclick=()=>{S.theme='dark';saveS();applyS();showSettings();};
+  document.getElementById('sLight').onclick=()=>{S.theme='light';saveS();applyS();showSettings();};
+  const fs=document.getElementById('fs'); fs.oninput=()=>{S.font=+fs.value;document.getElementById('fv').textContent=S.font;saveS();applyS();};
+  document.getElementById('sc').onchange=e=>{S.colors=e.target.checked;saveS();applyS();};
+  const ro=document.getElementById('ro'), rt=document.getElementById('rt');
+  const sync=()=>{ const [hh,mm]=rt.value.split(':').map(Number); S.remOn=ro.checked; S.remH=hh||0; S.remM=mm||0; saveS();
+    if(NATIVE&&NATIVE.setReminder){ try{ NATIVE.setReminder(S.remOn,S.remH,S.remM);
+      document.getElementById('rnote').textContent = S.remOn ? `Har kuni ${pad(S.remH)}:${pad(S.remM)} da eslatiladi.` : 'Eslatma o\'chirildi.'; }catch(e){} } };
+  ro.onchange=sync; rt.onchange=sync;
+}
+
+// ---------- Ulashish kartochkasi ----------
+function wrapText(c, text, x, y, maxW, lh){
+  const words=text.split(' '); let line='', lines=[];
+  for(const w of words){ const t=line?line+' '+w:w; if(c.measureText(t).width>maxW && line){ lines.push(line); line=w; } else line=t; }
+  if(line) lines.push(line);
+  lines.forEach((l,i)=>c.fillText(l,x,y+i*lh)); return y+lines.length*lh;
+}
+function shareCard(n){
+  const L=LESSONS[n], X=(EXTRAS[n]||{}).share; if(!X) return;
+  const W=1080,H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d');
+  const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0b1020'); g.addColorStop(1,'#1b2445'); c.fillStyle=g; c.fillRect(0,0,W,H);
+  for(let i=0;i<120;i++){ c.fillStyle='rgba(255,255,255,'+(0.15+((i*37)%50)/100)+')'; c.fillRect((i*389)%W,(i*577)%H,2,2); }
+  c.strokeStyle='#d9b35b'; c.lineWidth=3; c.strokeRect(40,40,W-80,H-80);
+  c.textAlign='center'; c.fillStyle='#d9b35b'; c.font='bold 60px sans-serif'; c.fillText('✦',W/2,150);
+  c.font='bold 34px sans-serif'; c.fillText(`${n}-DARS · ${L.title.toUpperCase()}`,W/2,215);
+  c.fillStyle='#f1d48c'; c.font='bold 54px sans-serif'; let y=wrapText(c,X.quote,W/2,360,W-200,72);
+  c.fillStyle='#ffffff'; c.font='58px "Noto Naskh Arabic", serif'; c.direction='rtl'; y=wrapText(c,X.ar,W/2,y+110,W-180,100); c.direction='ltr';
+  c.fillStyle='#c9cfe3'; c.font='36px sans-serif'; y=wrapText(c,X.mean,W/2,y+40,W-200,52);
+  c.fillStyle='#d9b35b'; c.font='bold 40px sans-serif'; c.fillText('Koinot Kitobi',W/2,H-140);
+  c.fillStyle='#9aa3c0'; c.font='30px sans-serif'; c.fillText('Fizika — Allohni tanitadigan fan',W/2,H-92);
+  const url=cv.toDataURL('image/png'), text=`${X.quote}\n\n— Koinot Kitobi ilovasi, ${n}-dars`;
+  if(NATIVE&&NATIVE.shareImage){ NATIVE.shareImage(url.split(',')[1], text); return; }
+  cv.toBlob(b=>{ const f=new File([b],`koinot-${n}.png`,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],text}).catch(()=>{});
+    else { const a=document.createElement('a'); a.href=url; a.download=`koinot-${n}.png`; a.click(); } });
+}
+
+// ---------- Tinglash ----------
+function stopSpeak(){ try{speechSynthesis.cancel()}catch(e){} }
+function setupSpeak(L){
+  const btn=document.getElementById('spk'), note=document.getElementById('spkNote');
+  if(!('speechSynthesis' in window)){ btn.disabled=true; note.textContent="Audio keyingi versiyada qo'shiladi."; return; }
+  let speaking=false;
+  btn.onclick=()=>{
+    if(speaking){ stopSpeak(); speaking=false; btn.textContent='▶ Tinglash'; return; }
+    const tmp=document.createElement('div');
+    tmp.innerHTML=L.parts.map(p=>p.h+'. '+p.html.replace(/<p class="ar">[\s\S]*?<\/p>/g,'').replace(/<table[\s\S]*?<\/table>/g,'')).join(' ');
+    const text=tmp.textContent.replace(/\s+/g,' ');
+    const voices=speechSynthesis.getVoices();
+    const v=voices.find(x=>/^uz/i.test(x.lang))||voices.find(x=>/^tr/i.test(x.lang))||null;
+    const chunks=text.match(/[^.!?]+[.!?]*/g)||[text];
+    let k=0; speaking=true; btn.textContent='■ To\'xtatish';
+    note.textContent = v&&/^uz/i.test(v.lang) ? '' : "Telefoningizda o'zbekcha ovoz topilmadi — talaffuz to'liq to'g'ri bo'lmasligi mumkin.";
+    const next=()=>{ if(!speaking||k>=chunks.length){speaking=false;btn.textContent='▶ Tinglash';return;}
+      const u=new SpeechSynthesisUtterance(chunks[k++]); if(v){u.voice=v;u.lang=v.lang}else{u.lang='uz-UZ'}
+      u.rate=.95; u.onend=next; u.onerror=next; speechSynthesis.speak(u); };
+    next();
+  };
+}
+
+applyS(); route();

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Koinot Kitobi — Fizika</title>
+<style>
+:root{
+  --bg:#0b1020; --card:#141b33; --card2:#1b2445; --line:#26305a;
+  --gold:#d9b35b; --gold2:#f1d48c; --text:#e9ecf5; --muted:#9aa3c0;
+  --ok:#3fb67a; --bad:#e0605a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:17px}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+body{font-size:1rem;transition:background .2s}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
+header.top{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.94);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.back{background:none;border:0;color:var(--gold);font-size:26px;line-height:1;padding:4px 8px 4px 0;cursor:pointer}
+.ttl{font-weight:700;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{padding:34px 0 18px;text-align:center}
+.hero .star{font-size:40px;color:var(--gold)}
+.hero h1{margin:6px 0 4px;font-size:28px;color:var(--gold2);letter-spacing:.5px}
+.hero p{margin:0;color:var(--muted)}
+.ayahline{margin:18px auto 0;max-width:520px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ayahline .ar{font-size:22px}
+.progress{margin:22px 0 6px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between}
+.bar{height:6px;background:var(--card2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0}
+h2.sec{margin:28px 0 10px;font-size:15px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.lesson{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;color:var(--text);font:inherit;cursor:pointer}
+.lesson .n{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:var(--card2);color:var(--gold);font-weight:700}
+.lesson .t{flex:1}
+.lesson .t b{display:block;font-weight:600}
+.lesson .t small{color:var(--muted)}
+.lesson.locked{opacity:.5;cursor:default}
+.lesson.done .n{background:var(--gold);color:#1a1300}
+.tag{font-size:12px;color:var(--muted)}
+/* lesson view */
+.part{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.part h3{margin:0 0 10px;color:var(--gold2);font-size:20px}
+.part .lbl{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.part p{margin:10px 0}
+.part ul,.part ol{padding-left:22px;margin:8px 0}
+.part li{margin:6px 0}
+.big-q{font-size:20px;font-weight:700;color:var(--gold2);border-left:3px solid var(--gold);padding-left:12px}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:22px;text-align:center;
+  background:var(--card2);border-radius:12px;padding:14px;margin:12px 0}
+.deep summary{cursor:pointer;color:var(--gold);font-weight:600;list-style:none}
+.deep summary::before{content:"▸ "} .deep[open] summary::before{content:"▾ "}
+.ar{font-family:"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic",serif;
+  direction:rtl;text-align:right;font-size:25px;line-height:2.1;color:#fff}
+.name{text-align:center;padding:10px 0 4px}
+.name .arn{font-size:44px;color:var(--gold2);font-family:"Noto Naskh Arabic","Amiri",serif}
+.name .uzn{font-size:22px;font-weight:700}
+.name .mn{color:var(--muted)}
+.note{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
+.src{font-size:14px;color:var(--gold)}
+/* quiz */
+.q{margin:16px 0 22px}
+.q .qt{font-weight:600;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);
+  color:var(--text);font:inherit;border-radius:12px;padding:11px 14px;margin:7px 0;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:rgba(63,182,122,.16)}
+.opt.bad{border-color:var(--bad);background:rgba(224,96,90,.16)}
+.opt:disabled{cursor:default}
+.score{text-align:center;font-size:20px;font-weight:700;color:var(--gold2);margin-top:8px}
+textarea{width:100%;min-height:110px;background:var(--card2);color:var(--text);border:1px solid var(--line);
+  border-radius:12px;padding:12px;font:inherit}
+.btn{display:block;width:100%;background:var(--gold);color:#1a1300;border:0;border-radius:14px;
+  padding:14px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.listen{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0 0}
+.listen button{background:var(--card2);border:1px solid var(--line);color:var(--gold);border-radius:30px;padding:8px 16px;font:inherit;cursor:pointer}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:34px}
+.hidden{display:none}
+.tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+.tbl th{color:var(--gold);font-weight:600}
+.upd{display:block;background:var(--gold);color:#1a1300;text-decoration:none;border-radius:14px;padding:12px 14px;margin:14px 0 0;font-weight:700;text-align:center}
+
+body.light{--bg:#efe4cc;--card:#f7efdd;--card2:#eadcbf;--line:#d6c6a5;--gold:#9c6f22;--gold2:#7a4f0c;--text:#1f1a12;--muted:#75684f;--ok:#2e8a57;--bad:#c0473f}
+body.light header.top{background:rgba(239,228,204,.95)}
+body.light .ar,body.light .name .arn{color:#1f1a12}
+body.light .lesson.done .n{color:#fff}
+.part,.lesson,.q .qt,.opt,.tag,.hero p{font-size:inherit}
+.tag{font-size:.8rem}
+.tools{display:flex;gap:6px}
+.tools button{background:var(--card2);border:1px solid var(--line);color:var(--gold);border-radius:10px;min-width:36px;height:34px;font:inherit;font-size:15px;cursor:pointer;padding:0 8px}
+.tools button.on{background:var(--gold);color:#1a1300}
+/* rangli gaplar */
+.sn{border-radius:8px;padding:2px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone;line-height:2.05}
+body.colors .part p,body.colors .part li{line-height:2.05}
+.sn.c0{background:#c9dde8}.sn.c1{background:#f1d2b6}.sn.c2{background:#c5e6da}.sn.c3{background:#efc5cd}.sn.c4{background:#d9e7bb}
+body:not(.light) .sn{color:#fff}
+body:not(.light) .sn.c0{background:rgba(120,170,210,.28)}body:not(.light) .sn.c1{background:rgba(230,160,100,.26)}
+body:not(.light) .sn.c2{background:rgba(90,190,150,.26)}body:not(.light) .sn.c3{background:rgba(220,110,130,.26)}body:not(.light) .sn.c4{background:rgba(170,200,90,.26)}
+body.light .sn{color:#1f1a12}
+/* rasmlar */
+figure{margin:16px 0 4px;text-align:center}
+.fig{width:100%;max-width:420px;height:auto}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:6px}
+/* tajriba */
+.simbox{border-color:var(--gold)}
+.simcv{width:100%;display:block;background:var(--card2);border-radius:12px;margin:10px 0}
+.simbtns{display:flex;gap:6px;flex-wrap:wrap}
+.simbtns button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 4px;font:inherit;font-size:.9rem;cursor:pointer}
+.simbtns button.on{background:var(--gold);color:#1a1300;border-color:var(--gold)}
+.simread{min-height:2.6em;font-size:.95rem}
+.simlbl{display:block;margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+/* bosh sahifa tugmalari */
+.homebtns{display:flex;gap:8px;margin-top:14px}
+.homebtns button{flex:1;background:var(--card);border:1px solid var(--gold);color:var(--gold2);border-radius:14px;padding:12px 8px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.homebtns small{display:block;color:var(--muted);font-weight:400}
+/* kolleksiya */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ncard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.ncard.open{border-color:var(--gold);background:linear-gradient(160deg,var(--card),var(--card2))}
+.ncard .arn{font-size:30px;color:var(--gold2);font-family:"Noto Naskh Arabic","Amiri",serif;line-height:1.6}
+.ncard .uzn{font-weight:700}.ncard .mn{font-size:.78rem;color:var(--muted)}.ncard .lock{font-size:28px;opacity:.5}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20;padding:20px}
+.mcard{background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:26px 20px;text-align:center;max-width:360px;width:100%;animation:pop .4s}
+.mcard .arn{font-size:52px;color:var(--gold2);font-family:"Noto Naskh Arabic","Amiri",serif}.mcard .uzn{font-size:22px;font-weight:700}.mcard .mn{color:var(--muted)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+/* sozlamalar */
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:var(--card2);border:0;color:var(--text);padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.seg button.on{background:var(--gold);color:#1a1300}
+.preview{background:var(--card2);border-radius:10px;padding:10px}
+.sw{position:relative;width:50px;height:28px;flex:0 0 50px}.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:var(--line);border-radius:20px;transition:.2s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--gold)}.sw input:checked+i::after{left:25px}
+input[type=time]{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="back hidden" id="backBtn" aria-label="Orqaga">‹</button>
+  <div class="ttl" id="topTitle">Koinot Kitobi</div>
+  <div class="tools">
+    <button id="tbColor" title="Rangli gaplar">🎨</button>
+    <button id="tbTheme" title="Rejim">☀</button>
+    <button id="tbMinus" title="Kichikroq">A−</button>
+    <button id="tbPlus" title="Kattaroq">A+</button>
+  </div>
+</div></header>
+<main class="wrap" id="app"></main>
+<script src="lessons.js"></script>
+<script src="sims.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
