@@ -1,6 +1,6 @@
 {
- "versionCode": 23,
- "versionName": "0.23",
+ "versionCode": 24,
+ "versionName": "0.24",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Yangi model uchun ma'lumot yig'ish; HG8245H5 noto'g'ri ogohlantirish tuzatildi"
+ "notes": "Internet nega yo'q? tekshiruvi, tezlik testi, optik signal; HG8245H5 qo'llab-quvvatlandi"
 }
