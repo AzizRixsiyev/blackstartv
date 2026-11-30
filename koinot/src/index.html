@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Koinot Kitobi — Fizika</title>
+<style>
+:root{
+  --bg:#0b1020; --card:#141b33; --card2:#1b2445; --line:#26305a;
+  --gold:#d9b35b; --gold2:#f1d48c; --text:#e9ecf5; --muted:#9aa3c0;
+  --ok:#3fb67a; --bad:#e0605a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
+header.top{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.94);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.back{background:none;border:0;color:var(--gold);font-size:26px;line-height:1;padding:4px 8px 4px 0;cursor:pointer}
+.ttl{font-weight:700;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{padding:34px 0 18px;text-align:center}
+.hero .star{font-size:40px;color:var(--gold)}
+.hero h1{margin:6px 0 4px;font-size:28px;color:var(--gold2);letter-spacing:.5px}
+.hero p{margin:0;color:var(--muted)}
+.ayahline{margin:18px auto 0;max-width:520px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ayahline .ar{font-size:22px}
+.progress{margin:22px 0 6px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between}
+.bar{height:6px;background:var(--card2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0}
+h2.sec{margin:28px 0 10px;font-size:15px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.lesson{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;color:var(--text);font:inherit;cursor:pointer}
+.lesson .n{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:var(--card2);color:var(--gold);font-weight:700}
+.lesson .t{flex:1}
+.lesson .t b{display:block;font-weight:600}
+.lesson .t small{color:var(--muted)}
+.lesson.locked{opacity:.5;cursor:default}
+.lesson.done .n{background:var(--gold);color:#1a1300}
+.tag{font-size:12px;color:var(--muted)}
+/* lesson view */
+.part{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.part h3{margin:0 0 10px;color:var(--gold2);font-size:20px}
+.part .lbl{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.part p{margin:10px 0}
+.part ul,.part ol{padding-left:22px;margin:8px 0}
+.part li{margin:6px 0}
+.big-q{font-size:20px;font-weight:700;color:var(--gold2);border-left:3px solid var(--gold);padding-left:12px}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:22px;text-align:center;
+  background:var(--card2);border-radius:12px;padding:14px;margin:12px 0}
+.deep summary{cursor:pointer;color:var(--gold);font-weight:600;list-style:none}
+.deep summary::before{content:"▸ "} .deep[open] summary::before{content:"▾ "}
+.ar{font-family:"Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic",serif;
+  direction:rtl;text-align:right;font-size:25px;line-height:2.1;color:#fff}
+.name{text-align:center;padding:10px 0 4px}
+.name .arn{font-size:44px;color:var(--gold2);font-family:"Noto Naskh Arabic","Amiri",serif}
+.name .uzn{font-size:22px;font-weight:700}
+.name .mn{color:var(--muted)}
+.note{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
+.src{font-size:14px;color:var(--gold)}
+/* quiz */
+.q{margin:16px 0 22px}
+.q .qt{font-weight:600;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);
+  color:var(--text);font:inherit;border-radius:12px;padding:11px 14px;margin:7px 0;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:rgba(63,182,122,.16)}
+.opt.bad{border-color:var(--bad);background:rgba(224,96,90,.16)}
+.opt:disabled{cursor:default}
+.score{text-align:center;font-size:20px;font-weight:700;color:var(--gold2);margin-top:8px}
+textarea{width:100%;min-height:110px;background:var(--card2);color:var(--text);border:1px solid var(--line);
+  border-radius:12px;padding:12px;font:inherit}
+.btn{display:block;width:100%;background:var(--gold);color:#1a1300;border:0;border-radius:14px;
+  padding:14px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.listen{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0 0}
+.listen button{background:var(--card2);border:1px solid var(--line);color:var(--gold);border-radius:30px;padding:8px 16px;font:inherit;cursor:pointer}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:34px}
+.hidden{display:none}
+.tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+.tbl th{color:var(--gold);font-weight:600}
+.upd{display:block;background:var(--gold);color:#1a1300;text-decoration:none;border-radius:14px;padding:12px 14px;margin:14px 0 0;font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="back hidden" id="backBtn" aria-label="Orqaga">‹</button>
+  <div class="ttl" id="topTitle">Koinot Kitobi</div>
+</div></header>
+
+<main class="wrap" id="app"></main>
+
+<script>
+const APP_VERSION=2, APP_VERSION_NAME='0.2';
+const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
+// ===================== DARSLAR MA'LUMOTI =====================
+const SECTIONS = [
+ {t:"I. Kirish", l:[[1,"Koinot — o'qiladigan kitob","Al-Alim"],[2,"Hamma narsa o'lchov bilan","Al-Muqtadir"]]},
+ {t:"II. Harakat va kuch", l:[[3,"Hamma narsa harakatda","Al-Qayyum"],[4,"Inersiya","Al-Hakim"],[5,"Kuch va tezlanish","Al-Qaviy"],[6,"Ta'sir va aks ta'sir","Al-Adl"],[7,"Tortishish","Al-Jome'"],[8,"Ishqalanish","Al-Latif"],[9,"Bosim, suzish va uchish","Ar-Rahmon"]]},
+ {t:"III. Energiya", l:[[10,"Ish va energiya","Al-Qodir"],[11,"Energiyaning saqlanishi","Al-Hasib"],[12,"Quyosh — energiya manbai","Ar-Razzoq"]]},
+ {t:"IV. Issiqlik va suv", l:[[13,"Harorat va issiqlik","Ar-Rahim"],[14,"Suvning g'aroyib xossasi","Ar-Rauf"],[15,"Bug'lanish va yomg'ir","Al-Muhyi"]]},
+ {t:"V. To'lqin va tovush", l:[[16,"Tebranish va to'lqin","Al-Badi'"],[17,"Tovush va eshitish","As-Sami'"]]},
+ {t:"VI. Yorug'lik", l:[[18,"Yorug'lik nima?","An-Nur"],[19,"Ko'z va ko'rish","Al-Basir"],[20,"Ranglar va kamalak","Al-Musavvir"],[21,"Soya","Al-Qobiz"]]},
+ {t:"VII. Elektr va magnit", l:[[22,"Zaryad va chaqmoq","Al-Aziz"],[23,"Magnit va Yerning qalqoni","Al-Hafiz"],[24,"Tanamizdagi elektr","Al-Xoliq"]]},
+ {t:"VIII. Atom", l:[[25,"Atom — eng kichik zarra","Al-Xobir"],[26,"Atom ichidagi tartib","Al-Malik"],[27,"Yulduzlar — elementlar ustaxonasi","Al-Bori'"]]},
+ {t:"IX. Koinot", l:[[28,"Yorug'lik tezligi va vaqt","Al-Avval, Al-Oxir"],[29,"Kengayib borayotgan koinot","Al-Vosi'"],[30,"Nozik sozlangan koinot","Al-Ahad"]]}
+];
+
+const LESSONS = {
+ 1: {
+  title:"Koinot — o'qiladigan kitob",
+  parts:[
+   {lbl:"1 · Savol", h:"Yozuv yozuvchisiz bo'ladimi?", html:`
+     <p>Tasavvur qiling, cho'lda yurib, qumga chiroyli harflar bilan yozilgan bir jumlani ko'rdingiz. Hech kim «Buni shamol tasodifan yozibdi» demaydi. Har bir odam darrov «Bu yerda kimdir bo'lgan, u yozishni biladi» deb o'ylaydi.</p>
+     <p>Endi tepaga, osmonga qarang. Quyosh har kuni bir soniya ham kechikmasdan chiqadi. Oy har oy bir xil yo'ldan o'tadi. Tashlagan toshingiz har safar bir xil qonun bilan yerga tushadi.</p>
+     <p class="big-q">Agar bir qator yozuv yozuvchisiz bo'lmasa, butun koinot kitobi Yozuvchisiz bo'la oladimi?</p>`},
+   {lbl:"2 · Ilm", h:"Fizika nima?", html:`
+     <p>«Fizika» so'zi yunoncha <b>«physis»</b> so'zidan olingan, uning ma'nosi «tabiat, borliq». Fizika atrofimizdagi narsalar qanday harakat qilishini, nima uchun shunday harakat qilishini va qanday qonunlarga bo'ysunishini o'rganadi.</p>
+     <p>Fizikaning uchta asosiy ish quroli bor:</p>
+     <ul>
+      <li><b>Kuzatish.</b> Olim diqqat bilan qaraydi. Masalan, olma doim pastga tushadi, hech qachon yon tomonga uchib ketmaydi.</li>
+      <li><b>Tajriba.</b> Olim kuzatganini sinab ko'radi. Turli narsalarni tashlab, ularning qancha vaqtda tushishini o'lchaydi.</li>
+      <li><b>Qonun.</b> Tajriba har safar bir xil natija bersa, olim uni qonun sifatida yozib qo'yadi. Masalan, Yer yuzasida havo qarshiligi bo'lmasa, tushayotgan har qanday narsa har soniyada tezligini taxminan 9,8 m/s ga oshiradi.</li>
+     </ul>
+     <p>Eng ajablanarlisi shuki, bu qonunlar hamma joyda bir xil ishlaydi: Toshkentda ham, Makkada ham, Oyda ham, milliardlab kilometr uzoqdagi yulduzlarda ham. Yorug'lik, tortishish va elektr qonunlari butun koinot uchun bitta.</p>
+     <p>Fizikani o'rganish mumkinligining sababi ham shu. Agar qonunlar har kuni o'zgarib tursa, hech qanday ilm bo'lmas edi.</p>`},
+   {lbl:"3 · Chuqurroq", h:"Ilmiy usul va musulmon olimlari", deep:true, html:`
+     <p>Yuqoridagi misoldagi qonun formula bilan shunday yoziladi:</p>
+     <div class="formula">v = g · t,&nbsp;&nbsp; g ≈ 9,8 m/s²</div>
+     <p>Bu yerda <b>v</b> — tezlik, <b>t</b> — vaqt, <b>g</b> esa erkin tushish tezlanishi. Fizikada ba'zi kattaliklar butun koinotda o'zgarmaydi. Ularni «fizik doimiylar» deyiladi. Masalan, yorug'lik tezligi sekundiga 299 792 458 metrga teng va u hamma joyda bir xil.</p>
+     <p>Kuzatish, tajriba va qonun tartibidagi ilmiy usulni rivojlantirganlar orasida musulmon olimlari ham bor:</p>
+     <ul>
+      <li><b>Ibn al-Haysam (965–1040).</b> «Kitob al-manozir» («Optika kitobi») asarida yorug'likni tajriba bilan o'rgangan. U har bir fikrni tajribada sinab ko'rishni talab qilgan. Shuning uchun uni ko'pincha «tajribaviy usulning otasi» deb atashadi.</li>
+      <li><b>Abu Rayhon Beruniy (973–1048).</b> Vatandoshimiz. U tog' cho'qqisidan ufqqa qarab, Yerning radiusini o'lchagan. U topgan natija (taxminan 6340 km) hozirgi aniq qiymatga (6371 km) juda yaqin chiqqan.</li>
+     </ul>
+     <p>Bu olimlar uchun ilm va imon bir-biriga qarshi bo'lmagan. Ular koinotni o'rganishni Allohning ijodini tanish deb bilganlar.</p>`},
+   {lbl:"4 · Tafakkur", h:"Kitob bo'lsa, uning Yozuvchisi bor", html:`
+     <p>Fizik «qonun» so'zini ishlatadi. Lekin qonun o'zi hech narsa qila olmaydi. Masalan, yo'l harakati qoidasi qog'ozda yozilgan bo'ladi, mashinani esa haydovchi boshqaradi. Tortishish qonuni ham toshni yerga tushirmaydi, u faqat toshning qanday tushishini tasvirlaydi.</p>
+     <p>Demak, savol tug'iladi: <b>qonunni kim qo'ydi va har soniyada butun koinotda uni kim ijro etmoqda?</b></p>
+     <p>Ateistik darsliklar bu savolga «tabiat» deb javob beradi. Ammo tabiatning ko'zi ham, ilmi ham, irodasi ham yo'q. Ko'rmaydigan va bilmaydigan narsa milliardlab yulduzlarga bitta aniq qonunni qanday yuklay oladi?</p>
+     <p>Risola-i Nur bu holatni shunday misol bilan tushuntiradi: koinot — bu ulkan kitob. Uning har bir sahifasi — bir olam, har bir satri — bir jonzot, har bir harfi — bir zarra. Bir harf ham yozuvchisiz bo'lmaydi. Bunday mukammal kitob esa cheksiz ilm egasini ko'rsatadi.</p>
+     <p>Fizikaning har bir qonuni shu kitobning bir satridir. Biz uni o'qiyotganimizda aslida Allohning ilmi, hikmati va qudratini o'qiyapmiz. Bu kursning maqsadi ham shu: fizikani o'qish orqali Allohni tanish.</p>`},
+   {lbl:"5 · Allohning ismi", h:"Al-Alim — Biluvchi", html:`
+     <div class="name"><div class="arn">العَلِيمُ</div><div class="uzn">Al-Alim</div><div class="mn">Biluvchi</div></div>
+     <p>Al-Alim — hamma narsani, uning zohirini ham, botinini ham, o'tmishini ham, kelajagini ham to'liq biluvchi Zot, degani.</p>
+     <p>Uning ilmi fizikada qanday ko'rinadi?</p>
+     <ul>
+      <li>Har bir atom, har bir yulduz o'z qonuniga aniq bo'ysunadi. Qonun berish uchun esa avval bilish kerak.</li>
+      <li>Inson asrlar davomida bu qonunlarning bir qismini zo'rg'a kashf qildi. Ular esa milliardlab yillardan beri xatosiz ishlab kelmoqda.</li>
+      <li>Olim ilmni koinotdan «o'qib oladi». Demak, ilm avval koinotga yozib qo'yilgan. Uni Yozgan Zot — Al-Alim.</li>
+     </ul>
+     <p>Olimning ilmi — koinot kitobining bir necha satrini o'qish, xolos. Al-Alimning ilmi esa butun kitobni Yozgan ilmdir.</p>`},
+   {lbl:"6 · Oyat va hadis", h:"Oli Imron, 190–191", html:`
+     <p class="ar">إِنَّ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ وَاخْتِلَافِ اللَّيْلِ وَالنَّهَارِ لَآيَاتٍ لِّأُولِي الْأَلْبَابِ ﴿١٩٠﴾ الَّذِينَ يَذْكُرُونَ اللَّهَ قِيَامًا وَقُعُودًا وَعَلَىٰ جُنُوبِهِمْ وَيَتَفَكَّرُونَ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ رَبَّنَا مَا خَلَقْتَ هَٰذَا بَاطِلًا سُبْحَانَكَ فَقِنَا عَذَابَ النَّارِ ﴿١٩١﴾</p>
+     <p><b>Ma'nosi (qisqacha):</b> osmonlar va yerning yaratilishida, kecha bilan kunduzning almashinib turishida aql egalari uchun oyat-belgilar bor. Ular turganda ham, o'tirganda ham, yonboshlab yotganda ham Allohni zikr qiladilar. Osmonlar va yerning yaratilishi haqida tafakkur qilib: «Robbimiz, buni behuda yaratmading. Sen poksan, bizni do'zax azobidan saqla», deydilar.</p>
+     <p>Bu oyatlarda ikki ish birga zikr qilingan: <b>zikr</b> (Allohni eslash) va <b>tafakkur</b> (yaratilishni o'rganish). Fizika — tafakkurning bir yo'li.</p>
+     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+     <p><b>Hadis.</b> Rasululloh sollallohu alayhi vasallam: «Ilm talab qilish har bir musulmonga farzdir», deganlar.</p>
+     <p class="src">Ibn Moja, 224-hadis</p>
+     <p class="note">Eslatma: bu hadisning sanadlari haqida muhaddislar turlicha fikr bildirgan. Ko'p yo'llar bilan rivoyat qilingani uchun ba'zi olimlar, masalan Albaniy, uni sahih deb baholagan. Oyat ma'nosining to'liq matni keyingi versiyada Alouddin Mansur tarjimasidan qo'shiladi.</p>`},
+  ],
+  quiz:[
+   {q:"«Fizika» so'zi qaysi ma'noni anglatadi?", o:["Hisob-kitob","Tabiat, borliq","Osmon","Harakat"], a:1},
+   {q:"Fizikaning uchta asosiy ish quroli qaysilar?", o:["O'qish, yozish, hisoblash","Kuzatish, tajriba, qonun","Savol, javob, baho","Rasm, sxema, jadval"], a:1},
+   {q:"Fizika qonunlari qayerda bir xil ishlaydi?", o:["Faqat Yerda","Faqat Quyosh tizimida","Butun koinotda","Faqat laboratoriyada"], a:2},
+   {q:"Yerning radiusini tog' cho'qqisidan turib o'lchagan vatandoshimiz kim?", o:["Ibn Sino","Al-Xorazmiy","Abu Rayhon Beruniy","Ulug'bek"], a:2},
+   {q:"Oli Imron 190–191-oyatlarda aql egalari qaysi ikki ishni birga qilishi aytilgan?", o:["Savdo va safar","Zikr va tafakkur","Ro'za va hajj","O'qish va yozish"], a:1}
+  ],
+  think:"Qonun toshni yerga tushirmaydi, u faqat toshning qanday tushishini tasvirlaydi. Unda toshni har safar aynan shu qonun bo'yicha kim tushirmoqda? O'z so'zlaring bilan 3–4 gap yozib ko'r."
+ },
+ 2: {
+  title:"Hamma narsa o'lchov bilan",
+  parts:[
+   {lbl:"1 · Savol", h:"Nonga ham o'lchov kerak", html:`
+     <p>Onangiz non yopayotganini ko'rganmisiz? Bir siqim tuz kam bo'lsa, non bemaza chiqadi. Bir siqim ko'p bo'lsa, uni yeb bo'lmaydi. Yaxshi non uchun har bir narsa o'z o'lchovida bo'lishi kerak.</p>
+     <p>Endi Yerga qarang. Havodagi kislorod 21% atrofida turadi. Yer Quyoshdan shunday masofada joylashganki, suv qaynab bug'lanib ketmaydi ham, butunlay muzlab qolmaydi ham. Yerning tortish kuchi havoni ushlab turishga yetadi, lekin bizni yerga yopishtirib qo'ymaydi.</p>
+     <p class="big-q">Agar bir non uchun o'lchov kerak bo'lsa, butun dunyo uchun o'lchovni kim qo'ydi?</p>`},
+   {lbl:"2 · Ilm", h:"O'lchash nima?", html:`
+     <p>O'lchash — bir narsani boshqa, oldindan kelishib olingan narsa bilan solishtirish demakdir. Masalan, «stol 2 metr» degani, stolning uzunligi bir metrdan ikki marta uzun degani.</p>
+     <p>Har bir o'lchovning ikki qismi bor: <b>son</b> va <b>birlik</b>. «5» deyish yetmaydi: 5 metrmi, 5 kilogrammmi yoki 5 sekundmi?</p>
+     <p>Dunyo olimlari 7 ta asosiy birlik ustida kelishib olgan:</p>
+     <table class="tbl"><tr><th>Kattalik</th><th>Birlik</th><th>Belgi</th></tr>
+      <tr><td>Uzunlik</td><td>metr</td><td>m</td></tr><tr><td>Massa</td><td>kilogramm</td><td>kg</td></tr>
+      <tr><td>Vaqt</td><td>sekund</td><td>s</td></tr><tr><td>Elektr toki</td><td>amper</td><td>A</td></tr>
+      <tr><td>Harorat</td><td>kelvin</td><td>K</td></tr><tr><td>Modda miqdori</td><td>mol</td><td>mol</td></tr>
+      <tr><td>Yorug'lik kuchi</td><td>kandela</td><td>cd</td></tr></table>
+     <p>Koinotdagi o'lchamlar shu qadar turli-tumanki, kishi hayratga tushadi:</p>
+     <ul>
+      <li><b>Atom</b> — taxminan 0,0000000001 metr. Bitta soch tolasining eniga taxminan bir million atom sig'adi.</li>
+      <li><b>Inson bo'yi</b> — o'rtacha 1,7 metr.</li>
+      <li><b>Yerning diametri</b> — 12 742 km.</li>
+      <li><b>Yerdan Quyoshgacha</b> — taxminan 150 million km.</li>
+      <li><b>Somon yo'li galaktikamiz</b> — taxminan 100 000 yorug'lik yili. Bitta yorug'lik yili taxminan 9,5 trillion km ga teng.</li>
+     </ul>
+     <p>Eng kichigidan eng kattasigacha hammasi aniq o'lchov bilan turibdi.</p>`},
+   {lbl:"3 · Chuqurroq", h:"Fizik doimiylar va «Hikmat tarozisi»", deep:true, html:`
+     <p>Koinotda ba'zi sonlar hech qachon o'zgarmaydi. Ularni fizik doimiylar deyiladi:</p>
+     <table class="tbl"><tr><th>Doimiy</th><th>Qiymati</th></tr>
+      <tr><td>Yorug'lik tezligi, c</td><td>299 792 458 m/s</td></tr>
+      <tr><td>Tortishish doimiysi, G</td><td>6,674 × 10⁻¹¹ N·m²/kg²</td></tr>
+      <tr><td>Elektron zaryadi, e</td><td>1,602 × 10⁻¹⁹ C</td></tr>
+      <tr><td>Plank doimiysi, h</td><td>6,626 × 10⁻³⁴ J·s</td></tr></table>
+     <p>Yorug'lik tezligi koinotdagi eng katta tezlik. G jismlar bir-birini qanchalik kuchli tortishini belgilaydi. Elektron zaryadi elektr kuchlarining kattaligini, Plank doimiysi esa atom olamidagi energiya «ulushlarini» belgilaydi.</p>
+     <p>Bu sonlar shunchalik barqarorki, 2019-yildan boshlab olimlar asosiy birliklarni ular orqali belgilaydi. Masalan, kilogramm endi Parijdagi metall namuna bilan emas, Plank doimiysi orqali aniqlanadi. Ya'ni inson o'z o'lchov tizimini koinotga qo'yilgan o'lchovga tayantirdi.</p>
+     <p>O'lchov ilmiga musulmon olimlari ham katta hissa qo'shgan:</p>
+     <ul>
+      <li><b>Abu Rayhon Beruniy</b> ko'plab metall va qimmatbaho toshlarning zichligini (solishtirma og'irligini) o'lchagan. Uning natijalari hozirgi qiymatlarga juda yaqin.</li>
+      <li><b>Al-Xoziniy</b> 1121-yilda «Kitob mizon al-hikma» («Hikmat tarozisi kitobi») asarini yozgan. Unda u o'ta aniq tarozilar va moddalarning zichlik jadvallarini tasvirlagan. Asar nomidagi «mizon» so'zi Qur'onda ham uchraydi.</li>
+     </ul>`},
+   {lbl:"4 · Tafakkur", h:"O'lchovni kim qo'ydi?", html:`
+     <p>Tikuvchi kostyum tikishdan oldin odamning bo'yini, yelkasini, qo'lining uzunligini o'lchaydi. Shundagina kiyim egnimizga tushadi. Hech kim «bu kostyum o'z-o'zidan o'lchovli bo'lib qolgan» demaydi.</p>
+     <p>Koinot esa o'lchovli kiyim kabi bizga moslab «tikilgan»:</p>
+     <ul>
+      <li>Yorug'lik tezligi, tortishish kuchi, elektron zaryadi — hammasi aniq bir son.</li>
+      <li>Olimlar hisoblashicha, bu sonlarning ba'zilari biroz boshqacha bo'lganida, yulduzlar ham, atomlar ham, hayot ham bo'lmas edi.</li>
+      <li>Bu sonlarni inson qo'ymagan, u ularni faqat topib oldi.</li>
+     </ul>
+     <p>O'lchovni qo'yish uchun uch narsa kerak: natijani oldindan <b>bilish</b>, aniq son <b>tanlash</b> va uni hamma joyda <b>ushlab turish</b>. «Tabiat»da na ilm, na tanlov, na qudrat bor. Demak, bu o'lchovlar har narsani o'lchov bilan yaratgan Zotning ishidir.</p>
+     <p>Risola-i Nur bu holatni «qadar» so'zi bilan ifodalaydi. Qadar — bu har bir narsaga Alloh tomonidan berilgan aniq o'lcham va tartib. Har bir narsa o'z qadari bilan yaratilgan, bu esa Yaratuvchining ilmi va hikmatini ko'rsatadi.</p>`},
+   {lbl:"5 · Allohning ismi", h:"Al-Muqtadir", html:`
+     <div class="name"><div class="arn">المُقْتَدِرُ</div><div class="uzn">Al-Muqtadir</div><div class="mn">Har narsaga to'liq qodir, o'lchov Egasi</div></div>
+     <p>Al-Muqtadir so'zi «qadr» o'zagidan olingan. U qudrati to'liq, xohlagan narsasini aniq o'lchov bilan amalga oshiruvchi Zot degan ma'noni bildiradi.</p>
+     <p>Bu ism fizikada qanday ko'rinadi?</p>
+     <ul>
+      <li>Eng kichik zarradan eng ulkan galaktikagacha hamma narsaning aniq o'lchami bor.</li>
+      <li>O'lchovlar milliardlab yillardan beri o'zgarmay turibdi. Bu — ularni Qo'ygan Zotning qudrati doimiy ekaniga belgi.</li>
+      <li>Inson asbob-uskunalar bilan o'lchab, faqat Allohning qo'ygan o'lchovlarini «o'qiydi».</li>
+     </ul>
+     <p>Mo'min o'lchovni ko'rganida tasodifni emas, Al-Muqtadirni eslaydi.</p>`},
+   {lbl:"6 · Oyat va hadis", h:"Qamar, 49 · Ra'd, 8", html:`
+     <p class="ar">إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ ﴿٤٩﴾</p>
+     <p><b>Ma'nosi (qisqacha):</b> albatta, Biz har bir narsani o'lchov (qadar) bilan yaratdik. <span class="src">— Qamar, 49</span></p>
+     <p class="ar">وَكُلُّ شَيْءٍ عِندَهُ بِمِقْدَارٍ</p>
+     <p><b>Ma'nosi (qisqacha):</b> Uning huzurida har bir narsa o'z miqdori bilandir. <span class="src">— Ra'd, 8</span></p>
+     <p>Diqqat qiling: oyatda ishlatilgan «miqdor» so'zi o'zbek tilida ham «o'lchov, son» ma'nosida ishlatiladi. Fizika aynan miqdorlarni o'rganadigan ilmdir.</p>
+     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+     <p class="ar">إِنَّ اللَّهَ كَتَبَ الْإِحْسَانَ عَلَى كُلِّ شَيْءٍ</p>
+     <p><b>Hadis.</b> Rasululloh sollallohu alayhi vasallam: «Albatta, Alloh har bir narsada ehsonni (ishni chiroyli va puxta qilishni) yozdi», deganlar.</p>
+     <p class="src">Shaddod ibn Avs roziyallohu anhudan · Muslim, 1955-hadis</p>
+     <p>Alloh O'zi yaratgan narsalarini mukammal o'lchov bilan yaratdi. Bizdan ham ishimizni puxta va o'lchov bilan qilishimizni talab qiladi.</p>`},
+  ],
+  quiz:[
+   {q:"Har bir o'lchov qaysi ikki qismdan iborat?", o:["Son va birlik","Uzunlik va og'irlik","Metr va sekund","Savol va javob"], a:0},
+   {q:"Massaning asosiy birligi qaysi?", o:["Gramm","Tonna","Kilogramm","Nyuton"], a:2},
+   {q:"Yorug'likning tezligi qancha?", o:["Sekundiga 300 km","Sekundiga 299 792 458 m","Soatiga 1 million km","Har joyda har xil"], a:1},
+   {q:"«Kitob mizon al-hikma» («Hikmat tarozisi kitobi») asarini kim yozgan?", o:["Ibn Sino","Al-Xoziniy","Ibn al-Haysam","Al-Farg'oniy"], a:1},
+   {q:"Qamar surasining 49-oyatida nima deyilgan?", o:["Har bir narsa o'lchov bilan yaratilgan","Osmon yetti qavat","Har bir narsa juft yaratilgan","Yer beshik qilingan"], a:0}
+  ],
+  think:"Uyingizdagi bir narsani olib, uning o'lchovi biroz boshqacha bo'lganida nima bo'lishini o'ylab ko'ring. Masalan, eshik juda past yoki choynak juda katta bo'lsa. Keyin shu fikrni Yer va Quyoshga ko'chirib, 3–4 gap yozing."
+ }
+};
+
+// ===================== SAQLASH =====================
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+// ===================== EKRANLAR =====================
+const app=document.getElementById('app'), backBtn=document.getElementById('backBtn'), topTitle=document.getElementById('topTitle');
+backBtn.onclick=()=>{ location.hash=''; };
+window.addEventListener('hashchange',route);
+
+function route(){
+  stopSpeak();
+  const m=location.hash.match(/^#dars-(\d+)/);
+  if(m && LESSONS[m[1]]) showLesson(+m[1]); else showHome();
+  window.scrollTo(0,0);
+}
+
+function showHome(){
+  backBtn.classList.add('hidden'); topTitle.textContent='Koinot Kitobi';
+  const done=store.get('done',{}); const total=30, avail=Object.keys(LESSONS).length;
+  const nDone=Object.keys(done).length;
+  let h=`<section class="hero">
+    <div class="star">✦</div>
+    <h1>Koinot Kitobi</h1>
+    <p>Fizika — Allohni tanitadigan fan</p>
+    <div class="ayahline">
+      <div class="ar">سَنُرِيهِمْ آيَاتِنَا فِي الْآفَاقِ وَفِي أَنفُسِهِمْ</div>
+      <div class="tag">«Biz ularga oyatlarimizni ufqlarda va o'zlarida ko'rsatamiz» — Fussilat, 53 (ma'nosi)</div>
+    </div>
+  </section>
+  <div class="progress"><span>O'qildi: ${nDone} / ${total}</span><span>Tayyor darslar: ${avail}</span></div>
+  <div class="bar"><i style="width:${nDone/total*100}%"></i></div>`;
+  for(const s of SECTIONS){
+    h+=`<h2 class="sec">${s.t}</h2>`;
+    for(const [n,t,name] of s.l){
+      const ok=!!LESSONS[n];
+      h+=`<button class="lesson ${ok?'':'locked'} ${done[n]?'done':''}" ${ok?`onclick="location.hash='dars-${n}'"`:''}>
+        <span class="n">${done[n]?'✓':n}</span>
+        <span class="t"><b>${t}</b><small>${name}${ok?'':' · tez orada'}</small></span>
+      </button>`;
+    }
+  }
+  h+=`<footer>Manbalar: Qur'oni Karim; hadislar — hadis.islom.uz; tafakkur usuli — Risola-i Nur.<br>Versiya ${APP_VERSION_NAME} · sinov uchun</footer>`;
+  h=h.replace('<div class="progress">','<div id="updBox"></div><div class="progress">');
+  app.innerHTML=h;
+  checkUpdate();
+}
+
+let updInfo=null;
+function checkUpdate(){
+  const show=()=>{const b=document.getElementById('updBox'); if(b&&updInfo&&updInfo.versionCode>APP_VERSION)
+    b.innerHTML=`<a class="upd" href="${updInfo.apk}">⬇ Yangi versiya ${updInfo.versionName}: ${updInfo.notes||''} — yuklab olish</a>`;};
+  if(updInfo){show();return;}
+  fetch(UPDATE_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{updInfo=j;show();}).catch(()=>{});
+}
+
+function showLesson(n){
+  const L=LESSONS[n];
+  backBtn.classList.remove('hidden'); topTitle.textContent=`${n}-dars`;
+  let h=`<section class="hero" style="padding-top:22px">
+     <p class="tag">${n}-dars</p><h1>${L.title}</h1>
+     <div class="listen"><button id="spk">▶ Tinglash</button></div>
+     <p class="tag" id="spkNote"></p>
+   </section>`;
+  L.parts.forEach(p=>{
+    if(p.deep){
+      h+=`<div class="part"><div class="lbl">${p.lbl}</div><details class="deep"><summary>${p.h} — ochish</summary>${p.html}</details></div>`;
+    } else {
+      h+=`<div class="part"><div class="lbl">${p.lbl}</div><h3>${p.h}</h3>${p.html}</div>`;
+    }
+  });
+  h+=`<div class="part" id="quiz"><div class="lbl">7 · Test</div><h3>O'zingizni sinang</h3>`;
+  L.quiz.forEach((q,i)=>{
+    h+=`<div class="q" data-i="${i}"><div class="qt">${i+1}. ${q.q}</div>`+
+      q.o.map((o,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}) ${o}</button>`).join('')+`</div>`;
+  });
+  h+=`<div class="score" id="score"></div>
+     <h3 style="margin-top:22px">O'ylab ko'r</h3><p>${L.think}</p>
+     <textarea id="think" placeholder="Javobingizni shu yerga yozing…"></textarea>
+     <button class="btn" id="finish">Darsni tugatdim ✓</button></div>`;
+  app.innerHTML=h;
+
+  const ans={};
+  app.querySelectorAll('.q').forEach(qe=>{
+    const i=+qe.dataset.i;
+    qe.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(ans[i]!==undefined) return;
+      const j=+b.dataset.j; ans[i]=j;
+      qe.querySelectorAll('.opt').forEach(x=>{x.disabled=true; if(+x.dataset.j===L.quiz[i].a) x.classList.add('ok')});
+      if(j!==L.quiz[i].a) b.classList.add('bad');
+      if(Object.keys(ans).length===L.quiz.length){
+        const c=L.quiz.filter((q,k)=>ans[k]===q.a).length;
+        document.getElementById('score').textContent=`Natija: ${c} / ${L.quiz.length}`+(c===L.quiz.length?' — barakalla!':'');
+      }
+    });
+  });
+  const tk='think-'+n, ta=document.getElementById('think');
+  ta.value=store.get(tk,''); ta.oninput=()=>store.set(tk,ta.value);
+  document.getElementById('finish').onclick=()=>{
+    const d=store.get('done',{}); d[n]=1; store.set('done',d); location.hash='';
+  };
+  setupSpeak(L);
+}
+
+// ===================== TINGLASH (telefon ovozi) =====================
+function stopSpeak(){ try{speechSynthesis.cancel()}catch(e){} }
+function setupSpeak(L){
+  const btn=document.getElementById('spk'), note=document.getElementById('spkNote');
+  if(!('speechSynthesis' in window)){ btn.disabled=true; note.textContent="Audio keyingi versiyada qo'shiladi."; return; }
+  let speaking=false;
+  btn.onclick=()=>{
+    if(speaking){ stopSpeak(); speaking=false; btn.textContent='▶ Tinglash'; return; }
+    const tmp=document.createElement('div');
+    tmp.innerHTML=L.parts.map(p=>p.h+'. '+p.html.replace(/<p class="ar">[\s\S]*?<\/p>/g,'')).join(' ');
+    const text=tmp.textContent.replace(/\s+/g,' ');
+    const voices=speechSynthesis.getVoices();
+    const v=voices.find(x=>/^uz/i.test(x.lang))||voices.find(x=>/^tr/i.test(x.lang))||null;
+    const chunks=text.match(/[^.!?]+[.!?]*/g)||[text];
+    let k=0; speaking=true; btn.textContent='■ To\'xtatish';
+    note.textContent = v&&/^uz/i.test(v.lang) ? '' : "Telefoningizda o'zbekcha ovoz topilmadi — talaffuz to'liq to'g'ri bo'lmasligi mumkin. Professional audio keyingi versiyada qo'shiladi.";
+    const next=()=>{ if(!speaking||k>=chunks.length){speaking=false;btn.textContent='▶ Tinglash';return;}
+      const u=new SpeechSynthesisUtterance(chunks[k++]); if(v){u.voice=v;u.lang=v.lang}else{u.lang='uz-UZ'}
+      u.rate=.95; u.onend=next; u.onerror=next; speechSynthesis.speak(u); };
+    next();
+  };
+}
+
+route();
+</script>
+</body>
+</html>
