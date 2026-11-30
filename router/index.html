@@ -578,7 +578,7 @@ async function readWan() {
     if (names && names.length >= 30) {
       var f = {}; names.forEach(function (n, k) { f[n] = a[k]; });
       w = { domain: a[0], status: f.ConnectionStatus || f.Status, name: f.Name, ip: f.IPAddress, user: f.Username, pass: f.Password,
-            vlan: f.VlanId, mru: f.MaxMRUSize, pri: f.Pri8021 != null ? f.Pri8021 : f.DefaultPri, service: f.ServiceList || '', err: f.LastConnErr || '' };
+            vlan: f.VlanId, mru: f.MaxMRUSize, pri: f.Pri8021 != null ? f.Pri8021 : f.DefaultPri, service: f.ServiceList || '', err: f.LastConnErr || '', mac: (f.MACAddress || '').toLowerCase() };
     } else {
       w = { domain: a[0], status: a[5], name: a[8], ip: a[14], user: a[19], pass: a[20], vlan: a[23], mru: a[37], pri: a[36], service: a[27] || '' };
     }
@@ -640,16 +640,18 @@ async function grabRouter() {
   var r = { sn: sn, model: window.__model || '', reg: (xg && xg[1]) || hexToAscii(di[5]) || '', time: Date.now(),
     user: w.user || '', pass: realVal(w.pass), vlan: w.vlan || '', mru: w.mru || '', pri: w.pri || '', bind: w.bind || '',
     ssid24: ssid['1'] || '', pass24: psk['1'] || '', ssid5: ssid['5'] || '', pass5: psk['5'] || '' };
-  var all = loadRouters(), old = all[sn] || {};
+  var key = (w.mac || '') ? 'm' + w.mac : (window.__model || '') + sn; window.__rkey = key; r.key = key;
+  var all = loadRouters(); if (all[sn] && !all[sn].key) delete all[sn]; var old = all[key] || {};
   ['pass', 'pass24', 'pass5'].forEach(function (k) { if (!r[k] && old[k]) r[k] = old[k]; }); // avval ko'rilgan parol yo'qolmasin
   if (old.voip) r.voip = old.voip;
   try { var vv = await readVoip(); if (vv && vv.number) { if (!vv.pass && old.voip && old.voip.pass) vv.pass = old.voip.pass; r.voip = vv; } } catch (e) {}
-  all[sn] = r;
+  all[key] = r;
   var keys = Object.keys(all).sort(function (a, b) { return all[b].time - all[a].time; }); keys.slice(8).forEach(function (k) { delete all[k]; });
   saveRouters(all); return r;
 }
+function curKey() { return window.__rkey || (snInfo || '').toUpperCase(); }
 function oldRouter() { // hozirgidan boshqa, eng oxirgi router
-  var all = loadRouters(), cur = (snInfo || '').toUpperCase();
+  var all = loadRouters(), cur = curKey();
   return Object.keys(all).filter(function (k) { return k !== cur; }).map(function (k) { return all[k]; }).sort(function (a, b) { return b.time - a.time; })[0] || null;
 }
 function copyTxt(t) { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); msg('mOld', 's', '✓ Nusxalandi: ' + esc(t)); }
@@ -665,7 +667,7 @@ function renderRouter(r, title) {
 }
 function openOld() {
   show('pOld'); hideMsg('mOld');
-  var o = oldRouter(), all = loadRouters(), cur = all[(snInfo || '').toUpperCase()];
+  var o = oldRouter(), all = loadRouters(), cur = all[curKey()];
   var h = '';
   if (o) h += renderRouter(o, '⬅️ Eski router');
   if (cur) h += renderRouter(cur, o ? '📍 Hozir ulangan router' : '📍 Hozir ulangan router (eski router sifatida saqlandi)');
@@ -984,13 +986,13 @@ function wizReview() {
   var sn = snToHex($('zSn').value), wan = readWanForm('z');
   var ssid = $('zSsid').value.trim(), wpass = $('zWpass').value, ssid5 = $('zSsid5').value.trim(), wpass5 = $('zSame').checked ? wpass : $('zWpass5').value;
   if (!sn) return msg('mWiz1', 'e', "SN noto'g'ri. Masalan: HWTC1234ABCD yoki 16 ta belgi.");
-  if (snInfo && sn === snInfo.toUpperCase()) return msg('mWiz1', 'e', "Bu SN allaqachon shu routerda yozilgan.");
+  var sameSn = !!(snInfo && sn === snInfo.toUpperCase());
   if (wan.err) return msg('mWiz1', 'e', wan.err);
   if (ssid || wpass) { var e = wifiValid(ssid, wpass); if (e) return msg('mWiz1', 'e', '2.4 GHz: ' + e); }
   if (ssid5 || ($('zWpass5').value && !$('zSame').checked)) { var e5 = wifiValid(ssid5, wpass5); if (e5) return msg('mWiz1', 'e', '5 GHz: ' + e5); }
-  wiz = { sn: sn, reg: $('zReg').value.trim(), wan: wan, ssid: ssid, wpass: wpass, ssid5: ssid5, wpass5: wpass5 };
+  wiz = { sameSn: sameSn, sn: sn, reg: $('zReg').value.trim(), wan: wan, ssid: ssid, wpass: wpass, ssid5: ssid5, wpass5: wpass5 };
   $('wizSum').innerHTML =
-    '<div>SN: <b>' + snToLabel(sn) + '</b> (' + sn + ')</div>' +
+    '<div>SN: <b>' + snToLabel(sn) + '</b> (' + sn + ')' + (sameSn ? ' — <span style="color:var(--ok,#5c5)">bu routerda allaqachon shu SN, o\'zgarmaydi</span>' : '') + '</div>' +
     '<div>Internet login: <b>' + esc(wan.user) + '</b></div><div>VLAN <b>' + wan.vlan + '</b>, MRU <b>' + wan.mru + '</b>, 802.1p <b>' + wan.pri + '</b></div>' +
     '<div>Internet beriladi: <b>' + esc(wan.bind) + '</b></div>' +
     '<div>Wi‑Fi 2.4 GHz: ' + (ssid ? '<b>' + esc(ssid) + '</b>' : 'o\'zgarmaydi') + '</div>' +
@@ -1100,10 +1102,12 @@ async function wizRun() {
     step(n, 'done', 'Wi‑Fi nomi va paroli'); n++;
   }
 
-  step(n, 'run', 'SN raqamini yozish');
-  await sleep(1500); await ensureLogin();
-  if (!(await setSn())) return fail(n, 'SN raqamini yozish', "SN'ni yozib bo'lmadi.");
-  step(n, 'done', 'SN raqamini yozish'); n++;
+  if (!wiz.sameSn) {
+    step(n, 'run', 'SN raqamini yozish');
+    await sleep(1500); await ensureLogin();
+    if (!(await setSn())) return fail(n, 'SN raqamini yozish', "SN'ni yozib bo'lmadi.");
+    step(n, 'done', 'SN raqamini yozish'); n++;
+  }
 
   step(n, 'run', 'Routerni qayta yoqish');
   await sleep(1500); await ensureLogin(); await reboot();
@@ -1393,7 +1397,7 @@ async function openVoip() {
   if (v && v.number) voipSave(true);
 }
 function voipSave(silent) {
-  var all = loadRouters(), sn = (snInfo || '').toUpperCase();
+  var all = loadRouters(), sn = curKey();
   if (!voipCur || !voipCur.number) return silent ? 0 : msg('mVp', 'e', "Bu routerda IP telefoniya yo'q — saqlanadigan narsa yo'q.");
   var v = JSON.parse(JSON.stringify(voipCur)); if ($('vpPass').value.trim()) v.pass = $('vpPass').value.trim();
   if (!all[sn]) all[sn] = { sn: sn, model: window.__model || '', time: Date.now() };
