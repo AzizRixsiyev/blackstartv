@@ -1392,9 +1392,45 @@ function voipSave(silent) {
   if (!silent) msg('mVp', 's', '✓ IP telefoniya ma\'lumotlari telefonga saqlandi.');
 }
 async function voipWrite() {
-  msg('mVp', 'e', "Yangi routerga yozish keyingi yangilanishda qo'shiladi — hozircha yuqoridagi ma'lumotlarni nusxalab, routerning «Voice» sahifasiga qo'lda kiriting.");
+  var o = (oldRouter() || {}).voip; if (!o || !o.number) return msg('mVp', 'e', "Eski routerdan saqlangan IP telefoniya ma'lumoti yo'q.");
+  var pass = $('vpPass').value.trim() || o.pass || '';
+  if (!pass && !await ask("<b>SIP paroli kiritilmagan.</b><br><span class=hint>Parolsiz telefon ro'yxatdan o'tmasligi mumkin. Baribir yozaymi?</span>", 'Ha, yozish', "Yo'q")) return;
+  if (!await ask('<b>📞 IP telefoniyani shu routerga yozaymi?</b><br><span class=hint>Raqam ' + esc(o.number) + ', server ' + esc(o.proxy) + '</span>', 'Ha, yoz', "Yo'q")) return;
+  msg('mVp', 'i', 'Yozilmoqda…');
+  if (!(await ensureLogin())) return msg('mVp', 'e', 'Routerga kira olmadim.');
+  var tok0 = await randToken(), g = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + tok0, '/index.asp');
+  var wl = ctorArgs(g.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); });
+  if (!wl.length) { var w2 = await GET('/html/bbsp/common/wan_list.asp', '/html/bbsp/wan/wan.asp'); wl = ctorArgs(w2.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); }); }
+  var w = o.wan || {};
+  if (!wl.length) return msg('mVp', 'e', "Bu routerda VoIP ulanishi yo'q. Avval routerning <b>WAN → New Connection</b> sahifasida yarating:<br>IPoE, Route WAN, Service <b>VOIP</b>, VLAN <b>" + esc(w.vlan || '200') + '</b>, Static IP <b>' + esc(w.ip || '') + '</b>, maska ' + esc(w.mask || '') + ', shlyuz ' + esc(w.gw || '') + ". Keyin shu tugmani qayta bosing.");
+  var portName = wanNameOf(wl[0][0]);
+  var pg = await GET('/html/voip/voipinterface/sipvoipinterface.asp', '/html/voip/voipinterface/voipinterface.asp'), t = pg.text || '';
+  var prof = mapCtor(t, 'stProfile').filter(function (x) { return x.Domain; })[0];
+  if (!prof) return msg('mVp', 'e', "Bu routerda IP telefoniya bo'limi topilmadi.");
+  var lines = mapCtor(t, 'stLine').filter(function (x) { return x.Domain; }), ln = lines.filter(function (x) { return x.DirectoryNumber === o.number; })[0] || lines[0];
+  var P = prof.Domain, url;
+  if (ln) url = '/html/voip/voipinterface/set.cgi?y=' + P + '.SIP&z=' + P + '.SIP.X_HW_SIPDigitmap.1&x=' + P + '&a=' + P + '.RTP&Add_b=' + ln.Domain + '&c=' + ln.Domain + '.SIP&RequestFile=html/voip/voipinterface/voipinterface.asp';
+  else url = '/html/voip/voipinterface/complex.cgi?y=' + P + '.SIP&z=' + P + '.SIP.X_HW_SIPDigitmap.1&x=' + P + '&a=' + P + '.RTP&Add_b=' + P + '.Line&c=' + P + '.Line.1.SIP&RequestFile=html/voip/voipinterface/voipinterface.asp';
+  var b = 'y.OutboundProxy=' + enc(o.outbound || o.proxy) + '&y.OutboundProxyPort=' + (+o.outboundPort || 5060) +
+    '&y.X_HW_SecondaryOutboundProxy=' + enc(o.outbound || o.proxy) + '&y.X_HW_SecondaryOutboundProxyPort=' + (+o.outboundPort || 5060) +
+    '&x.Region=' + enc(o.region || 'UZ') + '&z.DigitMap=' + enc(o.digitmap || '[xABCD].S|[xABCD].#') + '&x.X_HW_DigitMapMatchMode=Min' +
+    '&y.ProxyServer=' + enc(o.proxy) + '&y.ProxyServerPort=' + (+o.proxyPort || 5060) + '&y.RegistrationPeriod=' + (+o.regPeriod || 600) +
+    '&y.X_HW_SecondaryProxyServerPort=' + (+o.proxyPort || 5060) + '&y.UserAgentPort=' + (+o.uaPort || 5060) + '&y.X_HW_SecondaryProxyServer=' + enc(o.proxy2 || o.proxy) +
+    '&y.RegistrarServer=' + enc(o.registrar || '') + '&x.X_HW_PortName=' + enc(portName) + '&a.X_HW_PortName=' + enc(portName) +
+    '&Add_b.DirectoryNumber=' + enc(o.number) + '&Add_b.PhyReferenceList=' + enc(o.port || '1') + '&c.AuthUserName=' + enc(o.authUser || o.number) +
+    (pass ? '&c.AuthPassword=' + enc(pass) : '') + '&c.URI=' + enc(o.uri || '') + '&Add_b.Enable=Enabled&x.X_HW_Token=' + pageToken(t);
+  await POST(url, b, '/html/voip/voipinterface/voipinterface.asp');
+  await sleep(2000);
+  var chk = await GET('/html/voip/voipinterface/sipvoipinterface.asp', '/index.asp'), ok = mapCtor(chk.text || '', 'stLine').some(function (x) { return x.DirectoryNumber === o.number; });
+  if (!ok) return msg('mVp', 'e', "Yozib bo'lmadi. Qayta urinib ko'ring yoki ustaga murojaat qiling.");
+  msg('mVp', 'i', '✓ Yozildi. Ro\'yxatdan o\'tish tekshirilmoqda…');
+  for (var i = 0; i < 6; i++) {
+    await sleep(5000);
+    var m = await GET('/html/voip/status/sipvoipmaintain.asp', '/index.asp'), st = ctorArgs(m.text || '', 'stLine').filter(function (a) { return a[1] === o.number; })[0];
+    if (st && /Up/i.test(st[3] || '')) return msg('mVp', 's', '🎉 Tayyor! Telefon raqami ' + esc(o.number) + " ro'yxatdan o'tdi — uy telefonini routerning TEL1 portiga ulang.");
+  }
+  msg('mVp', 'e', "Sozlamalar yozildi, lekin telefon hali ro'yxatdan o'tmadi. SIP paroli to'g'riligini tekshiring.");
 }
-
 /* ===== Optik signal ===== */
 function numOf(v) { var m = /-?\d+(\.\d+)?/.exec(String(v || '')); return m ? parseFloat(m[0]) : null; }
 async function readOptic() {
