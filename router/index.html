@@ -190,7 +190,9 @@
       <div class="tile big" id="tRemote" onclick="remoteStart()"><span class="ic">🛠</span>Ustaga ulanish (masofadan yordam)</div>
       <div class="tile" onclick="advGo(openInet)"><span class="ic">🌐</span>Internet sozlamalari</div>
       <div class="tile" onclick="advGo(openWizard)"><span class="ic">🔁</span>Routerni almashtirish<br><small style="color:var(--mute);font-weight:400">Eski SN'ni yangisiga ko'chirish</small></div>
+      <div class="tile big" onclick="diagRun()"><span class="ic">🧪</span>Yangi model uchun ma'lumot yig'ish<br><small style="color:var(--mute);font-weight:400">Ilova ishlamagan routerda — faylni dasturchiga yuborish uchun</small></div>
     </div>
+    <div class="msg" id="mDiag"></div>
   </section>
 
   <!-- VAQT CHEGARASI -->
@@ -555,7 +557,7 @@ async function refresh() {
 
   var w = await readWan();
   if (w) { setV('sWan', w.status === 'Connected' ? 'Ulangan ✓' : (w.status || 'Ulanmagan'), w.status === 'Connected' ? 'ok' : 'bad'); setV('sIp', w.ip || '—');
-    if (w.bind != null && !/SSID/.test(w.bind)) msg('mHome', 'e', "⚠️ Internet faqat kabelga (" + esc(w.bind || '—') + ") berilgan, Wi‑Fi'ga berilmagan. «Internet sozlamalari → Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab Saqlang."); }
+    if (w.bind && !/SSID/.test(w.bind)) msg('mHome', 'e', "⚠️ Internet faqat kabelga (" + esc(w.bind || '—') + ") berilgan, Wi‑Fi'ga berilmagan. «Internet sozlamalari → Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab Saqlang."); }
   else { setV('sWan', 'Sozlanmagan', 'warn'); setV('sIp', '—'); }
 
   var wl = await GET('/html/amp/wlanbasic/WlanBasic.asp?2G', '/index.asp');
@@ -968,8 +970,8 @@ async function openInet() {
   if (w) {
     $('iUser').value = w.user || ''; $('iPass').value = (w.pass && !/\*/.test(w.pass) && !isHashPass(w.pass)) ? w.pass : ''; $('iPass').placeholder = isHashPass(w.pass) ? "O'zgartirmasangiz bo'sh qoldiring" : '';
     $('iVlan').value = w.vlan || '720'; $('iMru').value = w.mru || '1480'; $('iPri').value = /^[0-7]$/.test(w.pri || '') ? w.pri : '0';
-    if (w.bind != null) BINDS.forEach(function (b) { $('iB_' + b).checked = w.bind.split(',').indexOf(b) >= 0; });
-    if (w.bind != null && !/SSID/.test(w.bind)) msg('mInet', 'e', "⚠️ Internet Wi‑Fi'ga berilmagan (faqat " + esc(w.bind || 'hech narsa') + "). Wi‑Fi'da internet bo'lmaydi — «Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab, Saqlang.");
+    if (w.bind) BINDS.forEach(function (b) { $('iB_' + b).checked = w.bind.split(',').indexOf(b) >= 0; });
+    if (w.bind && !/SSID/.test(w.bind)) msg('mInet', 'e', "⚠️ Internet Wi‑Fi'ga berilmagan (faqat " + esc(w.bind || 'hech narsa') + "). Wi‑Fi'da internet bo'lmaydi — «Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab, Saqlang.");
   } else msg('mInet', 'e', "Routerda PPPoE ulanish topilmadi.");
 }
 async function saveInet() {
@@ -1282,6 +1284,35 @@ async function checkUpdate(manual) {
   } catch (e) { if (manual) msg('mUpd', 'e', "Tekshirib bo'lmadi — internetni tekshiring."); }
 }
 function doUpdate() { if (updApk) R.open(updApk + '?v=' + Date.now()); }
+
+
+/* ===== Diagnostika (yangi model) ===== */
+async function diagRun() {
+  if (!(await ensureLogin())) return msg('mDiag', 'e', 'Routerga kira olmadim.');
+  msg('mDiag', 'i', "Ma'lumot yig'ilmoqda… (1–2 daqiqa)");
+  var base = ['/index.asp','/html/bbsp/common/ontstate.asp','/html/bbsp/common/getWanDynamicData.asp','/html/bbsp/common/wan_list.asp','/html/bbsp/common/wan_list_info.asp',
+    '/html/bbsp/common/get_wan_list_policyroute.asp','/html/bbsp/wan/wan.asp','/html/amp/wlanbasic/WlanBasic.asp?2G','/html/amp/wifiaccessctrl/wifiaccessctrl.asp',
+    '/html/bbsp/wlanmacfilter/wlanmacfilter.asp','/html/bbsp/parentalctrl/parentalctrltemplate.asp','/html/bbsp/parentalctrl/parentalctrltime.asp','/html/bbsp/parentalctrl/parentalctrlmac.asp',
+    '/html/bbsp/common/parentalctrlinfo.asp','/html/amp/ontauth/passwordcommon.asp','/html/amp/ontauth/xgponauth_func.asp','/html/bbsp/common/lanuserinfo.asp','/CustomApp/mainpage.asp'];
+  var out = 'ROUTER DIAG ' + (window.__model || '') + ' ' + new Date().toISOString() + '\n';
+  var m = await POST('/asp/getMenuArray.asp', '', '/index.asp');
+  out += '\n=====POST /asp/getMenuArray.asp ' + m.status + '\n' + (m.text || '');
+  var menu = ((m.text || '').match(/html\/[\w\/]+\.asp/g) || []).map(function (x) { return '/' + x; });
+  var all = base.concat(menu).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  var tok = await randToken();
+  var wl = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + tok, '/index.asp');
+  out += '\n=====POST /html/bbsp/common/getwanlist.asp ' + wl.status + '\n' + (wl.text || '');
+  var dv = await POST('/html/bbsp/common/GetLanUserDevInfo.asp', '', '/index.asp');
+  out += '\n=====POST /html/bbsp/common/GetLanUserDevInfo.asp ' + dv.status + '\n' + (dv.text || '');
+  for (var i = 0; i < all.length; i++) {
+    msg('mDiag', 'i', "Ma'lumot yig'ilmoqda… " + (i + 1) + '/' + all.length);
+    var r = await GET(all[i], '/index.asp');
+    out += '\n=====GET ' + all[i] + ' ' + r.status + '\n' + (r.text || '');
+  }
+  var name = 'RouterDiag_' + (window.__model || 'router').replace(/\W/g, '') + '_' + Date.now() + '.txt';
+  var ok = false; try { ok = R.saveDownload(name, out); } catch (e) {}
+  msg('mDiag', ok ? 's' : 'e', ok ? '✓ Fayl saqlandi: <b>Download/' + esc(name) + '</b> (' + Math.round(out.length / 1024) + ' KB). Shu faylni dasturchiga yuboring.<br>⚠️ Faylda router sozlamalari, jumladan parollar bor — faqat ishonchli odamga yuboring.' : "Faylni saqlab bo'lmadi (Android 10+ kerak).");
+}
 
 /* ===== Boshlanish ===== */
 (async function () {
