@@ -1,6 +1,6 @@
 {
- "versionCode": 27,
- "versionName": "0.27",
+ "versionCode": 28,
+ "versionName": "0.28",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "IP telefoniyani yangi routerga yozish"
+ "notes": "IP telefoniya: VoIP ulanishi ham avtomatik yaratiladi"
 }

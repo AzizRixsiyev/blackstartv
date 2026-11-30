@@ -1402,6 +1402,22 @@ async function voipWrite() {
   var wl = ctorArgs(g.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); });
   if (!wl.length) { var w2 = await GET('/html/bbsp/common/wan_list.asp', '/html/bbsp/wan/wan.asp'); wl = ctorArgs(w2.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); }); }
   var w = o.wan || {};
+  if (!wl.length && w.vlan) {
+    msg('mVp', 'i', 'VoIP ulanishi (VLAN ' + esc(w.vlan) + ') yaratilmoqda…');
+    var wp = await GET('/html/bbsp/wan/wan.asp', '/index.asp'), wt = pageToken(wp.text || '') || await randToken();
+    var st = /static/i.test(w.ipMode || '') && w.ip;
+    var wb = 'GROUP_a_y.X_HW_IPv4Enable=1&GROUP_a_y.X_HW_IPv6Enable=0&GROUP_a_y.X_HW_IPv6MultiCastVLAN=-1&GROUP_a_y.X_HW_SERVICELIST=VOIP&GROUP_a_y.X_HW_ExServiceList=' +
+      '&GROUP_a_y.X_HW_VLAN=' + enc(w.vlan) + '&GROUP_a_y.X_HW_PRI=' + enc(/^[0-7]$/.test(w.pri || '') ? w.pri : '0') + '&GROUP_a_y.X_HW_PriPolicy=Specified&GROUP_a_y.X_HW_DefaultPri=0&GROUP_a_y.X_HW_MultiCastVLAN=4294967295' +
+      '&GROUP_a_y.NATEnabled=0&GROUP_a_y.DNSEnabled=1&GROUP_a_y.MaxMTUSize=1500&GROUP_a_y.AddressingType=' + (st ? 'Static' : 'DHCP') +
+      (st ? '&GROUP_a_y.ExternalIPAddress=' + enc(w.ip) + '&GROUP_a_y.SubnetMask=' + enc(w.mask) + '&GROUP_a_y.DefaultGateway=' + enc(w.gw) + '&GROUP_a_y.DNSServers=' + enc([w.dns, w.dns2].filter(Boolean).join(',')) : '') +
+      '&GROUP_a_y.X_HW_BindPhyPortInfo=&GROUP_a_y.Enable=1&GROUP_a_y.ConnectionType=IP_Routed&x.X_HW_Token=' + wt;
+    await POST('/html/bbsp/wan/addcfg.cgi?GROUP_a_x=InternetGatewayDevice.WANDevice.1.WANConnectionDevice&GROUP_a_y=GROUP_a_x.WANIPConnection&RequestFile=html/bbsp/wan/confirmwancfginfo.html', wb, '/html/bbsp/wan/wan.asp');
+    for (var k = 0; k < 5 && !wl.length; k++) {
+      await sleep(3000);
+      var t1 = await randToken(), g1 = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + t1, '/index.asp');
+      wl = ctorArgs(g1.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); });
+    }
+  }
   if (!wl.length) return msg('mVp', 'e', "Bu routerda VoIP ulanishi yo'q. Avval routerning <b>WAN → New Connection</b> sahifasida yarating:<br>IPoE, Route WAN, Service <b>VOIP</b>, VLAN <b>" + esc(w.vlan || '200') + '</b>, Static IP <b>' + esc(w.ip || '') + '</b>, maska ' + esc(w.mask || '') + ', shlyuz ' + esc(w.gw || '') + ". Keyin shu tugmani qayta bosing.");
   var portName = wanNameOf(wl[0][0]);
   var pg = await GET('/html/voip/voipinterface/sipvoipinterface.asp', '/html/voip/voipinterface/voipinterface.asp'), t = pg.text || '';
