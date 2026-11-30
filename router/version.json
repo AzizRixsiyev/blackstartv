@@ -1,6 +1,6 @@
 {
- "versionCode": 25,
- "versionName": "0.25",
+ "versionCode": 26,
+ "versionName": "0.26",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Ma'lumot yig'ish IP telefoniya sahifalarini ham oladi"
+ "notes": "IP telefoniya: eski routerdan ma'lumotlarni olish va saqlash"
 }
