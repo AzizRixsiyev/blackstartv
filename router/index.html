@@ -227,6 +227,7 @@
     <button class="back" onclick="show('pAdv')">‹ Orqaga</button>
     <div class="card">
       <h2>Internet sozlamalari</h2>
+      <button class="btn2 hidden" id="bInetOld" onclick="inetFromOld()">⬅️ Eski routerdan to'ldirish</button>
       <label>Internet login (PPPoE)</label><input id="iUser" autocapitalize="none" placeholder="shartnomadagi login">
       <div class="hint">Provayder shartnomasida "Login" yoki "User Name" deb yozilgan.</div>
       <label>Internet paroli</label><div class="pw"><input id="iPass" type="password" autocapitalize="none" placeholder="shartnomadagi parol"><span onclick="togglePw('iPass',this)">ko'rsat</span></div>
@@ -1015,7 +1016,7 @@ function readWanForm(p) {
   return c;
 }
 async function openInet() {
-  show('pInet'); hideMsg('mInet');
+  show('pInet'); hideMsg('mInet'); var od = oldRouter(); $('bInetOld').classList.toggle('hidden', !(od && od.user));
   var w = (await ensureLogin()) ? await readWan() : null;
   if (w) {
     $('iUser').value = w.user || ''; $('iPass').value = (w.pass && !/\*/.test(w.pass) && !isHashPass(w.pass)) ? w.pass : ''; $('iPass').placeholder = isHashPass(w.pass) ? "O'zgartirmasangiz bo'sh qoldiring" : '';
@@ -1023,6 +1024,14 @@ async function openInet() {
     if (w.bind) BINDS.forEach(function (b) { $('iB_' + b).checked = w.bind.split(',').indexOf(b) >= 0; });
     if (w.bind && !/SSID/.test(w.bind)) msg('mInet', 'e', "⚠️ Internet Wi‑Fi'ga berilmagan (faqat " + esc(w.bind || 'hech narsa') + "). Wi‑Fi'da internet bo'lmaydi — «Qo'shimcha sozlamalar»da Wi‑Fi 2.4G va 5G ni belgilab, Saqlang.");
   } else msg('mInet', 'e', "Routerda PPPoE ulanish topilmadi.");
+}
+
+function inetFromOld() {
+  var o = oldRouter(); if (!o) return;
+  if (o.user) $('iUser').value = o.user; if (o.pass) $('iPass').value = o.pass;
+  if (o.vlan) $('iVlan').value = o.vlan; if (o.mru) $('iMru').value = o.mru; if (/^[0-7]$/.test(o.pri || '')) $('iPri').value = o.pri;
+  if (o.bind && /SSID/.test(o.bind)) BINDS.forEach(function (b) { $('iB_' + b).checked = o.bind.split(',').indexOf(b) >= 0; });
+  msg('mInet', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + " ma'lumotlari qo'yildi. Tekshirib, «Saqlash»ni bosing." + (o.pass ? '' : "<br>⚠️ Internet parolini eski router ko'rsatmadi — shartnomadan yozing."));
 }
 async function saveInet() {
   var c = readWanForm('i'); if (c.err) return msg('mInet', 'e', c.err);

@@ -1,6 +1,6 @@
 {
- "versionCode": 29,
- "versionName": "0.29",
+ "versionCode": 30,
+ "versionName": "0.30",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "SIP paroli avtomatik 12345678"
+ "notes": "Internet sozlamalarida «Eski routerdan to'ldirish» tugmasi"
 }
