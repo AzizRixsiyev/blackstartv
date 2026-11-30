@@ -1,6 +1,6 @@
 {
- "versionCode": 24,
- "versionName": "0.24",
+ "versionCode": 25,
+ "versionName": "0.25",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Internet nega yo'q? tekshiruvi, tezlik testi, optik signal; HG8245H5 qo'llab-quvvatlandi"
+ "notes": "Ma'lumot yig'ish IP telefoniya sahifalarini ham oladi"
 }

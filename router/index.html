@@ -1435,10 +1435,18 @@ async function diagRun() {
   out += '\n=====POST /html/bbsp/common/getwanlist.asp ' + wl.status + '\n' + (wl.text || '');
   var dv = await POST('/html/bbsp/common/GetLanUserDevInfo.asp', '', '/index.asp');
   out += '\n=====POST /html/bbsp/common/GetLanUserDevInfo.asp ' + dv.status + '\n' + (dv.text || '');
+  var extra = ['/html/voip/voipinterface/sipvoipinterface.asp','/html/voip/voipuser/sipvoipuser.asp','/html/voip/status/sipvoipmaintain.asp','/html/voip/voipinterface/h248voipinterface.asp','/html/voip/voipuser/h248voipuser.asp','/html/voip/voipinterface/voipinterface.asp','/html/voip/voipuser/voipuser.asp','/html/voip/status/voipmaintain.asp','/html/voip/digitmap/voipdigitmap.asp','/html/voip/advance/voipadvance.asp'];
+  extra.forEach(function (x) { if (all.indexOf(x) < 0) all.push(x); });
   for (var i = 0; i < all.length; i++) {
     msg('mDiag', 'i', "Ma'lumot yig'ilmoqda… " + (i + 1) + '/' + all.length);
     var r = await GET(all[i], '/index.asp');
     out += '\n=====GET ' + all[i] + ' ' + r.status + '\n' + (r.text || '');
+    (r.text || '').replace(/(?:document\.location|location\.href)\s*=\s*["']([\w.\/]+\.asp)["']/g, function (_, rel) {  // yo'naltirishlarni ham olish
+      var dir = all[i].replace(/[^\/]*$/, ''), u = rel.charAt(0) === '/' ? rel : dir + rel;
+      while (/\/[^\/]+\/\.\.\//.test(u)) u = u.replace(/\/[^\/]+\/\.\.\//, '/');
+      if (!/logout|reboot|reset|restore/i.test(u) && all.indexOf(u) < 0) all.push(u);
+    });
+    if (r.status === 0 && !(await ensureLogin())) break;
   }
   var name = 'RouterDiag_' + (window.__model || 'router').replace(/\W/g, '') + '_' + Date.now() + '.txt';
   var ok = false; try { ok = R.saveDownload(name, out); } catch (e) {}
