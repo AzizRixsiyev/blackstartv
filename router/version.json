@@ -1,6 +1,6 @@
 {
- "versionCode": 30,
- "versionName": "0.30",
+ "versionCode": 31,
+ "versionName": "0.31",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Internet sozlamalarida «Eski routerdan to'ldirish» tugmasi"
+ "notes": "Internet paroli avtomatik 12345678"
 }

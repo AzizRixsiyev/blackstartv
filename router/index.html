@@ -682,11 +682,11 @@ async function grabNow() {
 function prefillFromOld() {
   var o = oldRouter(); if (!o || Date.now() - o.time > 30 * 86400000) return false;
   $('zSn').value = snToLabel(o.sn); snPreview(); $('zReg').value = o.reg || '';
-  if (o.user) $('zUser').value = o.user; if (o.pass) $('zPass').value = o.pass;
+  if (o.user) $('zUser').value = o.user; $('zPass').value = o.pass || PPP_DEFAULT;
   if (o.vlan) $('zVlan').value = o.vlan; if (o.mru) $('zMru').value = o.mru; if (/^[0-7]$/.test(o.pri)) $('zPri').value = o.pri;
   if (o.bind && /SSID/.test(o.bind)) BINDS.forEach(function (b) { $('zB_' + b).checked = o.bind.split(',').indexOf(b) >= 0; });
   $('zSsid').value = o.ssid24 || ''; $('zWpass').value = o.pass24 || ''; $('zSsid5').value = o.ssid5 || ''; $('zWpass5').value = o.pass5 || '';
-  msg('mWiz1', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + ' ma\'lumotlari avtomatik to\'ldirildi. Tekshirib, «Davom etish»ni bosing.' + (o.pass ? '' : '<br>⚠️ Internet parolini eski router ko\'rsatmadi — shartnomadan yozing.'));
+  msg('mWiz1', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + ' ma\'lumotlari avtomatik to\'ldirildi. Tekshirib, «Davom etish»ni bosing.' + (o.pass ? '' : '<br>Internet paroli odatdagidek <b>12345678</b> qo\'yildi — boshqacha bo\'lsa, o\'zgartiring.'));
   return true;
 }
 
@@ -1028,10 +1028,10 @@ async function openInet() {
 
 function inetFromOld() {
   var o = oldRouter(); if (!o) return;
-  if (o.user) $('iUser').value = o.user; if (o.pass) $('iPass').value = o.pass;
+  if (o.user) $('iUser').value = o.user; $('iPass').value = o.pass || PPP_DEFAULT;
   if (o.vlan) $('iVlan').value = o.vlan; if (o.mru) $('iMru').value = o.mru; if (/^[0-7]$/.test(o.pri || '')) $('iPri').value = o.pri;
   if (o.bind && /SSID/.test(o.bind)) BINDS.forEach(function (b) { $('iB_' + b).checked = o.bind.split(',').indexOf(b) >= 0; });
-  msg('mInet', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + " ma'lumotlari qo'yildi. Tekshirib, «Saqlash»ni bosing." + (o.pass ? '' : "<br>⚠️ Internet parolini eski router ko'rsatmadi — shartnomadan yozing."));
+  msg('mInet', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + " ma'lumotlari qo'yildi. Tekshirib, «Saqlash»ni bosing." + (o.pass ? '' : "<br>Internet paroli odatdagidek <b>12345678</b> qo'yildi — boshqacha bo'lsa, o'zgartiring."));
 }
 async function saveInet() {
   var c = readWanForm('i'); if (c.err) return msg('mInet', 'e', c.err);
@@ -1370,7 +1370,7 @@ async function readVoip() {
   if (ws[0]) { var w = ws[0]; v.wan = { name: w.Name, vlan: w.VlanId, pri: w.Pri8021, ipMode: w.IPMode, ip: w.IPAddress, mask: w.SubnetMask, gw: w.Gateway, dns: (w.dnsstr || '').split(',')[0] || '', dns2: (w.dnsstr || '').split(',')[1] || '', status: w.ConnectionStatus }; }
   return v;
 }
-var voipCur = null, SIP_DEFAULT = '12345678';
+var voipCur = null, SIP_DEFAULT = '12345678', PPP_DEFAULT = '12345678';
 function vpRows(v, title) {
   var w = v.wan || {};
   return (title ? '<h2 style="font-size:16px;color:var(--gold);margin-top:12px">' + title + '</h2>' : '') +
