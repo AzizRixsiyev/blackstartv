@@ -1,6 +1,6 @@
 {
- "versionCode": 21,
- "versionName": "0.21",
+ "versionCode": 22,
+ "versionName": "0.22",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Eski router ma'lumotlari avtomatik saqlanadi va yangisiga ko'chiriladi"
+ "notes": "Ilova endi o'zi yuklab, o'zi yangilanadi"
 }
