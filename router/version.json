@@ -1,6 +1,6 @@
 {
- "versionCode": 20,
- "versionName": "0.20",
+ "versionCode": 21,
+ "versionName": "0.21",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "K662C: qurilmani bloklash ishlaydi"
+ "notes": "Eski router ma'lumotlari avtomatik saqlanadi va yangisiga ko'chiriladi"
 }
