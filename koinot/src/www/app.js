@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=4, APP_VERSION_NAME='0.4';
+const APP_VERSION=5, APP_VERSION_NAME='0.5';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 
@@ -26,7 +26,7 @@ function applyS(){
 function colorize(root){
   let k=0;
   root.querySelectorAll('.part p, .part li').forEach(el=>{
-    if(el.closest('.name, table, .formula, .simbox') || el.classList.contains('ar') || el.classList.contains('src') || el.querySelector('ul,ol')) return;
+    if(el.closest('.name, table, .formula, .simbox, .srcpart') || el.classList.contains('ar') || el.classList.contains('src') || el.querySelector('ul,ol')) return;
     const html=el.innerHTML;
     const pieces=html.split(/(?<=[.!?…](?:[»"”)])?(?:<\/b>)?)\s+(?=(?:<b>)?[«"(A-ZÀ-ÝА-ЯЎҚҒҲOʻ0-9])/u);
     el.innerHTML = pieces.map(p=>`<span class="sn c${(k++)%5}">${p}</span>`).join(' ');
@@ -50,6 +50,7 @@ function route(keep){
   if((m=h.match(/^#dars-(\d+)/)) && LESSONS[m[1]]) showLesson(+m[1]);
   else if(h==='#ismlar') showNames();
   else if(h==='#sozlamalar') showSettings();
+  else if(h==='#manbalar') showSources();
   else showHome();
   if(keep!==true) window.scrollTo(0,0);
 }
@@ -66,7 +67,8 @@ function showHome(){
   </section>
   <div id="updBox"></div>
   <div class="homebtns"><button onclick="location.hash='ismlar'">✦ Ismlar kolleksiyasi <small>${nDone} / 30</small></button>
-    <button onclick="location.hash='sozlamalar'">⚙ Sozlamalar</button></div>
+    <button onclick="location.hash='sozlamalar'">⚙ Sozlamalar</button>
+    <button onclick="location.hash='manbalar'">📚 Manbalar</button></div>
   <div class="progress"><span>O'qildi: ${nDone} / 30</span><span>Tayyor darslar: ${avail}</span></div>
   <div class="bar"><i style="width:${nDone/30*100}%"></i></div>`;
   for(const s of SECTIONS){
@@ -113,6 +115,7 @@ function showLesson(n){
      <h3 style="margin-top:22px">O'ylab ko'r</h3><p>${L.think}</p>
      <textarea id="think" placeholder="Javobingizni shu yerga yozing…"></textarea>
      <button class="btn" id="finish">Darsni tugatdim ✓</button></div>`;
+  h+=sourcesHtml(n);
   app.innerHTML=h;
   if(S.colors) colorize(app);
 
@@ -165,6 +168,23 @@ function showNames(){
              : `<div class="ncard"><div class="lock">🔒</div><div class="tag">${n}-dars</div></div>`;
   }
   app.innerHTML=h+'</div>';
+}
+
+// ---------- Manbalar sahifasi ----------
+function showSources(){
+  setTop('Manbalar', true);
+  const groups=[
+    ["Qur'on va hadis", ['quran','bukhari','muslim','ibnmaja','hadisuz']],
+    ["Tafakkur usuli", ['nursi']],
+    ["Musulmon olimlarining asarlari", ['fargoniy','haysam','beruniyT','beruniyQ','beruniyJ','ibnsino','xoziniy']],
+    ["Fizika tarixi", ['arximed','galiley','newton','newtonS']],
+    ["Zamonaviy ilmiy ma'lumotlar", ['codata','bipm','nasa','voyager','tables']],
+    ["Jahon tajribasi", ['iium']]
+  ];
+  let h=`<section class="hero" style="padding-top:22px"><h1>Manbalar</h1><p>Darslar tayyorlanishida foydalanilgan kitoblar va manbalar</p></section>`;
+  for(const [t,ks] of groups){ h+=`<div class="part srcpart"><h3>${t}</h3><ol class="srclist">${ks.map(k=>`<li>${BIB[k]}</li>`).join('')}</ol></div>`; }
+  h+=`<div class="part srcpart"><p class="note" style="border:0;margin:0;padding:0">${SRC_NOTE}</p></div>`;
+  app.innerHTML=h;
 }
 
 // ---------- Sozlamalar sahifasi ----------
