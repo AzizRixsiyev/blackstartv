@@ -659,7 +659,10 @@ async function grabRouter() {
 function curKey() { return window.__rkey || (snInfo || '').toUpperCase(); }
 function oldRouter() { // hozirgidan boshqa, eng oxirgi router
   var all = loadRouters(), cur = curKey();
-  return Object.keys(all).filter(function (k) { return k !== cur; }).map(function (k) { return all[k]; }).sort(function (a, b) { return b.time - a.time; })[0] || null;
+  if (!window.__rkey) return null; // hozirgi router hali aniqlanmagan (telefon routerga ulanmagan)
+  var c = all[cur] || {};
+  return Object.keys(all).filter(function (k) { var r = all[k]; return k !== cur && r.user && r.user !== '' && !(c.user && r.user === c.user && c.time > r.time && false); })
+    .map(function (k) { return all[k]; }).sort(function (a, b) { return b.time - a.time; })[0] || null;
 }
 function copyTxt(t) { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); msg('mOld', 's', '✓ Nusxalandi: ' + esc(t)); }
 function oRow(k, v, note) { return '<div class="row" ' + (v ? 'onclick="copyTxt(this.dataset.v)" data-v="' + esc(v) + '" style="cursor:pointer"' : '') + '><span class="k">' + k + '</span><span class="v' + (v ? '' : ' warn') + '">' + (v ? esc(v) : (note || '—')) + '</span></div>'; }
@@ -1528,7 +1531,10 @@ function showMove() {
   $('moveBox').classList.toggle('hidden', !ok);
   if (ok) $('moveTxt').innerHTML = 'Huawei ' + esc(o.model || '') + ' · SN ' + esc(snToLabel(o.sn)) + '<br>Internet login' + (o.voip && o.voip.number ? ', IP telefon ' + esc(o.voip.number) : '') + (o.pass24 ? ', Wi‑Fi' : '') + " — hammasi shu routerga yoziladi.";
 }
-function startMove() { openWizard(); wizReview(); }
+function startMove() {
+  if (!window.__rkey) return msg('mHome', 'e', "Telefon routerga ulanmagan. Avval telefonni yangi routerning Wi‑Fi'siga ulang.");
+  openWizard(); wizReview();
+}
 function moveDismiss() { try { localStorage.setItem('moved_' + curKey(), '1'); } catch (e) {} $('moveBox').classList.add('hidden'); }
 
 /* ===== Optik signal ===== */

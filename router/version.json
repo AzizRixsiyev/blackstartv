@@ -1,6 +1,6 @@
 {
- "versionCode": 37,
- "versionName": "0.37",
- "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.37.apk",
- "notes": "Router almashtirishda Wi‑Fi oxirida o'zgartiriladi (telefon uzilib qolmasligi uchun)"
+ "versionCode": 38,
+ "versionName": "0.38",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.38.apk",
+ "notes": "Eski router to'g'ri tanlanadi; routerga ulanmagan bo'lsa ogohlantiradi"
 }
