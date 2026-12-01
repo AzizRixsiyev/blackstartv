@@ -1,5 +1,7 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=9, APP_VERSION_NAME='0.9';
+const APP_VERSION=10, APP_VERSION_NAME='0.10';
+const AUDIO_BASE='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/audio/';
+const AUDIO={1:'1.mp3'};
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 
@@ -44,7 +46,7 @@ document.getElementById('tbPlus').onclick=()=>{ S.font=Math.min(28,S.font+1); sa
 
 function rerender(){ const y=window.scrollY; route(true); window.scrollTo(0,y); }
 function route(keep){
-  stopSpeak(); stopSims();
+  stopSpeak(); stopSims(); stopAudio();
   const h=location.hash;
   let m;
   if((m=h.match(/^#dars-(\d+)/)) && LESSONS[m[1]]) showLesson(+m[1]);
@@ -98,6 +100,7 @@ function showLesson(n){
   const L=LESSONS[n], X=EXTRAS[n]||{};
   setTop(`${n}-dars`, true);
   let h=`<section class="hero" style="padding-top:22px"><p class="tag">${n}-dars</p><h1>${L.title}</h1>
+     ${AUDIO[n]?`<div class="player"><button id="apPlay">▶</button><div class="apmid"><input type="range" id="apSeek" min="0" max="1000" value="0"><div class="aptime"><span id="apCur">0:00</span><span id="apDur">${'--:--'}</span></div></div><button id="apRate">1×</button></div><p class="tag" id="apNote">🎙 Muallif ovozi</p>`:''}
      <div class="listen"><button id="shareBtn">↗ Ulashish</button></div></section>`;
   L.parts.forEach((p,i)=>{
     const body = p.deep ? `<details class="deep"><summary>${p.h} — ochish</summary>${p.html}</details>` : `<h3>${p.h}</h3>${p.html}`;
@@ -142,6 +145,7 @@ function showLesson(n){
   };
   document.getElementById('shareBtn').onclick=()=>shareCard(n);
   if(X.sim) SIMS[X.sim.id].init();
+  if(AUDIO[n]) setupAudio(n);
 }
 
 // ---------- Ism ochildi ----------
@@ -255,6 +259,26 @@ function shareCard(n){
   cv.toBlob(b=>{ const f=new File([b],`koinot-${n}.png`,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],text}).catch(()=>{});
     else { const a=document.createElement('a'); a.href=url; a.download=`koinot-${n}.png`; a.click(); } });
+}
+
+// ---------- Audio (muallif ovozi) ----------
+let AUD=null;
+function stopAudio(){ if(AUD){ try{ AUD.pause(); }catch(e){} AUD=null; } }
+function setupAudio(n){
+  const au=new Audio(AUDIO_BASE+AUDIO[n]); au.preload='metadata'; AUD=au;
+  const P=document.getElementById('apPlay'), Sk=document.getElementById('apSeek'), C=document.getElementById('apCur'), D=document.getElementById('apDur'), Rt=document.getElementById('apRate'), N=document.getElementById('apNote');
+  const f=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'--:--';
+  const key='audpos-'+n, saved=store.get(key,0); let seeking=false;
+  au.addEventListener('loadedmetadata',()=>{ D.textContent=f(au.duration); if(saved>5&&saved<au.duration-5){ au.currentTime=saved; } });
+  au.addEventListener('timeupdate',()=>{ if(!seeking&&au.duration) Sk.value=au.currentTime/au.duration*1000; C.textContent=f(au.currentTime); if(Math.floor(au.currentTime)%5===0) store.set(key,au.currentTime); });
+  au.addEventListener('play',()=>P.textContent='⏸'); au.addEventListener('pause',()=>P.textContent='▶');
+  au.addEventListener('ended',()=>{ P.textContent='▶'; store.set(key,0); });
+  au.addEventListener('waiting',()=>N.textContent='⏳ Yuklanmoqda…'); au.addEventListener('playing',()=>N.textContent='🎙 Muallif ovozi');
+  au.addEventListener('error',()=>N.textContent="Audio yuklanmadi. Internetga ulanganingizni tekshiring.");
+  P.onclick=()=>{ au.paused ? au.play().catch(()=>N.textContent="Audio yuklanmadi. Internetga ulanganingizni tekshiring.") : au.pause(); };
+  Sk.oninput=()=>{ seeking=true; if(au.duration) C.textContent=f(Sk.value/1000*au.duration); };
+  Sk.onchange=()=>{ if(au.duration) au.currentTime=Sk.value/1000*au.duration; seeking=false; };
+  const rates=[1,1.25,1.5,0.75]; let ri=0; Rt.onclick=()=>{ ri=(ri+1)%rates.length; au.playbackRate=rates[ri]; Rt.textContent=rates[ri]+'×'; };
 }
 
 // ---------- Tinglash ----------
