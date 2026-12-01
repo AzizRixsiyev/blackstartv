@@ -22,6 +22,18 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public void speak(String text) { act.speaker().speak(text, 0.95f); }
+
+    @JavascriptInterface
+    public void stopSpeak() { act.speaker().stop(); }
+
+    @JavascriptInterface
+    public String ttsLang() { return act.speaker().getLang(); }
+
+    @JavascriptInterface
+    public void openTtsSettings() { act.runOnUiThread(new Task(this, 4, false, null, null)); }
+
+    @JavascriptInterface
     public void setReminder(final boolean on, final int h, final int m) {
         ReminderReceiver.save(act, on, h, m);
         ReminderReceiver.schedule(act);
@@ -36,6 +48,7 @@ public class Bridge {
     void run(int kind, boolean flag, String a, String b) {
         if (kind == 1) act.setLightBars(flag);
         else if (kind == 2) act.askNotifPermission();
+        else if (kind == 4) act.openTts();
         else doShare(a, b);
     }
 

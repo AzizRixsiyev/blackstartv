@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=7, APP_VERSION_NAME='0.7';
+const APP_VERSION=8, APP_VERSION_NAME='0.8';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 
@@ -260,22 +260,36 @@ function shareCard(n){
 }
 
 // ---------- Tinglash ----------
-function stopSpeak(){ try{speechSynthesis.cancel()}catch(e){} }
+function lessonText(L){
+  const tmp=document.createElement('div');
+  tmp.innerHTML=L.parts.map(p=>p.h+'. '+p.html.replace(/<p class="ar">[\s\S]*?<\/p>/g,'').replace(/<table[\s\S]*?<\/table>/g,'').replace(/<div class="formula">[\s\S]*?<\/div>/g,'').replace(/<div class="arn">[\s\S]*?<\/div>/g,'')).join(' ');
+  return tmp.textContent.replace(/\s+/g,' ').replace(/[«»"]/g,'').trim();
+}
+function stopSpeak(){ try{ if(NATIVE&&NATIVE.stopSpeak) NATIVE.stopSpeak(); }catch(e){} try{speechSynthesis.cancel()}catch(e){} }
 function setupSpeak(L){
   const btn=document.getElementById('spk'), note=document.getElementById('spkNote');
-  if(!('speechSynthesis' in window)){ btn.disabled=true; note.textContent="Audio keyingi versiyada qo'shiladi."; return; }
   let speaking=false;
+  const reset=()=>{ speaking=false; btn.textContent='▶ Tinglash'; };
+  window.onSpeakEnd=reset;
+  if(NATIVE && NATIVE.speak){
+    btn.onclick=()=>{
+      if(speaking){ stopSpeak(); reset(); return; }
+      const lang=NATIVE.ttsLang();
+      if(lang==='none'){ note.innerHTML="Telefonda ovoz tizimi (TTS) topilmadi. <a href='#' id='ttsSet'>Sozlamalarni ochish</a>"; document.getElementById('ttsSet').onclick=e=>{e.preventDefault();NATIVE.openTtsSettings();}; return; }
+      NATIVE.speak(lessonText(L)); speaking=true; btn.textContent='■ To\'xtatish';
+      if(lang==='uz') note.textContent='';
+      else note.innerHTML=`Telefoningizda o'zbekcha ovoz topilmadi, shuning uchun ${lang==='tr'?'turkcha':lang==='ru'?'ruscha':'standart'} ovoz bilan o'qilmoqda va talaffuz to'g'ri chiqmasligi mumkin. <a href='#' id='ttsSet'>Ovoz sozlamalari</a>`;
+      const ts=document.getElementById('ttsSet'); if(ts) ts.onclick=e=>{e.preventDefault();NATIVE.openTtsSettings();};
+    };
+    return;
+  }
+  if(!('speechSynthesis' in window)){ btn.disabled=true; note.textContent="Bu qurilmada ovoz funksiyasi yo'q."; return; }
   btn.onclick=()=>{
-    if(speaking){ stopSpeak(); speaking=false; btn.textContent='▶ Tinglash'; return; }
-    const tmp=document.createElement('div');
-    tmp.innerHTML=L.parts.map(p=>p.h+'. '+p.html.replace(/<p class="ar">[\s\S]*?<\/p>/g,'').replace(/<table[\s\S]*?<\/table>/g,'')).join(' ');
-    const text=tmp.textContent.replace(/\s+/g,' ');
-    const voices=speechSynthesis.getVoices();
+    if(speaking){ stopSpeak(); reset(); return; }
+    const text=lessonText(L), voices=speechSynthesis.getVoices();
     const v=voices.find(x=>/^uz/i.test(x.lang))||voices.find(x=>/^tr/i.test(x.lang))||null;
-    const chunks=text.match(/[^.!?]+[.!?]*/g)||[text];
-    let k=0; speaking=true; btn.textContent='■ To\'xtatish';
-    note.textContent = v&&/^uz/i.test(v.lang) ? '' : "Telefoningizda o'zbekcha ovoz topilmadi — talaffuz to'liq to'g'ri bo'lmasligi mumkin.";
-    const next=()=>{ if(!speaking||k>=chunks.length){speaking=false;btn.textContent='▶ Tinglash';return;}
+    const chunks=text.match(/[^.!?]+[.!?]*/g)||[text]; let k=0; speaking=true; btn.textContent='■ To\'xtatish';
+    const next=()=>{ if(!speaking||k>=chunks.length){reset();return;}
       const u=new SpeechSynthesisUtterance(chunks[k++]); if(v){u.voice=v;u.lang=v.lang}else{u.lang='uz-UZ'}
       u.rate=.95; u.onend=next; u.onerror=next; speechSynthesis.speak(u); };
     next();

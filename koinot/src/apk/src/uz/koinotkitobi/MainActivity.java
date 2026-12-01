@@ -11,6 +11,20 @@ import android.webkit.WebView;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private Speaker spk;
+
+    public Speaker speaker() { if (spk == null) spk = new Speaker(this); return spk; }
+
+    public void jsEvent(final String fn) {
+        runOnUiThread(new JsRun(web, "window." + fn + "&&window." + fn + "()"));
+    }
+
+    public void openTts() {
+        try { startActivity(new android.content.Intent("com.android.settings.TTS_SETTINGS")); } catch (Exception e) { }
+    }
+
+    @Override
+    protected void onDestroy() { if (spk != null) spk.shutdown(); super.onDestroy(); }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -26,6 +40,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new LinkClient(this));
         web.addJavascriptInterface(new Bridge(this), "Android");
         setContentView(web);
+        speaker();
         if (b != null) web.restoreState(b);
         else web.loadUrl("file:///android_asset/index.html");
     }
