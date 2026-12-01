@@ -1,6 +1,6 @@
 {
- "versionCode": 33,
- "versionName": "0.33",
+ "versionCode": 34,
+ "versionName": "0.34",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Eski routerdan yangisiga bir tugmada ko'chirish (internet, SN, Wi‑Fi, IP telefon)"
+ "notes": "Router allaqachon sozlangan bo'lsa, ko'chirish taklif qilinmaydi"
 }
