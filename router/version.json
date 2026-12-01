@@ -1,6 +1,6 @@
 {
- "versionCode": 35,
- "versionName": "0.35",
- "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.35.apk",
- "notes": "Avtomatik yangilanish tuzatildi"
+ "versionCode": 36,
+ "versionName": "0.36",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.36.apk",
+ "notes": "Yangi (bo'sh) routerda internet ulanishini o'zi yaratadi"
 }
