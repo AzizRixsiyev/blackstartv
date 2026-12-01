@@ -1,6 +1,6 @@
 {
- "versionCode": 38,
- "versionName": "0.38",
- "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.38.apk",
- "notes": "Eski router to'g'ri tanlanadi; routerga ulanmagan bo'lsa ogohlantiradi"
+ "versionCode": 39,
+ "versionName": "0.39",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.39.apk",
+ "notes": "Ilovadan foydalanish uchun ruxsat (Telegram orqali tasdiqlash)"
 }
