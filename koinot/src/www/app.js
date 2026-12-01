@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=6, APP_VERSION_NAME='0.6';
+const APP_VERSION=7, APP_VERSION_NAME='0.7';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 
@@ -51,6 +51,7 @@ function route(keep){
   else if(h==='#ismlar') showNames();
   else if(h==='#sozlamalar') showSettings();
   else if(h==='#manbalar') showSources();
+  else if(h==='#savol') showQA();
   else showHome();
   if(keep!==true) window.scrollTo(0,0);
 }
@@ -68,7 +69,8 @@ function showHome(){
   <div id="updBox"></div>
   <div class="homebtns"><button onclick="location.hash='ismlar'">✦ Ismlar kolleksiyasi <small>${nDone} / 30</small></button>
     <button onclick="location.hash='sozlamalar'">⚙ Sozlamalar</button>
-    <button onclick="location.hash='manbalar'">📚 Manbalar</button></div>
+    <button onclick="location.hash='manbalar'">📚 Manbalar</button>
+    <button onclick="location.hash='savol'" style="min-width:100%">💬 Ilm va iymon: savol-javob</button></div>
   <div class="progress"><span>O'qildi: ${nDone} / 30</span><span>Tayyor darslar: ${avail}</span></div>
   <div class="bar"><i style="width:${nDone/30*100}%"></i></div>`;
   for(const s of SECTIONS){
@@ -170,16 +172,29 @@ function showNames(){
   app.innerHTML=h+'</div>';
 }
 
+// ---------- Ilm va iymon: savol-javob ----------
+function showQA(){
+  setTop('Ilm va iymon', true);
+  let h=`<section class="hero" style="padding-top:22px"><h1>Ilm va iymon</h1><p>Eng ko'p beriladigan savollar va ularga ilmiy, xolis javoblar</p></section>
+    <div class="part">${QA_INTRO}</div><div class="part qa">`;
+  QA.forEach((x,i)=>{ h+=`<details><summary>${i+1}. ${x.q}</summary>${x.a}</details>`; });
+  h+=`</div><div class="part srcpart"><div class="lbl">📚 Manbalar</div><ol class="srclist">
+    <li>${BIB.quran} <span class="tag">(Nahl, 125)</span></li><li>${BIB.bukhari} <span class="tag">(3276-hadis)</span></li>
+    <li>${BIB.muslim} <span class="tag">(134-hadis)</span></li><li>${BIB.gazzoliy}</li><li>${BIB.hubble}</li><li>${BIB.rees}</li></ol>
+    <p class="note">${SRC_NOTE}</p></div>`;
+  app.innerHTML=h; if(S.colors) colorize(app);
+}
+
 // ---------- Manbalar sahifasi ----------
 function showSources(){
   setTop('Manbalar', true);
   const groups=[
     ["Qur'on va hadis", ['quran','bukhari','muslim','ibnmaja','hadisuz']],
-    ["Tafakkur usuli", ['nursi']],
+    ["Tafakkur usuli va kalom", ['nursi','gazzoliy','kalom']],
     ["Musulmon olimlarining asarlari", ['fargoniy','haysam','beruniyT','beruniyQ','beruniyJ','ibnsino','xoziniy']],
     ["Musulmon olimlarining asarlari (davomi)", ['farobiy','forisiy']],
-    ["Fizika tarixi", ['arximed','galiley','newton','newtonS','newtonO','joule','lavoisier','einstein']],
-    ["Zamonaviy ilmiy ma'lumotlar", ['codata','bipm','nasa','voyager','usgs','tables','anatomy']],
+    ["Fizika tarixi", ['eratosfen','arximed','galiley','romer','newton','newtonS','newtonO','franklin','kulon','galvani','ersted','joule','lavoisier','mendeleyev','einstein','einsteinSR','rutherford','hubble','b2fh']],
+    ["Zamonaviy ilmiy ma'lumotlar", ['codata','bipm','nasa','voyager','maven','planck','usgs','rees','tables','anatomy']],
     ["Jahon tajribasi", ['iium']]
   ];
   let h=`<section class="hero" style="padding-top:22px"><h1>Manbalar</h1><p>Darslar tayyorlanishida foydalanilgan kitoblar va manbalar</p></section>`;
