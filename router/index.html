@@ -1118,21 +1118,6 @@ async function wizRun() {
   step(1, 'done', 'Internet (PPPoE) sozlamasi');
 
   var n = 2;
-  if (wiz.ssid || wiz.ssid5) {
-    step(n, 'run', 'Wi‑Fi nomi va paroli');
-    if (wiz.ssid) { await sleep(1500); await ensureLogin(); await setWifi('1', wiz.ssid, wiz.wpass); }
-    var w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
-    if (w5 && wiz.ssid5) { await sleep(1500); await ensureLogin(); await setWifi(w5.inst, wiz.ssid5, wiz.wpass5); }
-    step(n, 'done', 'Wi‑Fi nomi va paroli'); n++;
-  }
-
-  if (!wiz.sameSn) {
-    step(n, 'run', 'SN raqamini yozish');
-    await sleep(1500); await ensureLogin();
-    if (!(await setSn())) return fail(n, 'SN raqamini yozish', "SN'ni yozib bo'lmadi.");
-    step(n, 'done', 'SN raqamini yozish'); n++;
-  }
-
   var ov = (oldRouter() || {}).voip;
   if (ov && ov.number) {
     step(n, 'run', 'IP telefoniya (' + ov.number + ')');
@@ -1142,6 +1127,28 @@ async function wizRun() {
     if (vok || vr[0] !== 'e') step(n, 'done', 'IP telefoniya (' + ov.number + ')');
     else step(n, 'fail', 'IP telefoniya — keyinroq «IP telefoniya» bo\'limidan qayta urining');
     n++;
+  }
+
+  if (!wiz.sameSn) {
+    step(n, 'run', 'SN raqamini yozish');
+    await sleep(1500); await ensureLogin();
+    if (!(await setSn())) return fail(n, 'SN raqamini yozish', "SN'ni yozib bo'lmadi. Telefon routerning Wi‑Fi'siga ulanganini tekshirib, qayta urining.");
+    step(n, 'done', 'SN raqamini yozish'); n++;
+  }
+
+  // Wi‑Fi oxirida: nomi/paroli o'zgarsa telefon uziladi va yangi Wi‑Fi'ga qayta ulanadi
+  if (wiz.ssid || wiz.ssid5) {
+    step(n, 'run', 'Wi‑Fi nomi va paroli');
+    var w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
+    if (w5 && wiz.ssid5) { await sleep(1500); await ensureLogin(); await setWifi(w5.inst, wiz.ssid5, wiz.wpass5); }
+    if (wiz.ssid) { await sleep(1500); await ensureLogin(); await setWifi('1', wiz.ssid, wiz.wpass); }
+    step(n, 'done', 'Wi‑Fi nomi va paroli'); n++;
+    step(n, 'run', 'Telefon yangi Wi‑Fi\'ga ulanmoqda');
+    msg('mWiz3', 'i', "Telefon Wi‑Fi'dan uzilishi mumkin — bu normal. Kerak bo'lsa, telefonni <b>" + esc(wiz.ssid || wiz.ssid5) + "</b> Wi‑Fi'siga ulang (parol: <b>" + esc(wiz.wpass || wiz.wpass5 || '') + "</b>). Ilova o'zi davom etadi.");
+    var back = false;
+    for (var q = 0; q < 40 && !back; q++) { await sleep(3000); try { back = await ensureLogin(); } catch (e) {} }
+    if (!back) return fail(n, 'Telefon yangi Wi‑Fi\'ga ulanmoqda', "Telefon routerga qayta ulana olmadi. Telefonni <b>" + esc(wiz.ssid || wiz.ssid5) + "</b> Wi‑Fi'siga ulab, routerni elektrdan o'chirib-yoqing — SN shundan keyin ishlaydi.");
+    hideMsg('mWiz3'); step(n, 'done', 'Telefon yangi Wi‑Fi\'ga ulandi'); n++;
   }
 
   step(n, 'run', 'Routerni qayta yoqish');
