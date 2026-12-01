@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=5, APP_VERSION_NAME='0.5';
+const APP_VERSION=6, APP_VERSION_NAME='0.6';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 
@@ -177,8 +177,9 @@ function showSources(){
     ["Qur'on va hadis", ['quran','bukhari','muslim','ibnmaja','hadisuz']],
     ["Tafakkur usuli", ['nursi']],
     ["Musulmon olimlarining asarlari", ['fargoniy','haysam','beruniyT','beruniyQ','beruniyJ','ibnsino','xoziniy']],
-    ["Fizika tarixi", ['arximed','galiley','newton','newtonS']],
-    ["Zamonaviy ilmiy ma'lumotlar", ['codata','bipm','nasa','voyager','tables']],
+    ["Musulmon olimlarining asarlari (davomi)", ['farobiy','forisiy']],
+    ["Fizika tarixi", ['arximed','galiley','newton','newtonS','newtonO','joule','lavoisier','einstein']],
+    ["Zamonaviy ilmiy ma'lumotlar", ['codata','bipm','nasa','voyager','usgs','tables','anatomy']],
     ["Jahon tajribasi", ['iium']]
   ];
   let h=`<section class="hero" style="padding-top:22px"><h1>Manbalar</h1><p>Darslar tayyorlanishida foydalanilgan kitoblar va manbalar</p></section>`;
