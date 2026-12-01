@@ -128,6 +128,11 @@
 
   <!-- BOSH SAHIFA -->
   <section id="pHome" class="hidden">
+    <div class="card hidden" id="moveBox" style="border-color:#5a4a1a;background:linear-gradient(135deg,#2a2210,#1a1a1a);margin-bottom:14px">
+      <div style="font-weight:700">🔁 Eski router ma'lumotlari topildi</div>
+      <div class="hint" id="moveTxt"></div>
+      <button class="btn" onclick="startMove()">Hammasini yangi routerga ko'chirish</button>
+    </div>
     <div class="card" id="statusCard">
       <div class="row"><span class="k">Optik liniya</span><span class="v" id="sPon">…</span></div>
       <div class="row"><span class="k">Internet</span><span class="v" id="sWan">…</span></div>
@@ -618,7 +623,7 @@ async function refresh() {
   snInfo = di ? di[1] : '';
   setV('sSn', snToLabel(snInfo) || '—');
   $('tShop').classList.toggle('hidden', !(SHOP.phone || SHOP.telegram));
-  if (!REMOTE) { try { await grabRouter(); } catch (e) {} }
+  if (!REMOTE) { try { await grabRouter(); } catch (e) {} showMove(); }
 }
 
 
@@ -687,7 +692,7 @@ function prefillFromOld() {
   if (o.user) $('zUser').value = o.user; $('zPass').value = o.pass || PPP_DEFAULT;
   if (o.vlan) $('zVlan').value = o.vlan; if (o.mru) $('zMru').value = o.mru; if (/^[0-7]$/.test(o.pri)) $('zPri').value = o.pri;
   if (o.bind && /SSID/.test(o.bind)) BINDS.forEach(function (b) { $('zB_' + b).checked = o.bind.split(',').indexOf(b) >= 0; });
-  $('zSsid').value = o.ssid24 || ''; $('zWpass').value = o.pass24 || ''; $('zSsid5').value = o.ssid5 || ''; $('zWpass5').value = o.pass5 || '';
+  $('zSsid').value = o.pass24 ? (o.ssid24 || '') : ''; $('zWpass').value = o.pass24 || ''; $('zSsid5').value = o.pass5 ? (o.ssid5 || '') : ''; $('zWpass5').value = o.pass5 || '';
   msg('mWiz1', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + ' ma\'lumotlari avtomatik to\'ldirildi. Tekshirib, «Davom etish»ni bosing.' + (o.pass ? '' : '<br>Internet paroli odatdagidek <b>12345678</b> qo\'yildi — boshqacha bo\'lsa, o\'zgartiring.'));
   return true;
 }
@@ -996,7 +1001,8 @@ function wizReview() {
     '<div>Internet login: <b>' + esc(wan.user) + '</b></div><div>VLAN <b>' + wan.vlan + '</b>, MRU <b>' + wan.mru + '</b>, 802.1p <b>' + wan.pri + '</b></div>' +
     '<div>Internet beriladi: <b>' + esc(wan.bind) + '</b></div>' +
     '<div>Wi‑Fi 2.4 GHz: ' + (ssid ? '<b>' + esc(ssid) + '</b>' : 'o\'zgarmaydi') + '</div>' +
-    '<div>Wi‑Fi 5 GHz: ' + (ssid5 ? '<b>' + esc(ssid5) + '</b>' : 'o\'zgarmaydi') + '</div>';
+    '<div>Wi‑Fi 5 GHz: ' + (ssid5 ? '<b>' + esc(ssid5) + '</b>' : 'o\'zgarmaydi') + '</div>' +
+    (((oldRouter() || {}).voip || {}).number ? '<div>IP telefon: <b>' + esc(oldRouter().voip.number) + '</b></div>' : '');
   hideMsg('mWiz1'); $('wiz1').classList.add('hidden'); $('wiz2').classList.remove('hidden');
 }
 function step(i, state, text) {
@@ -1109,6 +1115,17 @@ async function wizRun() {
     step(n, 'done', 'SN raqamini yozish'); n++;
   }
 
+  var ov = (oldRouter() || {}).voip;
+  if (ov && ov.number) {
+    step(n, 'run', 'IP telefoniya (' + ov.number + ')');
+    await sleep(1500); await ensureLogin();
+    var vok = false; try { vok = await voipWrite({ cb: function () {} }); } catch (e) {}
+    var vr = window.__vpRes || [];
+    if (vok || vr[0] !== 'e') step(n, 'done', 'IP telefoniya (' + ov.number + ')');
+    else step(n, 'fail', 'IP telefoniya — keyinroq «IP telefoniya» bo\'limidan qayta urining');
+    n++;
+  }
+
   step(n, 'run', 'Routerni qayta yoqish');
   await sleep(1500); await ensureLogin(); await reboot();
   step(n, 'done', 'Routerni qayta yoqish'); n++;
@@ -1123,7 +1140,7 @@ async function wizRun() {
       var ww = code === 'O5' ? await readWan() : null;
       if (code === 'O5' && ww && ww.status === 'Connected') {
         step(n, 'done', "Ro'yxatdan o'tdi, internet ulandi");
-        msg('mWiz3', 's', "🎉 Tayyor! Internet ishlayapti. IP: " + esc(ww.ip));
+        msg('mWiz3', 's', "🎉 Tayyor! Internet ishlayapti. IP: " + esc(ww.ip)); try { localStorage.setItem('moved_' + curKey(), '1'); } catch (e) {}
         $('bWizHome').classList.remove('hidden'); return;
       }
       step(n, 'run', 'Kutilmoqda… holat: ' + (PON[code] || code || '—'));
@@ -1404,18 +1421,20 @@ function voipSave(silent) {
   all[sn].voip = v; saveRouters(all);
   if (!silent) msg('mVp', 's', '✓ IP telefoniya ma\'lumotlari telefonga saqlandi.');
 }
-async function voipWrite() {
-  var o = (oldRouter() || {}).voip; if (!o || !o.number) return msg('mVp', 'e', "Eski routerdan saqlangan IP telefoniya ma'lumoti yo'q.");
-  var pass = $('vpPass').value.trim() || o.pass || SIP_DEFAULT;
-  if (!await ask('<b>📞 IP telefoniyani shu routerga yozaymi?</b><br><span class=hint>Raqam ' + esc(o.number) + ', server ' + esc(o.proxy) + '</span>', 'Ha, yoz', "Yo'q")) return;
-  msg('mVp', 'i', 'Yozilmoqda…');
-  if (!(await ensureLogin())) return msg('mVp', 'e', 'Routerga kira olmadim.');
+async function voipWrite(auto) { window.__vpRes = null; var r = await voipWriteIn(auto); return r; }
+async function voipWriteIn(auto) {
+  var say = auto ? function (t, x) { window.__vpRes = [t, x]; if (auto.cb) auto.cb(t, x); } : function (t, x) { msg('mVp', t, x); };
+  var o = (oldRouter() || {}).voip; if (!o || !o.number) return say('e', "Eski routerdan saqlangan IP telefoniya ma'lumoti yo'q.");
+  var pass = (auto ? '' : $('vpPass').value.trim()) || o.pass || SIP_DEFAULT;
+  if (!auto && !await ask('<b>📞 IP telefoniyani shu routerga yozaymi?</b><br><span class=hint>Raqam ' + esc(o.number) + ', server ' + esc(o.proxy) + '</span>', 'Ha, yoz', "Yo'q")) return;
+  say('i', 'Yozilmoqda…');
+  if (!(await ensureLogin())) return say('e', 'Routerga kira olmadim.');
   var tok0 = await randToken(), g = await POST('/html/bbsp/common/getwanlist.asp', '&x.X_HW_Token=' + tok0, '/index.asp');
   var wl = ctorArgs(g.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); });
   if (!wl.length) { var w2 = await GET('/html/bbsp/common/wan_list.asp', '/html/bbsp/wan/wan.asp'); wl = ctorArgs(w2.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); }); }
   var w = o.wan || {};
   if (!wl.length && w.vlan) {
-    msg('mVp', 'i', 'VoIP ulanishi (VLAN ' + esc(w.vlan) + ') yaratilmoqda…');
+    say('i', 'VoIP ulanishi (VLAN ' + esc(w.vlan) + ') yaratilmoqda…');
     var wp = await GET('/html/bbsp/wan/wan.asp', '/index.asp'), wt = pageToken(wp.text || '') || await randToken();
     var st = /static/i.test(w.ipMode || '') && w.ip;
     var wb = 'GROUP_a_y.X_HW_IPv4Enable=1&GROUP_a_y.X_HW_IPv6Enable=0&GROUP_a_y.X_HW_IPv6MultiCastVLAN=-1&GROUP_a_y.X_HW_SERVICELIST=VOIP&GROUP_a_y.X_HW_ExServiceList=' +
@@ -1430,11 +1449,11 @@ async function voipWrite() {
       wl = ctorArgs(g1.text || '', 'WanIP').filter(function (a) { return a[0] && a.some(function (x) { return /VOIP/i.test(x); }); });
     }
   }
-  if (!wl.length) return msg('mVp', 'e', "Bu routerda VoIP ulanishi yo'q. Avval routerning <b>WAN → New Connection</b> sahifasida yarating:<br>IPoE, Route WAN, Service <b>VOIP</b>, VLAN <b>" + esc(w.vlan || '200') + '</b>, Static IP <b>' + esc(w.ip || '') + '</b>, maska ' + esc(w.mask || '') + ', shlyuz ' + esc(w.gw || '') + ". Keyin shu tugmani qayta bosing.");
+  if (!wl.length) return say('e', "Bu routerda VoIP ulanishi yo'q. Avval routerning <b>WAN → New Connection</b> sahifasida yarating:<br>IPoE, Route WAN, Service <b>VOIP</b>, VLAN <b>" + esc(w.vlan || '200') + '</b>, Static IP <b>' + esc(w.ip || '') + '</b>, maska ' + esc(w.mask || '') + ', shlyuz ' + esc(w.gw || '') + ". Keyin shu tugmani qayta bosing.");
   var portName = wanNameOf(wl[0][0]);
   var pg = await GET('/html/voip/voipinterface/sipvoipinterface.asp', '/html/voip/voipinterface/voipinterface.asp'), t = pg.text || '';
   var prof = mapCtor(t, 'stProfile').filter(function (x) { return x.Domain; })[0];
-  if (!prof) return msg('mVp', 'e', "Bu routerda IP telefoniya bo'limi topilmadi.");
+  if (!prof) return say('e', "Bu routerda IP telefoniya bo'limi topilmadi.");
   var lines = mapCtor(t, 'stLine').filter(function (x) { return x.Domain; }), ln = lines.filter(function (x) { return x.DirectoryNumber === o.number; })[0] || lines[0];
   var P = prof.Domain, url;
   if (ln) url = '/html/voip/voipinterface/set.cgi?y=' + P + '.SIP&z=' + P + '.SIP.X_HW_SIPDigitmap.1&x=' + P + '&a=' + P + '.RTP&Add_b=' + ln.Domain + '&c=' + ln.Domain + '.SIP&RequestFile=html/voip/voipinterface/voipinterface.asp';
@@ -1450,15 +1469,26 @@ async function voipWrite() {
   await POST(url, b, '/html/voip/voipinterface/voipinterface.asp');
   await sleep(2000);
   var chk = await GET('/html/voip/voipinterface/sipvoipinterface.asp', '/index.asp'), ok = mapCtor(chk.text || '', 'stLine').some(function (x) { return x.DirectoryNumber === o.number; });
-  if (!ok) return msg('mVp', 'e', "Yozib bo'lmadi. Qayta urinib ko'ring yoki ustaga murojaat qiling.");
-  msg('mVp', 'i', '✓ Yozildi. Ro\'yxatdan o\'tish tekshirilmoqda…');
+  if (!ok) return say('e', "Yozib bo'lmadi. Qayta urinib ko'ring yoki ustaga murojaat qiling.");
+  if (auto) return true;
+  say('i', '✓ Yozildi. Ro\'yxatdan o\'tish tekshirilmoqda…');
   for (var i = 0; i < 6; i++) {
     await sleep(5000);
     var m = await GET('/html/voip/status/sipvoipmaintain.asp', '/index.asp'), st = ctorArgs(m.text || '', 'stLine').filter(function (a) { return a[1] === o.number; })[0];
-    if (st && /Up/i.test(st[3] || '')) return msg('mVp', 's', '🎉 Tayyor! Telefon raqami ' + esc(o.number) + " ro'yxatdan o'tdi — uy telefonini routerning TEL1 portiga ulang.");
+    if (st && /Up/i.test(st[3] || '')) { say('s', '🎉 Tayyor! Telefon raqami ' + esc(o.number) + " ro'yxatdan o'tdi — uy telefonini routerning TEL1 portiga ulang."); return true; }
   }
-  msg('mVp', 'e', "Sozlamalar yozildi, lekin telefon hali ro'yxatdan o'tmadi. SIP paroli to'g'riligini tekshiring.");
+  say('e', "Sozlamalar yozildi, lekin telefon hali ro'yxatdan o'tmadi. SIP paroli to'g'riligini tekshiring.");
 }
+
+/* ===== Bir tugmada ko'chirish ===== */
+function showMove() {
+  var o = oldRouter(), done = false; try { done = !!localStorage.getItem('moved_' + curKey()); } catch (e) {}
+  var ok = o && Date.now() - o.time < 7 * 86400000 && !done;
+  $('moveBox').classList.toggle('hidden', !ok);
+  if (ok) $('moveTxt').innerHTML = 'Huawei ' + esc(o.model || '') + ' · SN ' + esc(snToLabel(o.sn)) + '<br>Internet login' + (o.voip && o.voip.number ? ', IP telefon ' + esc(o.voip.number) : '') + (o.pass24 ? ', Wi‑Fi' : '') + " — hammasi shu routerga yoziladi.";
+}
+function startMove() { openWizard(); wizReview(); }
+
 /* ===== Optik signal ===== */
 function numOf(v) { var m = /-?\d+(\.\d+)?/.exec(String(v || '')); return m ? parseFloat(m[0]) : null; }
 async function readOptic() {

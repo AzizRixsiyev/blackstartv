@@ -1,6 +1,6 @@
 {
- "versionCode": 32,
- "versionName": "0.32",
+ "versionCode": 33,
+ "versionName": "0.33",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi.apk",
- "notes": "Bir xil SN'li routerlar endi aralashmaydi"
+ "notes": "Eski routerdan yangisiga bir tugmada ko'chirish (internet, SN, Wi‑Fi, IP telefon)"
 }
