@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=8, APP_VERSION_NAME='0.8';
+const APP_VERSION=9, APP_VERSION_NAME='0.9';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 
@@ -98,8 +98,7 @@ function showLesson(n){
   const L=LESSONS[n], X=EXTRAS[n]||{};
   setTop(`${n}-dars`, true);
   let h=`<section class="hero" style="padding-top:22px"><p class="tag">${n}-dars</p><h1>${L.title}</h1>
-     <div class="listen"><button id="spk">▶ Tinglash</button><button id="shareBtn">↗ Ulashish</button></div>
-     <p class="tag" id="spkNote"></p></section>`;
+     <div class="listen"><button id="shareBtn">↗ Ulashish</button></div></section>`;
   L.parts.forEach((p,i)=>{
     const body = p.deep ? `<details class="deep"><summary>${p.h} — ochish</summary>${p.html}</details>` : `<h3>${p.h}</h3>${p.html}`;
     h+=`<div class="part"><div class="lbl">${p.lbl}</div>${body}`;
@@ -143,7 +142,6 @@ function showLesson(n){
   };
   document.getElementById('shareBtn').onclick=()=>shareCard(n);
   if(X.sim) SIMS[X.sim.id].init();
-  setupSpeak(L);
 }
 
 // ---------- Ism ochildi ----------
