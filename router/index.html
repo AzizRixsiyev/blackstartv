@@ -160,7 +160,6 @@
       <div class="tile" onclick="doReboot()"><span class="ic">🔌</span>Qayta yoqish</div>
       <div class="tile" onclick="openCheck()"><span class="ic">🩺</span>Internet nega yo'q?</div>
       <div class="tile" onclick="openSpeed()"><span class="ic">⚡</span>Tezlik testi</div>
-      <div class="tile big" onclick="openOld()"><span class="ic">📋</span>Eski router ma'lumotlari</div>
       <div class="tile big hidden" id="tTechEnd" onclick="techEnd()" style="border-color:#5a2020;background:#2a1414"><span class="ic">⏹</span>Mijozdan uzilish</div>
       <div class="tile big hidden" id="tShop" onclick="callShop()"><span class="ic">🛠</span>Ustani chaqirish</div>
     </div>
@@ -210,6 +209,7 @@
       <div class="tile" onclick="openVoip()"><span class="ic">📞</span>IP telefoniya</div>
       <div class="tile" onclick="advGo(openInet)"><span class="ic">🌐</span>Internet sozlamalari</div>
       <div class="tile" onclick="advGo(openWizard)"><span class="ic">🔁</span>Routerni almashtirish<br><small style="color:var(--mute);font-weight:400">Eski SN'ni yangisiga ko'chirish</small></div>
+      <div class="tile" onclick="openOld()"><span class="ic">📋</span>Eski router ma'lumotlari</div>
       <div class="tile big" onclick="diagRun()"><span class="ic">🧪</span>Yangi model uchun ma'lumot yig'ish<br><small style="color:var(--mute);font-weight:400">Ilova ishlamagan routerda — faylni dasturchiga yuborish uchun</small></div>
     </div>
     <div class="msg" id="mDiag"></div>
@@ -325,7 +325,7 @@
 
   <!-- ESKI ROUTER -->
   <section id="pOld" class="hidden">
-    <button class="back" onclick="show('pHome')">‹ Orqaga</button>
+    <button class="back" onclick="show('pAdv')">‹ Orqaga</button>
     <div class="card">
       <h2>📋 Eski router ma'lumotlari</h2>
       <div class="hint">Ilova har safar routerga ulanganda uning ma'lumotlarini telefonga o'zi saqlab qo'yadi. Yangi routerga ulanganingizda «Routerni almashtirish» shu ma'lumotlar bilan avtomatik to'ldiriladi. Biror qiymatni nusxalash uchun ustiga bosing.</div>
