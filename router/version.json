@@ -1,6 +1,6 @@
 {
- "versionCode": 42,
- "versionName": "0.42",
- "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.42.apk",
- "notes": "Kichik K662C'da SN yozilmaydi (buziladi); brak routerni aniqlash"
+ "versionCode": 43,
+ "versionName": "0.43",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.43.apk",
+ "notes": "Wi‑Fi: 5 GHz endi to'g'ri saqlanadi (avval 5G, keyin 2.4G)"
 }

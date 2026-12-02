@@ -764,11 +764,14 @@ async function saveWifi() {
   $('bWifi').disabled = true; msg('mWifi', 'i', 'Saqlanmoqda…');
   if (!(await ensureLogin())) { $('bWifi').disabled = false; msg('mWifi', 'e', 'Routerga kira olmadim.'); return; }
   var w5 = wifiInfo.filter(function (x) { return x.inst !== '1'; })[0];
-  await setWifi('1', s24, pass, o);
-  if (w5 && s5) { await sleep(1500); await ensureLogin(); await setWifi(w5.inst, s5, pass5, o); }
+  // Avval 5G, keyin 2.4G: telefon odatda 2.4G'da, 2.4G o'zgarsa aloqa uziladi va keyingi buyruq yetib bormaydi
+  var ok5 = true;
+  if (w5 && s5) { ok5 = await setWifi(w5.inst, s5, pass5, o); await sleep(2500); await ensureLogin(); }
+  var ok24 = await setWifi('1', s24, pass, o);
   $('bWifi').disabled = false;
-  if (pass) pwStore('24', pass); if (w5 && s5 && pass5) pwStore('5', pass5);
-  msg('mWifi', 's', "✓ Saqlandi. Telefon Wi‑Fi'dan uzilsa, yangi nom va parol bilan qayta ulaning.");
+  if (pass && ok24) pwStore('24', pass); if (w5 && s5 && pass5 && ok5) pwStore('5', pass5);
+  if (!ok24) msg('mWifi', 'e', "5 GHz saqlandi, 2.4 GHz saqlanmadi (aloqa uzildi). Wi‑Fi'ga qayta ulanib, yana «Saqlash»ni bosing.");
+  else msg('mWifi', 's', "✓ 2.4 va 5 GHz saqlandi. Telefon Wi‑Fi'dan uzilsa, yangi nom va parol bilan qayta ulaning.");
 }
 
 /* ===== Qurilmalar ===== */
