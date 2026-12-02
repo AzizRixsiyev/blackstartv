@@ -1,6 +1,6 @@
 {
- "versionCode": 40,
- "versionName": "0.40",
- "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.40.apk",
- "notes": "Wi‑Fi parollari bosh sahifada; ishlab turgan routerda ko'chirish so'ralmaydi"
+ "versionCode": 41,
+ "versionName": "0.41",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.41.apk",
+ "notes": "Brak routerni aniqlash (SN nol / sinov rejimi); bunday routerda SN yozilmaydi"
 }

@@ -3,12 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Router Yordamchi — Usta</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Router Usta">
-<meta name="theme-color" content="#0e0e0e">
-<link rel="apple-touch-icon" href="icon.png">
+<title>Router Yordamchi</title>
 <style>
   :root { --bg:#0e0e0e; --card:#1a1a1a; --line:#2a2a2a; --gold:#d4af37; --text:#f2f2f2; --mute:#9a9a9a; --ok:#3ecf6e; --bad:#ff5a5a; --warn:#f0b429; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -403,31 +398,6 @@
 </div>
 
 <script>
-window.__REMOTE__ = true;
-window.__API__ = "https://router-yordam.azizrixsiyev992.workers.dev";
-window.RS = { code: '', key: '', ip: '' };
-window.R = {
-  req: function (id, m, p, b, ref) {
-    fetch(window.__API__ + '/api/q', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: RS.code, key: RS.key, rid: id, req: { method: m, path: p, body: b, referer: ref } }) }).catch(function () {});
-  },
-  setCookie: function () {}, clearCookies: function () {}, keepScreen: function () {},
-  myIp: function () { return RS.ip; }, open: function (u) { window.open(u, '_blank'); }
-};
-(function loop() {
-  if (!RS.code) return setTimeout(loop, 700);
-  fetch(window.__API__ + '/api/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: RS.code, key: RS.key }) })
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      (d.r || []).forEach(function (x) { window._cb && window._cb(x.rid, x.res); });
-      var sub = document.getElementById('subtitle');
-      if (d.ended || d.error) { sub.textContent = 'Ulanish tugadi'; RS.code = ''; alert('Mijoz ulanishni tugatdi yoki muddati o\'tdi.'); location.reload(); return; }
-      sub.textContent = 'Masofadan · kod ' + RS.code + (d.phoneOnline ? ' · ● onlayn' : ' · ○ telefon javob bermayapti');
-      setTimeout(loop, (d.r || []).length ? 100 : 700);
-    }).catch(function () { setTimeout(loop, 2000); });
-})();
-</script>
-<script>
 /* ===== Sozlamalar: do'kon ma'lumotlari (bo'sh bo'lsa tugma ko'rinmaydi) ===== */
 var SHOP = { phone: '', telegram: '' };
 /* ===== Til (UZ / RU) ===== */
@@ -638,6 +608,16 @@ async function refresh() {
   var di = ctorArgs(au.text || '', 'stDevInfo')[0];
   snInfo = di ? di[1] : '';
   setV('sSn', snToLabel(snInfo) || '—');
+  try {
+    var dv = await GET('/html/ssmp/deviceinfo/deviceinfo.asp', '/index.asp');
+    var dd = ctorArgs(dv.text || '', 'stDeviceInfo')[0] || [];
+    window.__swVer = dd[3] || '';
+    var zeroSn = /^48575443(0{8})$/i.test(snInfo || '');
+    var equip = wifiInfo.some(function (x) { return /equip/i.test(x.ssid || ''); }) || dd[7] === '00:00:00:00:00:01';
+    window.__noSn = zeroSn || equip;
+    if (zeroSn || equip) msg('mHome', 'e', "⚠️ BRAK: routerning zavod ma'lumotlari yo'q (SN nol / sinov rejimi). Bu routerni mijozga bermang — sotuvchiga qaytaring.");
+    else if (window.__noSn) msg('mHome', 'i', "ℹ️ Bu routerda SN'ni o'zgartirib bo'lmaydi (o'zgartirilsa buziladi). Provayderga routerning o'z SN'ini (" + snToLabel(snInfo) + ") ro'yxatdan o'tkazishni so'rang.");
+  } catch (e) {}
   $('tShop').classList.toggle('hidden', !(SHOP.phone || SHOP.telegram));
   if (!REMOTE) { try { await grabRouter(); } catch (e) {} showMove(); renderPw(); }
 }
@@ -1017,7 +997,7 @@ function wizReview() {
   if (ssid5 || ($('zWpass5').value && !$('zSame').checked)) { var e5 = wifiValid(ssid5, wpass5); if (e5) return msg('mWiz1', 'e', '5 GHz: ' + e5); }
   wiz = { sameSn: sameSn, sn: sn, reg: $('zReg').value.trim(), wan: wan, ssid: ssid, wpass: wpass, ssid5: ssid5, wpass5: wpass5 };
   $('wizSum').innerHTML =
-    '<div>SN: <b>' + snToLabel(sn) + '</b> (' + sn + ')' + (sameSn ? ' — <span style="color:var(--ok,#5c5)">bu routerda allaqachon shu SN, o\'zgarmaydi</span>' : '') + '</div>' +
+    '<div>SN: <b>' + snToLabel(sn) + '</b> (' + sn + ')' + (sameSn ? ' — <span style="color:var(--ok,#5c5)">bu routerda allaqachon shu SN, o\'zgarmaydi</span>' : (window.__noSn ? ' — <span style="color:#e55">bu routerda SN yozilmaydi (buziladi). Provayderga ' + snToLabel(snInfo) + ' ni ro\'yxatdan o\'tkazishni so\'rang</span>' : '')) + '</div>' +
     '<div>Internet login: <b>' + esc(wan.user) + '</b></div><div>VLAN <b>' + wan.vlan + '</b>, MRU <b>' + wan.mru + '</b>, 802.1p <b>' + wan.pri + '</b></div>' +
     '<div>Internet beriladi: <b>' + esc(wan.bind) + '</b></div>' +
     '<div>Wi‑Fi 2.4 GHz: ' + (ssid ? '<b>' + esc(ssid) + '</b>' : 'o\'zgarmaydi') + '</div>' +
@@ -1147,7 +1127,9 @@ async function wizRun() {
     n++;
   }
 
-  if (!wiz.sameSn) {
+  if (!wiz.sameSn && window.__noSn) {
+    step(n, 'fail', "SN o'zgartirilmadi — bu routerda xavfli. Provayderga yangi SN'ni ayting: " + snToLabel(snInfo)); n++;
+  } else if (!wiz.sameSn) {
     step(n, 'run', 'SN raqamini yozish');
     await sleep(1500); await ensureLogin();
     if (!(await setSn())) return fail(n, 'SN raqamini yozish', "SN'ni yozib bo'lmadi. Telefon routerning Wi‑Fi'siga ulanganini tekshirib, qayta urining.");
@@ -1764,4 +1746,3 @@ async function licReq() {
 </script>
 </body>
 </html>
-
