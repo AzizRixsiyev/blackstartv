@@ -614,9 +614,10 @@ async function refresh() {
     window.__swVer = dd[3] || '';
     var zeroSn = /^48575443(0{8})$/i.test(snInfo || '');
     var equip = wifiInfo.some(function (x) { return /equip/i.test(x.ssid || ''); }) || dd[7] === '00:00:00:00:00:01';
-    window.__noSn = zeroSn || equip;
+    var small = /^V5R021/i.test(window.__swVer);
+    window.__noSn = zeroSn || equip || small;
     if (zeroSn || equip) msg('mHome', 'e', "⚠️ BRAK: routerning zavod ma'lumotlari yo'q (SN nol / sinov rejimi). Bu routerni mijozga bermang — sotuvchiga qaytaring.");
-    else if (window.__noSn) msg('mHome', 'i', "ℹ️ Bu routerda SN'ni o'zgartirib bo'lmaydi (o'zgartirilsa buziladi). Provayderga routerning o'z SN'ini (" + snToLabel(snInfo) + ") ro'yxatdan o'tkazishni so'rang.");
+    else if (window.__noSn) msg('mHome', 'i', "ℹ️ Bu router (kichik K662C) SN'ni o'zgartirishni ko'tarmaydi — o'zgartirilsa buziladi. Provayderga routerning o'z SN'ini (" + snToLabel(snInfo) + ") ro'yxatdan o'tkazishni so'rang.");
   } catch (e) {}
   $('tShop').classList.toggle('hidden', !(SHOP.phone || SHOP.telegram));
   if (!REMOTE) { try { await grabRouter(); } catch (e) {} showMove(); renderPw(); }
