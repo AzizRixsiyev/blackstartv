@@ -33,7 +33,7 @@ Ko'zoynak tugmasi: 1 marta — yordamchi, 2 marta — tarjima, 3 marta — SOS.
 2. https://aistudio.google.com/apikey → API kaliti (GEMINI_KEY).
 3. Cloudflare → Workers → Create → nomi `kozoynak` → `server/worker.js` kodini qo'yish → Deploy.
 4. Workers KV → namespace `KZ` yaratish → worker Settings → Bindings → KV, nomi `KZ`.
-5. Worker Settings → Variables and Secrets: `BOT_TOKEN`, `BOT_NAME`, `GEMINI_KEY`, `ADMIN_CHAT`, `ADMIN_IDS`, `HOOK_SECRET`, `ANY_SERIAL=1`.
+5. Worker Settings → Variables and Secrets: `BOT_TOKEN`, `GEMINI_KEY`, `ADMIN_CHAT`, `ADMIN_IDS`, `HOOK_SECRET`, `ANY_SERIAL=1`.
 6. Brauzerda `https://kozoynak.azizrixsiyev992.workers.dev/setup` ni bir marta ochish.
 
 Admin buyruqlari (botda): `/serial S1 S2 ...` — seriya qo'shish, `/uzaytir SERIYA 30` — obunani uzaytirish.

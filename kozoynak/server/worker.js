@@ -19,7 +19,8 @@ let E = {};
 
 export default {
   async fetch(req, env) {
-    E = env;
+    E = Object.assign({}, env);
+    if (!E.BOT_NAME && E.BOT_TOKEN) E.BOT_NAME = await botName();
     const url = new URL(req.url);
     try {
       if (req.method === "OPTIONS") return cors(new Response(null));
@@ -45,6 +46,17 @@ export default {
     return json({ error: "404" }, 404);
   },
 };
+
+// Bot username ni tokendan o'zi aniqlaydi (BOT_NAME ni qo'lda yozish shart emas)
+async function botName() {
+  const c = await E.KZ.get("botname");
+  if (c) return c;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${E.BOT_TOKEN}/getMe`).then(r => r.json());
+    if (r.ok && r.result.username) { await E.KZ.put("botname", r.result.username); return r.result.username; }
+  } catch (e) { }
+  return "";
+}
 
 // ---------- yordamchilar ----------
 const cors = r => { r.headers.set("access-control-allow-origin", "*"); r.headers.set("access-control-allow-headers", "content-type"); return r; };
