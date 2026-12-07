@@ -20,6 +20,7 @@ let E = {};
 export default {
   async fetch(req, env) {
     E = Object.assign({}, env);
+    if (!E.KZ) E.KZ = env.Kz || env.kz;   // ombor nomi har xil yozilgan bo'lsa ham ishlaydi
     if (!E.BOT_NAME && E.BOT_TOKEN) E.BOT_NAME = await botName();
     // admin bot orqali o'zi ro'yxatdan o'tadi: botga "/admin HOOK_SECRET" yozish kifoya
     const adm = await kget("admin");
