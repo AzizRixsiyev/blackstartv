@@ -30,7 +30,13 @@ public class Live {
     private String other = "en";
     private final StringBuilder inA = new StringBuilder(), outA = new StringBuilder(), inB = new StringBuilder(), outB = new StringBuilder();
     private int retries = 0;
-    private volatile String langA = "", langB = "";   // har bir oqim eshitgan gap tili
+    // Til aniqlash: har oqim (0=A, 1=B) va umumiy (ikkala oqim bir xil ovozni eshitadi)
+    private final String[] lang = {"", ""}; private final long[] langAt = {0, 0};
+    private volatile String sLang = ""; private volatile long sLangAt = 0;
+    private final long[] lastAudio = {0, 0}, freshAfter = {0, 0};
+    private final java.io.ByteArrayOutputStream[] hold = {new java.io.ByteArrayOutputStream(), new java.io.ByteArrayOutputStream()};
+    private final long[] holdT = {0, 0};
+    private final boolean[] segOk = {false, false};
 
     public Live(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
 
@@ -94,26 +100,46 @@ public class Live {
                     if (sc == null) return;
                     StringBuilder in = toUz ? inA : inB, out = toUz ? outA : outB;
                     JSONObject it = sc.optJSONObject("inputTranscription"), ot = sc.optJSONObject("outputTranscription");
+                    final int k = toUz ? 0 : 1;
+                    long now = System.currentTimeMillis();
                     if (it != null) {
-                        in.append(it.optString("text"));
-                        String lc = it.optString("languageCode", "");
-                        if (!lc.isEmpty()) { if (toUz) langA = lc; else langB = lc; }
+                        String t = it.optString("text");
+                        in.append(t);
+                        String d = detect(it.optString("languageCode", ""), t);
+                        if (!d.isEmpty()) { lang[k] = d; langAt[k] = now; sLang = d; sLangAt = now; }
                     }
-                    // Faqat kerakli yo'nalish: A — chet tildagi gap (o'zbekcha emas), B — o'zbekcha gap
-                    String lg = toUz ? langA : langB;
-                    boolean isUz = lg.toLowerCase().startsWith("uz");
-                    boolean wanted = toUz ? !isUz : isUz;
                     if (ot != null) out.append(ot.optString("text"));
                     JSONObject mt = sc.optJSONObject("modelTurn");
-                    if (mt != null) {
-                        JSONArray parts = mt.optJSONArray("parts");
-                        for (int i = 0; parts != null && i < parts.length(); i++) {
-                            JSONObject d = parts.getJSONObject(i).optJSONObject("inlineData");
-                            if (d != null && wanted) (toUz ? pA : pB).write(Base64.decode(d.optString("data"), Base64.DEFAULT));
-                        }
+                    JSONArray parts = mt == null ? null : mt.optJSONArray("parts");
+                    for (int i = 0; parts != null && i < parts.length(); i++) {
+                        JSONObject d = parts.getJSONObject(i).optJSONObject("inlineData");
+                        if (d == null) continue;
+                        byte[] pcm = Base64.decode(d.optString("data"), Base64.DEFAULT);
+                        // tanaffusdan keyingi yangi ovoz bo'lagi — tilini yangidan aniqlaymiz
+                        if (now - lastAudio[k] > 700) { freshAfter[k] = lastAudio[k]; segOk[k] = false; hold[k].reset(); holdT[k] = now; }
+                        lastAudio[k] = now;
+                        hold[k].write(pcm, 0, pcm.length);
                     }
+                    // Qaror: shu bo'lakdan keyin kelgan til ma'lumoti bo'yicha
+                    String lg = curLang(k);
+                    boolean wanted;
+                    if (!lg.isEmpty()) {
+                        boolean isUz = lg.startsWith("uz");
+                        wanted = toUz ? !isUz : isUz;
+                    } else {
+                        // til hali noma'lum: 2.5 s kutamiz, keyin A eshittiradi, B jim
+                        wanted = toUz && hold[k].size() > 0 && now - holdT[k] > 2500;
+                        if (!wanted) { if (toUz ? false : now - holdT[k] > 2500) hold[k].reset(); }
+                    }
+                    if (hold[k].size() > 0 && (!lg.isEmpty() || wanted)) {
+                        if (wanted) { byte[] b = hold[k].toByteArray(); (toUz ? pA : pB).write(b); segOk[k] = true; }
+                        hold[k].reset();
+                    }
+                    if (!lg.isEmpty() && !wanted) segOk[k] = false;
                     if ((sc.optBoolean("turnComplete") || sc.optBoolean("generationComplete") || out.length() > 140) && out.length() > 0) {
-                        if (wanted) cb.text(!toUz, in.toString().trim(), out.toString().trim());
+                        String lgt = curLang(toUz ? 0 : 1);
+                        boolean show = lgt.isEmpty() ? toUz : (toUz != lgt.startsWith("uz"));
+                        if (show) cb.text(!toUz, in.toString().trim(), out.toString().trim());
                         in.setLength(0); out.setLength(0);
                     }
                 } catch (Exception e) { }
@@ -128,6 +154,27 @@ public class Live {
         });
         ref[0].connect(url);
         return ref[0];
+    }
+
+    /** Shu ovoz bo'lagi uchun yangi (tanaffusdan keyingi) til ma'lumoti, yo'q bo'lsa "" */
+    private String curLang(int k) {
+        long f = freshAfter[k];
+        if (langAt[k] > f && !lang[k].isEmpty()) return lang[k];
+        if (sLangAt > f && !sLang.isEmpty()) return sLang;
+        return "";
+    }
+
+    /** languageCode bo'lsa o'sha; bo'lmasa matndan taxmin */
+    private String detect(String lc, String t) {
+        lc = lc == null ? "" : lc.trim().toLowerCase();
+        if (!lc.isEmpty() && !lc.startsWith("und")) return lc;
+        if (t == null || t.trim().length() < 3) return "";
+        String s = " " + t.toLowerCase() + " ";
+        int cyr = 0, lat = 0;
+        for (char c : s.toCharArray()) { if (c >= '\u0400' && c <= '\u04FF') cyr++; else if (c >= 'a' && c <= 'z') lat++; }
+        if (cyr > lat) return other.startsWith("uz") ? "" : (other.equals("ru") || other.equals("kk") || other.equals("tg") ? other : "ru");
+        if (s.matches(".*(o'|g'|o‘|g‘|oʻ|gʻ| va | men | sen | bu | nima | qanday | kerak | yo'q | ha | emas | uchun | bilan |mi\\?| bor ).*")) return "uz";
+        return "";
     }
 
     private void connectLater(String reason) {
@@ -161,7 +208,11 @@ public class Live {
             if (!mute) { for (int i = 0; i < chunk; i++) { bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); } src = bytes; }
             String msg = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(src, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
             if (wsA != null && wsA.alive()) wsA.send(msg);
-            if (wsB != null && wsB.alive()) wsB.send(msg);
+            // Ko'zoynak karnayi o'zbekcha tarjimani aytayotganda mikrofon uni yana eshitadi —
+            // B ga (o'zbekcha → chet til) jimlik yuboramiz, aks holda gap qaytariladi
+            String msgB = msg;
+            if (!mute && pA != null && pA.busy()) msgB = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(silence, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
+            if (wsB != null && wsB.alive()) wsB.send(msgB);
             if ((wsA == null || !wsA.alive()) && (wsB == null || !wsB.alive())) { try { Thread.sleep(50); } catch (Exception e) { } }
         }
         try { ar.stop(); ar.release(); } catch (Exception e) { }
@@ -206,7 +257,7 @@ public class Live {
         }
 
         /** Tarjima hali aytilyaptimi (+350 ms zaxira). */
-        boolean busy() { return System.currentTimeMillis() < playEnd + 350; }
+        boolean busy() { return System.currentTimeMillis() < playEnd + 600; }
 
         void release() { try { t.stop(); t.release(); } catch (Exception e) { } }
     }
