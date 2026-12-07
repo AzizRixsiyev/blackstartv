@@ -11,7 +11,7 @@
 
 const DAY = 86400000;
 const TRIAL_DAYS = 365;         // hozircha 1 yil bepul
-const DAILY_AI = 80;            // kunlik AI so'rovlar chegarasi
+const DAILY_AI = 2000;          // kunlik AI so'rovlar chegarasi (avto suhbat bo'laklari ham hisoblanadi)
 // Modellar ro'yxati: birinchisi yopilgan bo'lsa, keyingisi avtomatik ishlatiladi (MODEL / TTS_MODEL sozlamasi bilan almashtirsa bo'ladi)
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
@@ -34,7 +34,7 @@ export default {
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
       if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07j" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07k" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -265,7 +265,7 @@ async function tts(a, b) {
   const ck = "t:" + (b.lang || "uz") + ":" + await sha(text);
   const cached = await E.KZ.get(ck);
   if (cached) return json({ ok: 1, wav: cached });
-  const j = await gemini([{ text: "Read aloud naturally, warm clear voice:\n" + text }], TTS_MODEL, {
+  const j = await gemini([{ text }], TTS_MODEL, {
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: b.voice === "f" ? "Kore" : "Charon" } } } },
   });
   const pcm = (j.candidates || [])[0]?.content?.parts?.find(p => p.inlineData || p.inline_data);

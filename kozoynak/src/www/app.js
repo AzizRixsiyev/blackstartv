@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 9;
+const APP_VERSION = 10;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -259,7 +259,7 @@ SCREENS.translate = {
     el.innerHTML = `
       <div class="card" style="padding:10px"><label>Suhbatdosh tili</label>
         <div id="lch">${LANGS.filter(l => l[0] !== "uz").map(l => `<span class="chip ${l[0] === other() ? "on" : ""}" data-l="${l[0]}">${l[2]} ${l[1]}</span>`).join("")}</div></div>
-      <button class="btn big" id="cv" style="background:#1f6f3a;color:#fff">🔁 Avto suhbat — tugmasiz</button>
+      <button class="btn big" id="cv" style="background:#1f6f3a;color:#fff">🔁 Jonli tarjima — tugmasiz</button>
       <p class="mut" id="cvh">Yoqing va telefonni o'rtaga qo'ying: kim gapirsa, ilova tilini o'zi aniqlaydi. Chet tildagi gap ko'zoynakda o'zbekcha eshitiladi, sizning gapingiz telefon karnayidan tarjima qilinadi. Ko'zoynakda: sensorni <b>uzoq bosish</b> — yoqish/o'chirish.</p>
       <div class="row">
         <button class="btn big" id="me">🇺🇿 Men gapiraman</button>
@@ -295,7 +295,7 @@ SCREENS.translate = {
         else say(t.text, to);                                             // sizga: ko'zoynakda o'zbekcha
       }, who !== "me");
     };
-    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Avto suhbatni to'xtatish" : "🔁 Avto suhbat — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
+    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Avto suhbatni to'xtatish" : "🔁 Jonli tarjima — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
     cvDraw(A && A.convoOn && A.convoOn());
     $("#cv").onclick = () => { if (!A) return; const on = !(A.convoOn && A.convoOn()); perms("mic,bt,notify", () => { A.convo(on); cvDraw(on); }); };
     window.onConvoState = st => cvDraw(st === "1");

@@ -227,6 +227,8 @@ public class GlassService extends Service {
 
     public void toggleConvo() { setConvo(!convo); }
 
+    private Live live;
+
     public void setConvo(boolean on) {
         if (on == convo) return;
         convo = on;
@@ -236,18 +238,35 @@ public class GlassService extends Service {
         if (front != null) front.js("onConvoState", on ? "1" : "0");
         if (on) {
             spk.setOnDone(() -> h.post(this::playNext));
-            stream = new Stream(new Stream.Cb() {
-                public void segment(final byte[] wav) { net.submit(() -> process(wav)); }
-                public void level(boolean speaking) { }
+            spk.speak("Jonli tarjima yoqildi", "uz");
+            // 1-yo'l: Google jonli tarjimasi (tabiiy ovoz, uzluksiz). Ishlamasa — 2-yo'l: bo'lak-bo'lak tarjima.
+            live = new Live(this, new Live.Cb() {
+                public void state(String st) { }
+                public void text(boolean mine, String heard, String tr) {
+                    if (front != null) front.js("onConvo", Bridge.q(mine ? "me" : "th") + "," + Bridge.q(heard) + "," + Bridge.q(tr));
+                }
+                public void failed(String why) { h.post(() -> { if (convo) startChunked(); }); }
             });
-            stream.start();
-            spk.speak("Avto tarjima yoqildi", "uz");
+            h.postDelayed(() -> { if (convo && live != null) live.start(p().getString("otherLang", "en")); }, 1500);
         } else {
+            if (live != null) live.stop();
+            live = null;
             if (stream != null) stream.stop();
             stream = null;
             spk.setOnDone(null);
-            spk.speak("Avto tarjima o'chirildi", "uz");
+            spk.speak("Jonli tarjima o'chirildi", "uz");
         }
+    }
+
+    /** Zaxira yo'l: gapni bo'laklab serverga yuborish. */
+    private void startChunked() {
+        if (live != null) live.stop();
+        live = null;
+        stream = new Stream(new Stream.Cb() {
+            public void segment(final byte[] wav) { net.submit(() -> process(wav)); }
+            public void level(boolean speaking) { }
+        });
+        stream.start();
     }
 
     /** Har bir bo'lak: tarjima (+ kerak bo'lsa tabiiy ovoz) — yozish bu paytda davom etadi. */
