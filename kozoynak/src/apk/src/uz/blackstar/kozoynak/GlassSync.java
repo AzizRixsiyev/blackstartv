@@ -67,7 +67,10 @@ public class GlassSync {
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic wr;
     private final Semaphore writeDone = new Semaphore(0);
-    private final CountDownLatch ready = new CountDownLatch(1);
+    private volatile CountDownLatch ready = new CountDownLatch(1);
+    private volatile int lastStatus = 0;
+    private volatile BluetoothGattCharacteristic pendingWr;
+    private volatile String why = "";
     private volatile boolean connected = false;
     private volatile String ssid = null, psk = null, nak = null;
     private volatile boolean acked = false;
@@ -103,9 +106,17 @@ public class GlassSync {
         String name = dev.getName() == null ? "" : dev.getName();
         Net.prefs(ctx).edit().putString("glassBle", dev.getAddress()).putString("glassBleName", name).apply();
 
-        cb.status("🔗 Ulanmoqda: " + name);
-        gatt = dev.connectGatt(ctx, false, gattCb, BluetoothDevice.TRANSPORT_LE);
-        if (!ready.await(20, TimeUnit.SECONDS) || wr == null) throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi");
+        // Bluetooth aloqa: 133 kabi vaqtinchalik xatolarda 4 martagacha qayta urinadi
+        for (int attempt = 1; attempt <= 4 && wr == null; attempt++) {
+            cb.status("🔗 Ulanmoqda: " + name + (attempt > 1 ? " (" + attempt + "-urinish)" : ""));
+            ready = new CountDownLatch(1); why = ""; lastStatus = 0;
+            try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Exception e) { }
+            gatt = null;
+            if (attempt > 1) Thread.sleep(1500);
+            gatt = dev.connectGatt(ctx, attempt >= 3, gattCb, BluetoothDevice.TRANSPORT_LE);
+            ready.await(attempt >= 3 ? 25 : 15, TimeUnit.SECONDS);
+        }
+        if (wr == null) throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi (" + (why.isEmpty() ? "javob yo'q" : why) + "). Ko'zoynakni o'chirib yoqing va qayta bosing");
 
         cb.status("📶 Ko'zoynak Wi-Fi nuqtasi yoqilmoqda...");
         send(0x41, new byte[]{0x02, 0x01, 0x04, 0x02});
@@ -201,27 +212,37 @@ public class GlassSync {
 
     private final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
         @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
-            if (state == BluetoothProfile.STATE_CONNECTED) { connected = true; try { g.discoverServices(); } catch (SecurityException e) { } }
-            else if (state == BluetoothProfile.STATE_DISCONNECTED) { connected = false; ready.countDown(); }
+            lastStatus = status;
+            if (state == BluetoothProfile.STATE_CONNECTED) {
+                connected = true;
+                new Thread(() -> {
+                    try { Thread.sleep(600); g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH); Thread.sleep(200); if (!g.discoverServices()) { why = "xizmatlar so'rovi rad etildi"; ready.countDown(); } }
+                    catch (Exception e) { why = "ruxsat: " + e.getMessage(); ready.countDown(); }
+                }).start();
+            } else if (state == BluetoothProfile.STATE_DISCONNECTED) { connected = false; if (why.isEmpty()) why = "uzildi, kod " + status; ready.countDown(); }
         }
         @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
             BluetoothGattService s = g.getService(SVC);
-            if (s == null) { ready.countDown(); return; }
+            if (s == null) {
+                StringBuilder sb = new StringBuilder();
+                for (BluetoothGattService x : g.getServices()) { String u = x.getUuid().toString(); sb.append(u.substring(0, 8)).append(' '); }
+                why = "kerakli xizmat yo'q; bor: " + sb.toString().trim() + " (holat " + status + ")";
+                ready.countDown(); return;
+            }
             BluetoothGattCharacteristic n = s.getCharacteristic(NT);
             BluetoothGattCharacteristic w = s.getCharacteristic(WR);
+            if (w == null) { why = "yozish kanali yo'q"; ready.countDown(); return; }
             try {
                 if (n != null) {
                     g.setCharacteristicNotification(n, true);
                     BluetoothGattDescriptor d = n.getDescriptor(CCCD);
-                    if (d != null) { d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE); g.writeDescriptor(d); return; }
+                    if (d != null) { d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE); if (g.writeDescriptor(d)) { pendingWr = w; return; } }
                 }
             } catch (SecurityException e) { }
             wr = w; ready.countDown();
         }
         @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
-            BluetoothGattService s = g.getService(SVC);
-            wr = s == null ? null : s.getCharacteristic(WR);
-            ready.countDown();
+            wr = pendingWr; ready.countDown();
         }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) { writeDone.release(); }
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { onNotify(c.getValue()); }
