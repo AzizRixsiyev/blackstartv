@@ -81,6 +81,11 @@ public class GlassSync {
 
     public GlassSync(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
 
+    /** «Ko'zoynak rasmi»: ko'zoynak hozir rasmga oladi, faqat shu eng yangi rasm olinadi */
+    private boolean shot = false;
+    public volatile Uri newestPhoto = null;
+    public GlassSync shot() { shot = true; return this; }
+
     public static boolean busy() { return running; }
 
     public void start() {
@@ -120,6 +125,11 @@ public class GlassSync {
         }
         if (wr == null) throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi (" + (why.isEmpty() ? "javob yo'q" : why) + "). Ko'zoynakni o'chirib yoqing va qayta bosing");
 
+        if (shot) {
+            cb.status("📸 Ko'zoynak rasmga olmoqda...");
+            send(0x41, new byte[]{0x02, 0x01, 0x01});
+            Thread.sleep(3000);
+        }
         cb.status("📶 Ko'zoynak Wi-Fi nuqtasi yoqilmoqda...");
         send(0x41, new byte[]{0x02, 0x01, 0x04, 0x02});
         long t0 = System.currentTimeMillis();
@@ -153,6 +163,19 @@ public class GlassSync {
         SharedPreferences pr = Net.prefs(ctx);
         Set<String> seen = new HashSet<>(pr.getStringSet("glassSeen", new HashSet<String>()));
         List<String[]> fresh = new ArrayList<>();
+        if (shot) {
+            String[] best = null;
+            for (String[] f : files) if ("photo".equals(kind(f[1])) && (best == null || f[1].compareTo(best[1]) > 0)) best = f;
+            if (best == null) { exitTransfer(); throw new Exception("Ko'zoynakda rasm topilmadi"); }
+            cb.status("⬇️ Rasm olinmoqda...");
+            Uri u = download(net, best[0], best[1], "photo");
+            exitTransfer(); releaseNet();
+            if (u == null) throw new Exception("Rasmni yuklab bo'lmadi");
+            seen.add(best[1]); pr.edit().putStringSet("glassSeen", new HashSet<>(seen)).apply();
+            newestPhoto = u;
+            Thread.sleep(1500);   // internet qaytishi uchun
+            return 1;
+        }
         for (String[] f : files) if (!seen.contains(f[1])) fresh.add(f);
         if (fresh.isEmpty()) { exitTransfer(); return 0; }
 

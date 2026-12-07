@@ -172,17 +172,21 @@ public class Bridge implements Voice.Cb {
     @JavascriptInterface public void camera(String mode) { a.runOnUiThread(() -> a.takePhoto(mode)); }
     @JavascriptInterface public void gallery(String mode) { a.runOnUiThread(() -> a.pickPhoto(mode)); }
 
-    /** Ko'zoynak papkasidagi (yoki umuman) eng oxirgi rasm. */
+    /** Ko'zoynak hozir rasmga oladi va shu rasm to'g'ridan-to'g'ri olinadi (CyanGlasses'siz). */
     @JavascriptInterface
     public void lastPhoto(final String mode) {
-        new Thread(() -> {
-            String bucket = p().getString("bucket", "");
-            if (bucket.isEmpty()) { a.js("onPhotoError", q("Ko'zoynak rasmlari hali telefonga o'tmagan. CyanGlasses ilovasini o'rnatib, undagi «Import» ni bosing yoki Sozlamalarda ko'zoynak papkasini tanlang.")); return; }
-            Uri u = latest(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, bucket);
-            if (u == null) { a.js("onPhotoError", q("Ko'zoynak papkasida rasm yo'q. CyanGlasses ilovasida «Import» ni bosing.")); return; }
-            a.shotMode = mode;
-            a.sendPhoto(u);
-        }).start();
+        if (Build.VERSION.SDK_INT < 29) { a.js("onPhotoError", q("Android 10 yoki yangiroq kerak")); return; }
+        final GlassSync[] g = new GlassSync[1];
+        g[0] = new GlassSync(a, new GlassSync.Cb() {
+            public void status(String st) { a.js("onGlassSync", q(st) + ",0"); }
+            public void done(int n, String err) {
+                Uri u = g[0].newestPhoto;
+                if (u == null) { a.js("onPhotoError", q(err != null ? err : "Ko'zoynakdan rasm olinmadi")); return; }
+                a.shotMode = mode;
+                a.sendPhoto(u);
+            }
+        }).shot();
+        g[0].start();
     }
 
     Uri latest(Uri base, String bucket) {

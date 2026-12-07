@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 25;
+const APP_VERSION = 26;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -81,8 +81,10 @@ let photoCb = null;
 function getPhoto(src, mode, cb) {
   photoCb = cb;
   if (!A) return cb(null, "Faqat telefonda ishlaydi");
-  if (src === "cam") A.camera(mode); else if (src === "glass") A.lastPhoto(mode); else A.gallery(mode);
+  if (src === "cam") A.camera(mode); else if (src === "glass") perms("sync", () => A.lastPhoto(mode)); else A.gallery(mode);
 }
+// Ko'zoynak bilan ishlash holati (rasm olish, fayllarni olish) — alohida sahifa bo'lmasa qisqa xabar
+window.onGlassSync = (t, fin) => toast(t, fin ? 6000 : 2500);
 window.onPhoto = (mode, b64) => { const cb = photoCb; photoCb = null; cb && cb(b64); };
 window.onPhotoError = msg => { const cb = photoCb; photoCb = null; cb && cb(null, msg); };
 
@@ -414,7 +416,7 @@ SCREENS.photo = {
       ${m.lang ? `<label>${mode === "learn" ? "O'rganiladigan til" : "Qaysi tilga"}</label><select id="lg">${LANGS.filter(l => mode === "learn" ? l[0] !== "uz" : true).map(l => `<option value="${l[0]}" ${l[0] === (mode === "learn" ? tl() : "uz") ? "selected" : ""}>${l[2]} ${l[1]}</option>`).join("")}</select>` : ""}
       <div class="row"><button class="btn big" id="cam">📷 Kamera</button><button class="btn big sec" id="gl">👓 Ko'zoynak rasmi</button></div>
       <button class="btn sec" id="gal">🖼 Galereyadan tanlash</button>
-      <p class="mut">👓 Ko'zoynak kamerasi: qizil tugma bilan rasmga oling → CyanGlasses ilovasida «Import». Rasm telefonga tushishi bilan ilova o'zi tahlil qilib, ko'zoynakda ovozda aytadi (Sozlamalar → «Ko'zoynak rasmlarini avtomatik tahlil qilish»).</p>
+      <p class="mut">👓 «Ko'zoynak rasmi» ni bosing — ko'zoynak o'zi rasmga oladi, rasm 15–30 soniyada telefonga keladi va tahlil qilinadi. Telefon ko'zoynak Wi-Fi'siga ulanishni so'rasa — «Подключиться». CyanGlasses kerak emas.</p>
       <div class="card" id="res" style="display:none"><img id="img" style="width:100%;border-radius:10px;margin-bottom:10px"><div class="out" id="out"></div>
         <div class="row" style="margin-top:8px"><button class="btn sec" id="rep">🔊 Qayta o'qish</button><button class="btn sec" id="stp">⏹ To'xtatish</button></div>
         ${mode === "learn" ? '<button class="btn" id="pron">🎙 Talaffuzimni tekshir</button><div class="out" id="pr"></div>' : ""}
@@ -478,7 +480,7 @@ SCREENS.gsync = {
       </div>`;
     $("#gtg").onchange = e => A && A.set("glassToTg", e.target.checked ? "1" : "0");
     const draw = busy => { const b = $("#gs"); b.disabled = busy; b.textContent = busy ? "⏳ Olinmoqda..." : "📥 Hozir olish"; };
-    window.onGlassSync = (t, fin) => { const h = $("#gsh"); if (h) h.innerHTML = esc(t).replace(/\n/g, "<br>"); if (fin) { draw(false); toast(t, 6000); } };
+    window.onGlassSync = (t, fin) => { const h = $("#gsh"); if (!h) return toast(t, fin ? 6000 : 2500); if (h) h.innerHTML = esc(t).replace(/\n/g, "<br>"); if (fin) { draw(false); toast(t, 6000); } };
     draw(!!(A && A.glassSyncBusy && A.glassSyncBusy()));
     $("#gs").onclick = () => {
       if (!A || !A.glassSync) return toast("Ilovani yangilang");
