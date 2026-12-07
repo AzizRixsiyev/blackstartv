@@ -30,6 +30,7 @@ public class Live {
     private String other = "en";
     private final StringBuilder inA = new StringBuilder(), outA = new StringBuilder(), inB = new StringBuilder(), outB = new StringBuilder();
     private int retries = 0;
+    private volatile String langA = "", langB = "";   // har bir oqim eshitgan gap tili
 
     public Live(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
 
@@ -93,18 +94,26 @@ public class Live {
                     if (sc == null) return;
                     StringBuilder in = toUz ? inA : inB, out = toUz ? outA : outB;
                     JSONObject it = sc.optJSONObject("inputTranscription"), ot = sc.optJSONObject("outputTranscription");
-                    if (it != null) in.append(it.optString("text"));
+                    if (it != null) {
+                        in.append(it.optString("text"));
+                        String lc = it.optString("languageCode", "");
+                        if (!lc.isEmpty()) { if (toUz) langA = lc; else langB = lc; }
+                    }
+                    // Faqat kerakli yo'nalish: A — chet tildagi gap (o'zbekcha emas), B — o'zbekcha gap
+                    String lg = toUz ? langA : langB;
+                    boolean isUz = lg.toLowerCase().startsWith("uz");
+                    boolean wanted = toUz ? !isUz : isUz;
                     if (ot != null) out.append(ot.optString("text"));
                     JSONObject mt = sc.optJSONObject("modelTurn");
                     if (mt != null) {
                         JSONArray parts = mt.optJSONArray("parts");
                         for (int i = 0; parts != null && i < parts.length(); i++) {
                             JSONObject d = parts.getJSONObject(i).optJSONObject("inlineData");
-                            if (d != null) (toUz ? pA : pB).write(Base64.decode(d.optString("data"), Base64.DEFAULT));
+                            if (d != null && wanted) (toUz ? pA : pB).write(Base64.decode(d.optString("data"), Base64.DEFAULT));
                         }
                     }
                     if ((sc.optBoolean("turnComplete") || sc.optBoolean("generationComplete") || out.length() > 140) && out.length() > 0) {
-                        cb.text(!toUz, in.toString().trim(), out.toString().trim());
+                        if (wanted) cb.text(!toUz, in.toString().trim(), out.toString().trim());
                         in.setLength(0); out.setLength(0);
                     }
                 } catch (Exception e) { }
@@ -139,12 +148,14 @@ public class Live {
         byte[] bytes = new byte[chunk * 2];
         byte[] silence = new byte[chunk * 2];
         boolean wasMute = false;
+        long muteSince = 0;
         cb.state("on");
         while (on) {
             int n = 0;
             while (n < chunk && on) { int r = ar.read(buf, n, chunk - n); if (r <= 0) break; n += r; }
             if (n < chunk) continue;
             boolean mute = pB != null && pB.loudOnPhone && pB.busy();
+            if (mute) { if (muteSince == 0) muteSince = System.currentTimeMillis(); if (System.currentTimeMillis() - muteSince > 12000) mute = false; } else muteSince = 0;
             if (mute != wasMute) { wasMute = mute; cb.state(mute ? "speak" : "on"); }
             byte[] src = silence;
             if (!mute) { for (int i = 0; i < chunk; i++) { bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); } src = bytes; }
