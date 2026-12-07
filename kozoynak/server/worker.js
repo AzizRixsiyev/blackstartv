@@ -33,7 +33,7 @@ export default {
       const p = url.pathname;
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07c" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07d" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -197,6 +197,19 @@ async function ai(a, b) {
   if (!pr) return json({ error: "mode" }, 400);
   const stop = await useQuota(a);
   if (stop) return json({ error: "quota", msg: stop }, 402);
+  // Ovozli so'rov: avval eshitganini yozib, keyin vazifani bajaradi (bitta chaqiruvda)
+  if (b.audio && ["translate", "assistant", "pron"].includes(mode)) {
+    const to = L(b.to || "uz"), from = b.from && b.from !== "auto" ? L(b.from) : "noma'lum";
+    const task = mode === "translate" ? `"text" — aytilgan gapning ${to} tilidagi tarjimasi (faqat tarjima, izohsiz).`
+      : mode === "assistant" ? `"text" — savolga o'zbek tilida qisqa, foydali javob (3-5 gap, markdown yo'q). Sen Black Star aqlli ko'zoynagining ovozli yordamchisisan.`
+      : `"text" — o'quvchi ${to} tilida "${b.target}" deb aytmoqchi edi; talaffuzga o'zbekcha 1-2 gapda baho ber.`;
+    const p2 = `Audioda odam gapiryapti (taxminiy tili: ${from}). JSON qaytar: "heard" — eshitilgan gap asl tilida aynan yozilgani; ${task} Agar nutq eshitilmasa, "heard" bo'sh bo'lsin va "text" = "Eshitilmadi, qaytadan gapiring".`;
+    const j = await gemini([{ text: p2 }, { inline_data: { mime_type: clean(b.audioType, 30) || "audio/mp4", data: String(b.audio).replace(/^data:[^,]+,/, "") } }], MODEL,
+      { generationConfig: { temperature: 0.2, responseMimeType: "application/json" } });
+    let o = {};
+    try { o = JSON.parse(textOf(j).replace(/^```(json)?|```$/g, "")); } catch (e) { o = { heard: "", text: textOf(j) }; }
+    return json({ ok: 1, heard: String(o.heard || ""), text: String(o.text || "Eshitilmadi, qaytadan gapiring") });
+  }
   const parts = [{ text: pr }];
   if (b.image) parts.push({ inline_data: { mime_type: "image/jpeg", data: String(b.image).replace(/^data:[^,]+,/, "") } });
   if (b.audio) parts.push({ inline_data: { mime_type: clean(b.audioType, 30) || "audio/mp4", data: String(b.audio).replace(/^data:[^,]+,/, "") } });

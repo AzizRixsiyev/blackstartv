@@ -72,33 +72,91 @@ public class Voice implements RecognitionListener {
         sco = false;
     }
 
+    // ---------------- ovozni yozib olish (serverdagi AI tushunadi) ----------------
+    private android.media.MediaRecorder rec;
+    private java.io.File recFile;
+    private Runnable poll;
+    private long t0, lastLoud;
+    private boolean heard;
+    private int floor;
+
+    /** Gapni yozib oladi: gap tugagach (1,3 soniya jimlik) o'zi to'xtaydi va base64 audio qaytaradi. */
     public void listen(final String lang, final Cb c) {
         ui.post(() -> {
             cancelNow();
             cb = c;
-            if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { c.error("Telefonda nutqni tanish xizmati yo'q (Google ilovasini o'rnating)"); return; }
             micOn();
-            sr = SpeechRecognizer.createSpeechRecognizer(ctx);
-            sr.setRecognitionListener(this);
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag(lang));
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag(lang));
-            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L);
-            // sco ulanishi uchun biroz kutamiz
-            ui.postDelayed(() -> { try { if (sr != null) sr.startListening(i); } catch (Exception e) { c.error("Mikrofon band"); } }, sco ? 600 : 0);
+            ui.postDelayed(() -> begin(), sco ? 700 : 0);
         });
+    }
+
+    private void begin() {
+        try {
+            recFile = new java.io.File(ctx.getCacheDir(), "gap.m4a");
+            rec = new android.media.MediaRecorder();
+            rec.setAudioSource(sco ? android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION : android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION);
+            rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
+            rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+            rec.setAudioChannels(1);
+            rec.setAudioSamplingRate(16000);
+            rec.setAudioEncodingBitRate(32000);
+            rec.setOutputFile(recFile.getAbsolutePath());
+            rec.prepare();
+            rec.start();
+        } catch (Exception e) {
+            rec = null; Cb c = cb; cb = null; micOff();
+            if (c != null) c.error("Mikrofonni ochib bo'lmadi. Mikrofonga ruxsat bering.");
+            return;
+        }
+        t0 = System.currentTimeMillis(); lastLoud = t0; heard = false; floor = 0;
+        if (cb != null) cb.partial("🎙 Gapiring...");
+        poll = new Runnable() { public void run() { tick(); } };
+        ui.postDelayed(poll, 150);
+    }
+
+    private void tick() {
+        if (rec == null) return;
+        long now = System.currentTimeMillis();
+        int amp = 0;
+        try { amp = rec.getMaxAmplitude(); } catch (Exception e) { }
+        if (now - t0 < 450) { floor = Math.max(floor, amp); ui.postDelayed(poll, 150); return; }
+        int thr = Math.max(1800, floor * 2 + 600);
+        if (amp > thr) { lastLoud = now; if (!heard && cb != null) cb.partial("🎙 Eshityapman..."); heard = true; }
+        if (heard && now - lastLoud > 1300) { finish(true); return; }
+        if (!heard && now - t0 > 7000) { finish(false); return; }
+        if (now - t0 > 25000) { finish(true); return; }
+        ui.postDelayed(poll, 150);
+    }
+
+    /** Foydalanuvchi o'zi to'xtatsa — yozilganini yuboradi. */
+    public void done() { ui.post(() -> { if (rec != null) finish(true); }); }
+
+    private void finish(boolean send) {
+        if (poll != null) ui.removeCallbacks(poll);
+        boolean ok = true;
+        try { rec.stop(); } catch (Exception e) { ok = false; }
+        try { rec.release(); } catch (Exception e) { }
+        rec = null;
+        micOff();
+        final Cb c = cb; cb = null;
+        if (c == null) return;
+        if (!send || !ok) { c.error("Eshitilmadi, qaytadan gapiring"); return; }
+        try {
+            byte[] d = Net.bytes(new java.io.FileInputStream(recFile), 4L * 1024 * 1024);
+            if (d.length < 2000) { c.error("Eshitilmadi, qaytadan gapiring"); return; }
+            c.result(android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP));
+        } catch (Exception e) { c.error("Yozuvni o'qib bo'lmadi"); }
     }
 
     public void cancel() { ui.post(this::cancelNow); }
 
     private void cancelNow() {
+        if (poll != null) ui.removeCallbacks(poll);
+        if (rec != null) { try { rec.stop(); } catch (Exception e) { } try { rec.release(); } catch (Exception e) { } rec = null; }
         if (sr != null) { try { sr.cancel(); sr.destroy(); } catch (Exception e) { } sr = null; }
+        cb = null;
         micOff();
     }
-
-    private void finish() { ui.post(this::cancelNow); }
 
     @Override public void onReadyForSpeech(Bundle p) { }
     @Override public void onBeginningOfSpeech() { }
@@ -114,14 +172,14 @@ public class Voice implements RecognitionListener {
 
     @Override public void onResults(Bundle b) {
         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        Cb c = cb; cb = null; finish();
+        Cb c = cb; cb = null; cancel();
         if (c == null) return;
         if (r == null || r.isEmpty() || r.get(0).trim().isEmpty()) c.error("Eshitilmadi, qaytadan gapiring");
         else c.result(r.get(0));
     }
 
     @Override public void onError(int e) {
-        Cb c = cb; cb = null; finish();
+        Cb c = cb; cb = null; cancel();
         if (c == null) return;
         String m;
         switch (e) {

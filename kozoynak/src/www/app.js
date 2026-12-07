@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 4;
+const APP_VERSION = 5;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -60,6 +60,19 @@ window.onSpeakEnd = () => { speaking = false; };
 let listenCb = null;
 function listen(lang, cb) { listenCb = cb; if (!A) { cb("error", "Faqat telefonda ishlaydi"); return; } A.listen(lang); }
 window.onListen = (kind, text) => { const cb = listenCb; if (kind !== "partial") listenCb = null; cb && cb(kind, text); };
+
+// Gapni yozib serverga yuboradi: {heard, text} qaytaradi
+function hear(lang, onStatus, done) {
+  listen(lang, async (k, t) => {
+    if (k === "partial") { onStatus && onStatus(t); return; }
+    if (k === "error") { done({ err: t }); return; }
+    done({ audio: t });
+  });
+}
+async function askAudio(audio, params) {
+  try { return await call("/ai", Object.assign({ audio, audioType: "audio/mp4" }, params)); }
+  catch (e) { return { err: e.message }; }
+}
 
 let photoCb = null;
 function getPhoto(src, mode, cb) {
@@ -255,21 +268,24 @@ SCREENS.translate = {
     draw();
     $("#lch").onclick = e => { const l = e.target.dataset.l; if (!l) return; A && A.set("otherLang", l); go("translate", null, true); };
     $("#clr").onclick = () => { hist.length = 0; ls.set("trHist", hist); draw(); };
+    let busy = false;
     const run = who => {
+      if (busy) { A && A.doneListen(); return; }
       const from = who === "me" ? "uz" : other(), to = who === "me" ? other() : "uz";
       const b = $(who === "me" ? "#me" : "#th");
-      stopSay();
-      b.classList.add("red"); b.textContent = "🎙 Tinglayapman...";
-      listen(from, async (k, t) => {
-        if (k === "partial") { $("#hint").textContent = t; return; }
-        b.classList.remove("red"); b.textContent = who === "me" ? "🇺🇿 Men gapiraman" : FL(other()) + " U gapiradi";
-        if (k === "error") { $("#hint").textContent = t; toast(t); return; }
+      const label = who === "me" ? "🇺🇿 Men gapiraman" : FL(other()) + " U gapiradi";
+      stopSay(); busy = true;
+      b.classList.add("red"); b.textContent = "🎙 Gapiring... (tugatish uchun bosing)";
+      hear(from, st => { $("#hint").textContent = st; }, async r => {
+        busy = false; b.classList.remove("red"); b.textContent = label;
+        if (r.err) { $("#hint").textContent = r.err; toast(r.err); return; }
         $("#hint").innerHTML = '<span class="spin"></span>Tarjima qilinmoqda...';
-        const tr = await translate(t, from, to);
-        $("#hint").textContent = tr.offline ? "📴 Internetsiz: avval saqlangan tarjima" : "";
-        if (!tr.text) return toast(tr.err || "Tarjima bo'lmadi");
-        hist.push({ who: who === "me" ? "me" : "th", from, to, src: t, tr: tr.text }); ls.set("trHist", hist.slice(-60)); draw();
-        say(tr.text, to);
+        const t = await askAudio(r.audio, { mode: "translate", from, to });
+        $("#hint").textContent = "";
+        if (t.err || !t.text) return toast(t.err || "Tarjima bo'lmadi");
+        if (!t.heard) { $("#hint").textContent = t.text; return; }
+        hist.push({ who: who === "me" ? "me" : "th", from, to, src: t.heard, tr: t.text }); ls.set("trHist", hist.slice(-60)); draw();
+        say(t.text, to);
       });
     };
     $("#me").onclick = () => run("me");
@@ -314,14 +330,19 @@ SCREENS.assistant = {
       try { const r = await call("/ai", { mode: "assistant", text: q }); $("#a").textContent = r.text; sayUz(r.text); }
       catch (e) { $("#a").textContent = e.message; }
     };
+    let busy = false;
     const start = () => {
-      if (listenCb) { A.stopListen(); listenCb = null; $("#mic").classList.remove("on"); return; }
-      stopSay(); $("#mic").classList.add("on");
-      listen("uz", (k, t) => {
-        if (k === "partial") { $("#q").textContent = t; return; }
-        $("#mic").classList.remove("on");
-        if (k === "error") { $("#q").textContent = t; return; }
-        ask(t);
+      if (busy) { A && A.doneListen(); return; }
+      stopSay(); busy = true; $("#mic").classList.add("on");
+      hear("uz", st => { $("#q").textContent = st; }, async r => {
+        busy = false; $("#mic").classList.remove("on");
+        if (r.err) { $("#q").textContent = r.err; return; }
+        $("#q").textContent = "❓ ...";
+        $("#a").innerHTML = '<span class="spin"></span>O\'ylayapman...';
+        const t = await askAudio(r.audio, { mode: "assistant", from: "uz" });
+        if (t.err) { $("#a").textContent = t.err; return; }
+        $("#q").textContent = "❓ " + (t.heard || "");
+        $("#a").textContent = t.text; sayUz(t.text);
       });
     };
     $("#mic").onclick = start;
@@ -375,12 +396,11 @@ SCREENS.photo = {
       if (!word) return;
       const to = $("#lg").value;
       $("#pr").textContent = "🎙 \"" + word + "\" deb ayting...";
-      listen(to, async (k, t) => {
-        if (k === "partial") return;
-        if (k === "error") { $("#pr").textContent = t; return; }
+      hear(to, null, async r => {
+        if (r.err) { $("#pr").textContent = r.err; return; }
         $("#pr").innerHTML = '<span class="spin"></span>';
-        try { const r = await call("/ai", { mode: "pron", text: t, target: word, to }); $("#pr").textContent = r.text; sayUz(r.text); }
-        catch (e) { $("#pr").textContent = e.message; }
+        const t = await askAudio(r.audio, { mode: "pron", target: word, to, from: to });
+        $("#pr").textContent = t.err || t.text; if (!t.err) sayUz(t.text);
       });
     };
     me.onButton = n => { if (n === 1) { run("glass"); return true; } return false; };

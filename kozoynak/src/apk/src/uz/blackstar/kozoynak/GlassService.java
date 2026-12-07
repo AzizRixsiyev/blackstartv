@@ -203,15 +203,15 @@ public class GlassService extends Service {
         voice.listen(lang, new Voice.Cb() {
             public void partial(String t) { }
             public void error(String m) { busy = false; speakAuto(m); }
-            public void result(final String t) {
+            public void result(final String audio) {
                 new Thread(() -> {
                     try {
-                        JSONObject b = new JSONObject().put("mode", mode).put("text", t).put("from", lang).put("to", to == null ? "uz" : to);
+                        JSONObject b = new JSONObject().put("mode", mode).put("audio", audio).put("audioType", "audio/mp4").put("from", lang).put("to", to == null ? "uz" : to);
                         JSONObject r = Net.post(GlassService.this, "/ai", b);
                         busy = false;
                         if (r == null) { speakAuto("Internet yoki server bilan aloqa yo'q"); return; }
                         String ans = r.optString("text", r.optString("msg", "Javob kelmadi"));
-                        if ("translate".equals(mode) && to != null) spk.speak(ans, to); else speakAuto(ans);
+                        if ("translate".equals(mode) && to != null && !"uz".equals(to)) spk.speak(ans, to); else speakAuto(ans);
                     } catch (Exception e) { busy = false; }
                 }).start();
             }
