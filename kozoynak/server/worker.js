@@ -31,7 +31,7 @@ export default {
       const p = url.pathname;
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
-      if (p === "/version") return json({ ok: 1 });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07b" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
