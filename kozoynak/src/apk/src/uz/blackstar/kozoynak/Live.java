@@ -138,16 +138,20 @@ public class Live {
         short[] buf = new short[chunk];
         byte[] bytes = new byte[chunk * 2];
         byte[] silence = new byte[chunk * 2];
+        boolean wasMute = false;
+        cb.state("on");
         while (on) {
             int n = 0;
             while (n < chunk && on) { int r = ar.read(buf, n, chunk - n); if (r <= 0) break; n += r; }
             if (n < chunk) continue;
             boolean mute = pB != null && pB.loudOnPhone && pB.busy();
+            if (mute != wasMute) { wasMute = mute; cb.state(mute ? "speak" : "on"); }
             byte[] src = silence;
             if (!mute) { for (int i = 0; i < chunk; i++) { bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); } src = bytes; }
             String msg = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(src, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
             if (wsA != null && wsA.alive()) wsA.send(msg);
             if (wsB != null && wsB.alive()) wsB.send(msg);
+            if ((wsA == null || !wsA.alive()) && (wsB == null || !wsB.alive())) { try { Thread.sleep(50); } catch (Exception e) { } }
         }
         try { ar.stop(); ar.release(); } catch (Exception e) { }
     }
@@ -179,15 +183,19 @@ public class Live {
             t.play();
         }
 
+        private volatile long playEnd = 0;
+
+        /** Ovoz yozilganda tugash vaqtini hisoblaymiz (ijro holatiga bog'liq emas — qotib qolmaydi). */
         synchronized void write(byte[] pcm) {
-            try { t.write(pcm, 0, pcm.length); written += pcm.length / 2; lastWrite = System.currentTimeMillis(); } catch (Exception e) { }
+            long now = System.currentTimeMillis();
+            long dur = pcm.length / 2 * 1000L / 24000;
+            playEnd = Math.max(playEnd, now) + dur;
+            lastWrite = now;
+            try { t.write(pcm, 0, pcm.length); written += pcm.length / 2; } catch (Exception e) { }
         }
 
-        /** Hali ijro etilmagan ovoz bormi (+300 ms zaxira). */
-        boolean busy() {
-            try { return written - (t.getPlaybackHeadPosition() & 0xffffffffL) > 0 || System.currentTimeMillis() - lastWrite < 300; }
-            catch (Exception e) { return false; }
-        }
+        /** Tarjima hali aytilyaptimi (+350 ms zaxira). */
+        boolean busy() { return System.currentTimeMillis() < playEnd + 350; }
 
         void release() { try { t.stop(); t.release(); } catch (Exception e) { } }
     }

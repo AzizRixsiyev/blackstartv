@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -295,7 +295,7 @@ SCREENS.translate = {
         else say(t.text, to);                                             // sizga: ko'zoynakda o'zbekcha
       }, who !== "me");
     };
-    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Avto suhbatni to'xtatish" : "🔁 Jonli tarjima — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
+    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Jonli tarjimani to'xtatish" : "🔁 Jonli tarjima — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
     const liveOn = () => !!(A && A.liveOn && A.liveOn());
     cvDraw(liveOn());
     $("#cv").onclick = () => {
