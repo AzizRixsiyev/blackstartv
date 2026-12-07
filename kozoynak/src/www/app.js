@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -130,7 +130,7 @@ function status() {
 window.onGlassButton = n => {
   n = +n;
   if (cur && cur.onButton && cur.onButton(n)) return;
-  if (n >= 2) go("translate", { auto: "me" });
+  if (n >= 2) go("translate");
   else go("assistant", { auto: 1 });
 };
 window.onAutoPhoto = t => { toast("👓 " + t, 9000); };
@@ -259,6 +259,8 @@ SCREENS.translate = {
     el.innerHTML = `
       <div class="card" style="padding:10px"><label>Suhbatdosh tili</label>
         <div id="lch">${LANGS.filter(l => l[0] !== "uz").map(l => `<span class="chip ${l[0] === other() ? "on" : ""}" data-l="${l[0]}">${l[2]} ${l[1]}</span>`).join("")}</div></div>
+      <button class="btn big" id="cv" style="background:#1f6f3a;color:#fff">🔁 Avto suhbat — tugmasiz</button>
+      <p class="mut" id="cvh">Yoqing va telefonni o'rtaga qo'ying: kim gapirsa, ilova tilini o'zi aniqlaydi. Chet tildagi gap ko'zoynakda o'zbekcha eshitiladi, sizning gapingiz telefon karnayidan tarjima qilinadi. Ko'zoynakda: sensorni <b>uzoq bosish</b> — yoqish/o'chirish.</p>
       <div class="row">
         <button class="btn big" id="me">🇺🇿 Men gapiraman</button>
         <button class="btn big sec" id="th">${FL(other())} U gapiradi</button>
@@ -292,6 +294,14 @@ SCREENS.translate = {
         if (who === "me" && A && A.speakLoud) A.speakLoud(t.text, to);   // suhbatdosh eshitsin: telefon karnayi
         else say(t.text, to);                                             // sizga: ko'zoynakda o'zbekcha
       }, who !== "me");
+    };
+    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Avto suhbatni to'xtatish" : "🔁 Avto suhbat — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
+    cvDraw(A && A.convoOn && A.convoOn());
+    $("#cv").onclick = () => { if (!A) return; const on = !(A.convoOn && A.convoOn()); perms("mic,bt,notify", () => { A.convo(on); cvDraw(on); }); };
+    window.onConvoState = st => cvDraw(st === "1");
+    window.onConvo = (who, heard, text) => {
+      const mine = who === "me";
+      hist.push({ who: mine ? "me" : "th", from: mine ? "uz" : other(), to: mine ? other() : "uz", src: heard, tr: text }); ls.set("trHist", hist.slice(-60)); draw();
     };
     $("#me").onclick = () => run("me");
     $("#th").onclick = () => run("th");
@@ -600,7 +610,7 @@ SCREENS.settings = {
     const bk = g("bucket");
     el.innerHTML = `
       <div class="card"><h3>👓 Ko'zoynak</h3>
-        <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">2 marta tegish — yordamchi, uzoq bosish — tarjima</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
+        <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">2 marta tegish — yordamchi, uzoq bosish — avto tarjima</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
         <div class="sw"><span>Tabiiy o'zbek ovozi (internet)<br><span class="mut">O'chiq bo'lsa telefon ovozi</span></span><input type="checkbox" id="sv" ${g("srvVoiceOff") === "1" ? "" : "checked"}></div>
         <div class="sw"><span>Ovoz turi</span><select id="vc" style="width:130px;margin:0"><option value="m">Erkak</option><option value="f" ${g("voice") === "f" ? "selected" : ""}>Ayol</option></select></div>
         ${!info.battery ? '<button class="btn sec" onclick="A.openSettings(\'battery\')">🔋 Fonda uzilmasligi uchun ruxsat</button>' : ""}

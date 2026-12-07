@@ -111,6 +111,14 @@ public class Bridge implements Voice.Cb {
         else a.stopService(new Intent(a, GlassService.class));
     }
 
+    @JavascriptInterface
+    public void convo(boolean on) {
+        if (GlassService.I != null) { GlassService.I.setConvo(on); return; }
+        p().edit().putBoolean("service", true).apply();
+        GlassService.start(a);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (GlassService.I != null) GlassService.I.setConvo(on); }, 1200);
+    }
+    @JavascriptInterface public boolean convoOn() { return GlassService.I != null && GlassService.I.convo; }
     @JavascriptInterface public void claimButton() { if (GlassService.I != null) GlassService.I.claim(); }
 
     // ---------- ovoz ----------

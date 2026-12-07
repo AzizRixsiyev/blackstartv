@@ -34,7 +34,7 @@ export default {
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
       if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07g" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07h" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -200,10 +200,20 @@ const textOf = j => ((j.candidates || [])[0]?.content?.parts || []).map(p => p.t
 
 async function ai(a, b) {
   const mode = clean(b.mode, 20);
-  const pr = prompt(mode, b);
+  const pr = mode === "auto_translate" ? "-" : prompt(mode, b);
   if (!pr) return json({ error: "mode" }, 400);
   const stop = await useQuota(a);
   if (stop) return json({ error: "quota", msg: stop }, 402);
+  // Avto suhbat: o'zbekcha bo'lsa — chet tilga, chet tilda bo'lsa — o'zbekchaga
+  if (b.audio && mode === "auto_translate") {
+    const other = L(b.to || "en");
+    const p3 = `Audioda odam gapiryapti — yo o'zbek tilida, yo ${other} tilida. JSON qaytar: "heard" — eshitilgan gap asl tilida aynan; "lang" — "uz" agar o'zbekcha bo'lsa, aks holda "other"; "text" — agar o'zbekcha bo'lsa ${other} tiliga tarjimasi, agar ${other} (yoki boshqa chet til) bo'lsa o'zbek tiliga tarjimasi. Faqat tarjima, izohsiz. Nutq bo'lmasa yoki tushunarsiz shovqin bo'lsa "heard" bo'sh qolsin.`;
+    const j = await gemini([{ text: p3 }, { inline_data: { mime_type: clean(b.audioType, 30) || "audio/mp4", data: String(b.audio).replace(/^data:[^,]+,/, "") } }], MODEL,
+      { generationConfig: { temperature: 0.1, responseMimeType: "application/json" } });
+    let o = {};
+    try { o = JSON.parse(textOf(j).replace(/^```(json)?|```$/g, "")); } catch (e) { o = {}; }
+    return json({ ok: 1, heard: String(o.heard || ""), lang: o.lang === "uz" ? "uz" : "other", text: String(o.text || "") });
+  }
   // Ovozli so'rov: avval eshitganini yozib, keyin vazifani bajaradi (bitta chaqiruvda)
   if (b.audio && ["translate", "assistant", "pron"].includes(mode)) {
     const to = L(b.to || "uz"), from = b.from && b.from !== "auto" ? L(b.from) : "noma'lum";

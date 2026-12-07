@@ -189,9 +189,10 @@ public class GlassService extends Service {
 
     void press(int n) {
         MainActivity a = front;
+        if (n >= 2) { toggleConvo(); return; }   // uzoq bosish: avto suhbat yoqish/o'chirish
         if (a != null) { a.js("onGlassButton", String.valueOf(n)); return; }
         if (n <= 1) backgroundAsk("assistant", "uz", null);
-        else backgroundAsk("translate", p().getString("myLang", "uz"), p().getString("otherLang", "en"));
+        else toggleConvo();
     }
 
     /** Ilova yopiq bo'lsa ham: eshitadi → serverga → javobni quloqqa aytadi. */
@@ -215,6 +216,53 @@ public class GlassService extends Service {
                 }).start();
             }
         });
+    }
+
+    // ---------------- Avto suhbat (tugmasiz tarjima) ----------------
+    public boolean convo = false;
+
+    public void toggleConvo() { setConvo(!convo); }
+
+    public void setConvo(boolean on) {
+        if (on == convo) return;
+        convo = on;
+        voice.cancel(); spk.stop();
+        beep();
+        if (front != null) front.js("onConvoState", on ? "1" : "0");
+        if (on) {
+            spk.setOnDone(() -> h.postDelayed(this::convoListen, 350));
+            String other = p().getString("otherLang", "en");
+            spk.speak("Avto tarjima yoqildi", "uz");
+        } else {
+            spk.setOnDone(null);
+            spk.speak("Avto tarjima o'chirildi", "uz");
+        }
+    }
+
+    private void convoListen() {
+        if (!convo) return;
+        voice.listen(p().getString("otherLang", "en"), new Voice.Cb() {
+            public void partial(String t) { }
+            public void error(String m) { if (convo) h.postDelayed(GlassService.this::convoListen, 200); }
+            public void result(final String audio) {
+                if (!convo) return;
+                new Thread(() -> {
+                    try {
+                        String other = p().getString("otherLang", "en");
+                        JSONObject r = Net.post(GlassService.this, "/ai", new JSONObject().put("mode", "auto_translate").put("audio", audio).put("audioType", "audio/mp4").put("to", other));
+                        final String heard = r == null ? "" : r.optString("heard", "");
+                        final String text = r == null ? "" : r.optString("text", "");
+                        final boolean mine = r != null && "uz".equals(r.optString("lang"));
+                        h.post(() -> {
+                            if (!convo) return;
+                            if (heard.isEmpty() || text.isEmpty()) { convoListen(); return; }
+                            if (front != null) front.js("onConvo", Bridge.q(mine ? "me" : "th") + "," + Bridge.q(heard) + "," + Bridge.q(text));
+                            if (mine) spk.speakLoud(text, other); else speakAuto(text);
+                        });
+                    } catch (Exception e) { h.post(GlassService.this::convoListen); }
+                }).start();
+            }
+        }, false);
     }
 
     void beep() {
