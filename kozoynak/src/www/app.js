@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 5;
+const APP_VERSION = 6;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -373,7 +373,7 @@ SCREENS.photo = {
       const to = $("#lg") ? $("#lg").value : "uz";
       if (mode === "learn" && A) A.set("learnLang", to);
       perms(src === "cam" ? "cam" : "media", () => getPhoto(src, mode, async (b64, err) => {
-        if (!b64) { if (err) toast(err); return; }
+        if (!b64) { if (err) { toast(err, 6000); } return; }
         $("#res").style.display = "block";
         $("#img").src = "data:image/jpeg;base64," + b64;
         $("#out").innerHTML = '<span class="spin"></span>Tahlil qilinmoqda...';
@@ -640,7 +640,7 @@ setInterval(() => { loadInfo(); status(); }, 5000);
 // CyanGlasses ilovasi rasmlarni saqlaydigan papkani avtomatik tanlash
 function autoBucket() {
   if (!A || A.get("bucket")) return;
-  try { const b = Object.keys(JSON.parse(A.buckets())).find(x => /cyan|glass|aimb/i.test(x)); if (b) A.set("bucket", b); } catch (e) { }
+  try { const b = Object.keys(JSON.parse(A.buckets())).find(x => /cyan|glass|aimb|ko.?zoynak/i.test(x) && !/blackstarkozoynak/i.test(x)); if (b) A.set("bucket", b); } catch (e) { }
 }
 autoBucket();
 const pend = A && A.pending ? A.pending() : "";

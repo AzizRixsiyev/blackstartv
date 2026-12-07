@@ -13,8 +13,8 @@ const DAY = 86400000;
 const TRIAL_DAYS = 365;         // hozircha 1 yil bepul
 const DAILY_AI = 80;            // kunlik AI so'rovlar chegarasi
 // Modellar ro'yxati: birinchisi yopilgan bo'lsa, keyingisi avtomatik ishlatiladi (MODEL / TTS_MODEL sozlamasi bilan almashtirsa bo'ladi)
-const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
-const TTS_MODELS = ["gemini-3.5-flash-tts", "gemini-3-flash-tts", "gemini-2.5-flash-preview-tts", "gemini-2.5-flash-tts"];
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
 const MODEL = "text", TTS_MODEL = "tts";
 
 let E = {};
@@ -34,7 +34,7 @@ export default {
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
       if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07e" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07f" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -178,15 +178,21 @@ async function gemini(parts, kind = MODEL, extra = {}) {
   if (good && !fixed) list = [good, ...list.filter(m => m !== good)];
   let last = "AI javob bermadi";
   for (const m of list) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY },
-      body: JSON.stringify(Object.assign({ contents: [{ role: "user", parts }] }, extra)),
-    });
-    const j = await r.json().catch(() => ({}));
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), kind === TTS_MODEL ? 12000 : 25000);
+    let r, j;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY },
+        body: JSON.stringify(Object.assign({ contents: [{ role: "user", parts }] }, extra)),
+      });
+      j = await r.json().catch(() => ({}));
+    } catch (e) { clearTimeout(tm); last = "AI javob bermadi (vaqt tugadi)"; continue; }
+    clearTimeout(tm);
     if (r.ok) { if (m !== good) await E.KZ.put("model:" + kind, m); return j; }
     last = (j.error && j.error.message) || last;
     // model yo'q/yopilgan bo'lsa — keyingisini sinaymiz; boshqa xatoda to'xtaymiz
-    if (!(r.status === 404 || /not (found|available|supported)|no longer/i.test(last))) break;
+    // model yo'q, yopilgan yoki limiti tugagan (429/503) bo'lsa — keyingisini sinaymiz
+    if (!(r.status === 404 || r.status === 429 || r.status === 503 || /not (found|available|supported)|no longer|quota|overload/i.test(last))) break;
   }
   throw new Error(last);
 }

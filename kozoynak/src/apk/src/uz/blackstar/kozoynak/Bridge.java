@@ -138,8 +138,10 @@ public class Bridge implements Voice.Cb {
     @JavascriptInterface
     public void lastPhoto(final String mode) {
         new Thread(() -> {
-            Uri u = latest(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, p().getString("bucket", ""));
-            if (u == null) { a.js("onPhotoError", q("Rasm topilmadi. Sozlamalarda ko'zoynak papkasini tanlang.")); return; }
+            String bucket = p().getString("bucket", "");
+            if (bucket.isEmpty()) { a.js("onPhotoError", q("Ko'zoynak rasmlari hali telefonga o'tmagan. CyanGlasses ilovasini o'rnatib, undagi «Import» ni bosing yoki Sozlamalarda ko'zoynak papkasini tanlang.")); return; }
+            Uri u = latest(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, bucket);
+            if (u == null) { a.js("onPhotoError", q("Ko'zoynak papkasida rasm yo'q. CyanGlasses ilovasida «Import» ni bosing.")); return; }
             a.shotMode = mode;
             a.sendPhoto(u);
         }).start();
