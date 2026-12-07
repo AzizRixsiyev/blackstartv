@@ -33,7 +33,8 @@ export default {
       const p = url.pathname;
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07d" });
+      if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07e" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -223,6 +224,21 @@ async function ai(a, b) {
 
 async function sendLong(chat, text) {
   for (let i = 0; i < text.length; i += 3900) await api("sendMessage", { chat_id: chat, text: text.slice(i, i + 3900) });
+}
+
+// Xizmat tekshiruvi: qaysi modellar bor va TTS qancha vaqt oladi
+async function diag() {
+  const lm = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": E.GEMINI_KEY } }).then(r => r.json());
+  const names = (lm.models || []).map(m => m.name.replace("models/", ""));
+  const tts = names.filter(n => /tts|audio|speech/i.test(n));
+  const res = { cached: { text: await E.KZ.get("model:text"), tts: await E.KZ.get("model:tts") }, tts, flash: names.filter(n => /flash/i.test(n) && !/tts/i.test(n)).slice(0, 15), timing: {} };
+  for (const m of tts.slice(0, 4)) {
+    const t = Date.now();
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Salom, qalaysiz?" }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } } } }) });
+    res.timing[m] = (Date.now() - t) + "ms " + r.status;
+  }
+  return json(res);
 }
 
 // Gemini TTS: PCM 24kHz 16-bit -> WAV
