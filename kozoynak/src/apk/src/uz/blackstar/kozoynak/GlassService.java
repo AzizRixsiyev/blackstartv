@@ -1,0 +1,332 @@
+package uz.blackstar.kozoynak;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.bluetooth.BluetoothDevice;
+import android.content.BroadcastReceiver;
+import android.content.ContentUris;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.database.ContentObserver;
+import android.database.Cursor;
+import android.location.Location;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.MediaStore;
+import android.telephony.SmsManager;
+import android.util.Base64;
+import android.view.KeyEvent;
+import org.json.JSONObject;
+
+/**
+ * Doimiy fon xizmati: ko'zoynak tugmasi (1/2/3 marta), SOS, yangi rasm/videolarni Telegramga yuborish,
+ * ko'zoynak uzilganda joyni saqlash, eslatma va xabarlarni ovozda o'qish.
+ */
+public class GlassService extends Service {
+    public static GlassService I;
+    public static MainActivity front;   // ilova oynasi ochiq bo'lsa
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private Speaker spk;
+    private Voice voice;
+    private MediaSession ms;
+    private int presses = 0;
+    private ContentObserver obs;
+    private long lastMedia;
+    private boolean busy = false;
+
+    public static void start(Context c) {
+        Intent i = new Intent(c, GlassService.class);
+        try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i); } catch (Exception e) { }
+    }
+
+    public static void say(Context c, String text) {
+        if (I != null) { I.speakAuto(text); return; }
+        Intent i = new Intent(c, GlassService.class).putExtra("say", text);
+        try { c.startForegroundService(i); } catch (Exception e) { }
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        I = this;
+        goForeground();
+        spk = new Speaker(this);
+        voice = new Voice(this);
+        lastMedia = System.currentTimeMillis() / 1000;
+        setupSession();
+        IntentFilter f = new IntentFilter();
+        f.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+        f.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(bt, f, Context.RECEIVER_EXPORTED); else registerReceiver(bt, f);
+        obs = new ContentObserver(h) { @Override public void onChange(boolean self, Uri u) { h.removeCallbacks(scan); h.postDelayed(scan, 2500); } };
+        try {
+            getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, obs);
+            getContentResolver().registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, obs);
+        } catch (Exception e) { }
+    }
+
+    private void goForeground() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("glass", "Ko'zoynak xizmati", NotificationManager.IMPORTANCE_LOW));
+        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        Notification n = new Notification.Builder(this, "glass")
+            .setContentTitle("Black Star Ko'zoynak")
+            .setContentText("Tugma: 1 — yordamchi, 2 — tarjima, 3 — SOS")
+            .setSmallIcon(R.drawable.ic_stat).setContentIntent(pi).setOngoing(true).build();
+        // ilova yopiq bo'lsa ham mikrofon va joylashuv ishlashi uchun turlar; ruxsat yetmasa — kamroq turlar bilan
+        boolean mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
+        boolean loc = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == 0;
+        int dev = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+        int[] tries = {
+            dev | (mic ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0) | (loc ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0),
+            dev | (loc ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0),
+            dev,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+        };
+        for (int t : tries) {
+            try { if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, t); else startForeground(1, n); return; } catch (Exception e) { }
+        }
+        stopSelf();
+    }
+
+    @Override
+    public int onStartCommand(Intent i, int flags, int id) {
+        if (i != null) {
+            if (i.hasExtra("say")) speakAuto(i.getStringExtra("say"));
+            if (Intent.ACTION_MEDIA_BUTTON.equals(i.getAction())) {
+                KeyEvent k = i.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                if (k != null) key(k);
+            }
+            if ("sos".equals(i.getAction())) sos();
+        }
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        I = null;
+        try { unregisterReceiver(bt); } catch (Exception e) { }
+        if (obs != null) getContentResolver().unregisterContentObserver(obs);
+        if (ms != null) ms.release();
+        if (spk != null) spk.shutdown();
+        super.onDestroy();
+    }
+
+    SharedPreferences p() { return Net.prefs(this); }
+
+    // ---------------- ko'zoynak tugmasi ----------------
+    private void setupSession() {
+        ms = new MediaSession(this, "BlackStarKozoynak");
+        ms.setCallback(new MediaSession.Callback() {
+            @Override public boolean onMediaButtonEvent(Intent i) {
+                KeyEvent k = i.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                if (k != null) key(k);
+                return true;
+            }
+        });
+        ms.setPlaybackState(new PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+            .setState(PlaybackState.STATE_PAUSED, 0, 1f).build());
+        ms.setActive(true);
+        claim();
+    }
+
+    /** Tugma bosilishi bizning ilovaga kelishi uchun qisqa jim ovoz chalinadi. */
+    public void claim() {
+        new Thread(() -> {
+            try {
+                int rate = 16000, n = rate / 4;
+                AudioTrack t = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(n * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
+                t.write(new short[n], 0, n);
+                ms.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE).setState(PlaybackState.STATE_PLAYING, 0, 1f).build());
+                t.play();
+                Thread.sleep(400);
+                t.release();
+                ms.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT).setState(PlaybackState.STATE_PAUSED, 0, 1f).build());
+            } catch (Exception e) { }
+        }).start();
+    }
+
+    void key(KeyEvent k) {
+        if (k.getAction() != KeyEvent.ACTION_DOWN || k.getRepeatCount() > 0) return;
+        int c = k.getKeyCode();
+        if (c == KeyEvent.KEYCODE_MEDIA_NEXT) { press(2); return; }
+        if (c == KeyEvent.KEYCODE_MEDIA_PREVIOUS) { press(1); return; }
+        if (c == KeyEvent.KEYCODE_HEADSETHOOK || c == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || c == KeyEvent.KEYCODE_MEDIA_PLAY || c == KeyEvent.KEYCODE_MEDIA_PAUSE) {
+            presses++;
+            h.removeCallbacks(count);
+            h.postDelayed(count, 750);
+        }
+    }
+
+    private final Runnable count = () -> { int n = presses; presses = 0; press(n); };
+
+    void press(int n) {
+        if (n >= 3) { sos(); return; }
+        MainActivity a = front;
+        if (a != null) { a.js("onGlassButton", String.valueOf(n)); return; }
+        if (n == 1) backgroundAsk("assistant", "uz", null);
+        else backgroundAsk("translate", p().getString("myLang", "uz"), p().getString("otherLang", "en"));
+    }
+
+    /** Ilova yopiq bo'lsa ham: eshitadi → serverga → javobni quloqqa aytadi. */
+    void backgroundAsk(final String mode, final String lang, final String to) {
+        if (busy) { voice.cancel(); spk.stop(); busy = false; return; }
+        busy = true;
+        beep();
+        voice.listen(lang, new Voice.Cb() {
+            public void partial(String t) { }
+            public void error(String m) { busy = false; speakAuto(m); }
+            public void result(final String t) {
+                new Thread(() -> {
+                    try {
+                        JSONObject b = new JSONObject().put("mode", mode).put("text", t).put("from", lang).put("to", to == null ? "uz" : to);
+                        JSONObject r = Net.post(GlassService.this, "/ai", b);
+                        busy = false;
+                        if (r == null) { speakAuto("Internet yoki server bilan aloqa yo'q"); return; }
+                        String ans = r.optString("text", r.optString("msg", "Javob kelmadi"));
+                        if ("translate".equals(mode) && to != null) spk.speak(ans, to); else speakAuto(ans);
+                    } catch (Exception e) { busy = false; }
+                }).start();
+            }
+        });
+    }
+
+    void beep() {
+        try {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            v.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE));
+        } catch (Exception e) { }
+        try { new android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 60).startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120); } catch (Exception e) { }
+    }
+
+    /** O'zbekcha matn: serverning tabiiy ovozi (sozlamada yoqilgan bo'lsa), aks holda telefon ovozi. */
+    public void speakAuto(final String text) {
+        if (text == null || text.isEmpty()) return;
+        if (!"1".equals(p().getString("srvVoiceOff", "")) && !p().getString("token", "").isEmpty()) {
+            new Thread(() -> {
+                try {
+                    JSONObject r = Net.post(this, "/tts", new JSONObject().put("text", text).put("lang", "uz").put("voice", p().getString("voice", "m")));
+                    if (r != null && r.has("wav")) { final String w = r.getString("wav"); h.post(() -> spk.playWav(w)); return; }
+                } catch (Exception e) { }
+                h.post(() -> spk.speak(text, "uz"));
+            }).start();
+        } else spk.speak(text, "uz");
+    }
+
+    public void speakLang(String text, String lang) { spk.speak(text, lang); }
+
+    // ---------------- SOS ----------------
+    public void sos() {
+        try {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            v.vibrate(VibrationEffect.createWaveform(new long[]{0, 400, 150, 400, 150, 400}, -1));
+        } catch (Exception e) { }
+        spk.speak("SOS yuborilmoqda", "uz");
+        if (front != null) front.js("onSosStart", "1");
+        Geo.get(this, loc -> new Thread(() -> {
+            double lat = loc == null ? 0 : loc.getLatitude(), lon = loc == null ? 0 : loc.getLongitude();
+            int sent = 0;
+            try {
+                JSONObject r = Net.post(this, "/sos", new JSONObject().put("lat", lat).put("lon", lon));
+                if (r != null) sent = r.optInt("sent", 0);
+            } catch (Exception e) { }
+            final boolean okAny = sent > 0 | smsSos(lat, lon);
+            final String msg = okAny ? "SOS yuborildi. Yaqinlaringizga joylashuvingiz ketdi." : "SOS yuborib bo'lmadi. Internet yo'q va SOS raqami kiritilmagan.";
+            h.post(() -> { spk.speak(msg, "uz"); if (front != null) front.js("onSosDone", okAny ? "1" : "0"); });
+        }).start());
+    }
+
+    private boolean smsSos(double lat, double lon) {
+        String num = p().getString("sosPhone", "").trim();
+        if (num.isEmpty() || checkSelfPermission(android.Manifest.permission.SEND_SMS) != 0) return false;
+        try {
+            String t = "SOS! Yordam kerak. " + (lat != 0 ? "Joylashuvim: https://maps.google.com/?q=" + lat + "," + lon : "Joylashuv aniqlanmadi");
+            SmsManager sm = Build.VERSION.SDK_INT >= 31 ? getSystemService(SmsManager.class) : SmsManager.getDefault();
+            sm.sendTextMessage(num, null, t, null, null);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    // ---------------- ko'zoynagim qayerda ----------------
+    private final BroadcastReceiver bt = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+            String name = "";
+            try { name = d == null ? "" : String.valueOf(d.getName()); } catch (SecurityException e) { }
+            String mine = p().getString("glass", "");
+            if (!mine.isEmpty() && !name.equalsIgnoreCase(mine)) return;
+            if (mine.isEmpty() && !name.isEmpty()) {
+                // birinchi ulangan audio qurilmani eslab qolamiz
+                if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(i.getAction())) h.postDelayed(() -> { if (Voice.glassesConnected(GlassService.this)) p().edit().putString("glass", fname(i)).apply(); }, 3000);
+                return;
+            }
+            final String ev = BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(i.getAction()) ? "off" : "on";
+            if (ev.equals("on")) { claim(); return; }
+            Geo.get(GlassService.this, loc -> {
+                if (loc == null) return;
+                p().edit().putString("lastLoc", loc.getLatitude() + "," + loc.getLongitude() + "," + System.currentTimeMillis()).apply();
+                new Thread(() -> { try { Net.post(GlassService.this, "/lost", new JSONObject().put("lat", loc.getLatitude()).put("lon", loc.getLongitude()).put("ev", ev)); } catch (Exception e) { } }).start();
+            });
+        }
+    };
+
+    private String fname(Intent i) {
+        try { BluetoothDevice d = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE); return d == null ? "" : String.valueOf(d.getName()); } catch (SecurityException e) { return ""; }
+    }
+
+    // ---------------- yangi rasm/video → Telegram ----------------
+    private final Runnable scan = () -> new Thread(this::scanNew).start();
+
+    private synchronized void scanNew() {
+        SharedPreferences p = p();
+        if (!p.getBoolean("autoSend", false)) { lastMedia = System.currentTimeMillis() / 1000; return; }
+        String bucket = p.getString("bucket", "");
+        long since = lastMedia;
+        for (int kind = 0; kind < 2; kind++) {
+            Uri base = kind == 0 ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+            String sel = MediaStore.MediaColumns.DATE_ADDED + ">?" + (bucket.isEmpty() ? "" : " AND " + MediaStore.MediaColumns.BUCKET_DISPLAY_NAME + "=?");
+            String[] args = bucket.isEmpty() ? new String[]{String.valueOf(since)} : new String[]{String.valueOf(since), bucket};
+            try (Cursor c = getContentResolver().query(base, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.SIZE}, sel, args, MediaStore.MediaColumns.DATE_ADDED + " ASC")) {
+                while (c != null && c.moveToNext()) {
+                    long id = c.getLong(0), added = c.getLong(2), size = c.getLong(3);
+                    lastMedia = Math.max(lastMedia, added);
+                    if (size > 20L * 1024 * 1024) continue;
+                    upload(ContentUris.withAppendedId(base, id), c.getString(1), kind == 0 ? "photo" : "video");
+                }
+            } catch (Exception e) { }
+        }
+    }
+
+    public static boolean upload(Context ctx, Uri u, String name, String type) {
+        try {
+            byte[] data = Net.bytes(ctx.getContentResolver().openInputStream(u), 20L * 1024 * 1024);
+            JSONObject r = Net.post(ctx, "/media", new JSONObject().put("type", type).put("name", name).put("data", Base64.encodeToString(data, Base64.NO_WRAP)));
+            return r != null && r.optInt("ok", 0) == 1;
+        } catch (Exception e) { return false; }
+    }
+
+    private void upload(Uri u, String name, String type) { upload(this, u, name, type); }
+}
