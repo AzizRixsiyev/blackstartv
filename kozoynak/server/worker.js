@@ -12,8 +12,10 @@
 const DAY = 86400000;
 const TRIAL_DAYS = 365;         // hozircha 1 yil bepul
 const DAILY_AI = 80;            // kunlik AI so'rovlar chegarasi
-const MODEL = "gemini-2.5-flash";
-const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+// Modellar ro'yxati: birinchisi yopilgan bo'lsa, keyingisi avtomatik ishlatiladi (MODEL / TTS_MODEL sozlamasi bilan almashtirsa bo'ladi)
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const TTS_MODELS = ["gemini-3.5-flash-tts", "gemini-3-flash-tts", "gemini-2.5-flash-preview-tts", "gemini-2.5-flash-tts"];
+const MODEL = "text", TTS_MODEL = "tts";
 
 let E = {};
 
@@ -31,7 +33,7 @@ export default {
       const p = url.pathname;
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07b" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07c" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -167,15 +169,25 @@ async function useQuota(a) {
   return null;
 }
 
-async function gemini(parts, model = MODEL, extra = {}) {
+async function gemini(parts, kind = MODEL, extra = {}) {
   if (!E.GEMINI_KEY) throw new Error("Serverda GEMINI_KEY sozlanmagan");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY },
-    body: JSON.stringify(Object.assign({ contents: [{ role: "user", parts }] }, extra)),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error((j.error && j.error.message) || "AI javob bermadi");
-  return j;
+  const fixed = kind === TTS_MODEL ? E.TTS_MODEL : E.MODEL;
+  let list = fixed ? [fixed] : (kind === TTS_MODEL ? TTS_MODELS : MODELS);
+  const good = await E.KZ.get("model:" + kind);
+  if (good && !fixed) list = [good, ...list.filter(m => m !== good)];
+  let last = "AI javob bermadi";
+  for (const m of list) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY },
+      body: JSON.stringify(Object.assign({ contents: [{ role: "user", parts }] }, extra)),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { if (m !== good) await E.KZ.put("model:" + kind, m); return j; }
+    last = (j.error && j.error.message) || last;
+    // model yo'q/yopilgan bo'lsa — keyingisini sinaymiz; boshqa xatoda to'xtaymiz
+    if (!(r.status === 404 || /not (found|available|supported)|no longer/i.test(last))) break;
+  }
+  throw new Error(last);
 }
 const textOf = j => ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
 
@@ -188,7 +200,7 @@ async function ai(a, b) {
   const parts = [{ text: pr }];
   if (b.image) parts.push({ inline_data: { mime_type: "image/jpeg", data: String(b.image).replace(/^data:[^,]+,/, "") } });
   if (b.audio) parts.push({ inline_data: { mime_type: clean(b.audioType, 30) || "audio/mp4", data: String(b.audio).replace(/^data:[^,]+,/, "") } });
-  const j = await gemini(parts, MODEL, { generationConfig: { temperature: mode === "translate" ? 0.1 : 0.4, thinkingConfig: { thinkingBudget: 0 } } });
+  const j = await gemini(parts, MODEL, { generationConfig: { temperature: mode === "translate" ? 0.1 : 0.4 } });
   const text = textOf(j);
   if (mode === "lecture" && a.chat && text) {
     await sendLong(a.chat, "📝 Konspekt\n\n" + text);
