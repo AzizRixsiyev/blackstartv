@@ -74,6 +74,7 @@ public class GlassSync {
     private volatile boolean connected = false;
     private volatile String ssid = null, psk = null, nak = null;
     private volatile boolean acked = false;
+    private volatile String replyHex = "";
     private ByteArrayOutputStream partial = null;
     private ConnectivityManager.NetworkCallback netCb;
 
@@ -121,14 +122,25 @@ public class GlassSync {
         cb.status("📶 Ko'zoynak Wi-Fi nuqtasi yoqilmoqda...");
         send(0x41, new byte[]{0x02, 0x01, 0x04, 0x02});
         long t0 = System.currentTimeMillis();
-        while (ssid == null && nak == null && System.currentTimeMillis() - t0 < 8000) Thread.sleep(150);
+        while (ssid == null && nak == null && System.currentTimeMillis() - t0 < 12000) Thread.sleep(150);
         if (nak != null) throw new Exception(nak);
-        String s = ssid, p = psk;
-        if (s == null) { s = derivedSsid(name, dev.getAddress()); p = "123456789"; }
-
-        cb.status("📶 Ko'zoynakka ulanmoqda (" + s + ")...\nTelefon so'rasa — «Ulanish» ni bosing");
-        Network net = join(s, p);
-        if (net == null) throw new Exception("Ko'zoynak Wi-Fi nuqtasiga ulanib bo'lmadi (" + s + ")");
+        Network net;
+        if (ssid != null) {
+            cb.status("📶 Ko'zoynakka ulanmoqda (" + ssid + ")...\nTelefon so'rasa — «Ulanish» ni bosing");
+            net = join(ssid, psk, false);
+        } else {
+            // Ko'zoynak nomini aytmadi — nomi shu bilan boshlanadigan nuqtani qidiramiz
+            String pre = prefix(name);
+            cb.status("📶 Ko'zoynak Wi-Fi'si qidirilmoqda (" + pre + "...)\nTelefon so'rasa — «Ulanish» ni bosing");
+            net = join(pre, "123456789", true);
+            if (net == null) {
+                cb.status("📶 2,4 GHz da qayta urinilmoqda...");
+                send(0x41, new byte[]{0x02, 0x01, 0x04, 0x02, 0x02});
+                Thread.sleep(4000);
+                net = ssid != null ? join(ssid, psk, false) : join(pre, "123456789", true);
+            }
+        }
+        if (net == null) throw new Exception("Ko'zoynak Wi-Fi nuqtasi topilmadi (javob: " + (acked ? replyHex : "yo'q") + "). Ko'zoynak batareyasi kam bo'lsa Wi-Fi yoqilmaydi — zaryadga qo'yib qayta urining");
 
         String ip = gatewayIp(net);
         if (ip == null) throw new Exception("Ko'zoynak manzili aniqlanmadi");
@@ -263,6 +275,9 @@ public class GlassSync {
         if (op != 0x41) return;
         if (len == 1 && (pl[0] & 0xFF) == 0x03) { nak = "Ko'zoynak buyruqni rad etdi (aktivatsiya so'rayapti). Bir marta CyanBridge'da ulab, keyin qayta urinib ko'ring"; return; }
         acked = true;
+        StringBuilder hx = new StringBuilder();
+        for (int i = 0; i < Math.min(pl.length, 8); i++) hx.append(String.format("%02X", pl[i] & 0xFF));
+        replyHex = hx.toString();
         // 02 01 04 <holat> <ssidLen LE16> <pskLen LE16> <ssid> <psk>
         if (len >= 8 && pl[0] == 0x02 && pl[1] == 0x01 && pl[2] == 0x04) {
             int sl = (pl[4] & 0xFF) | ((pl[5] & 0xFF) << 8), kl = (pl[6] & 0xFF) | ((pl[7] & 0xFF) << 8);
@@ -314,9 +329,18 @@ public class GlassSync {
     private void exitTransfer() { try { if (wr != null && connected) send(0x41, new byte[]{0x02, 0x01, 0x09}); } catch (Exception e) { } }
 
     // ---------------- Wi-Fi ----------------
-    private Network join(String s, String p) throws Exception {
+    /** «AIMB-G2pro_062C» → «AIMB-G2pro_» */
+    static String prefix(String bleName) {
+        int us = bleName.lastIndexOf('_');
+        return us > 0 ? bleName.substring(0, us + 1) : bleName;
+    }
+
+    private Network join(String s, String p, boolean isPrefix) throws Exception {
+        releaseNet();
         final ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
-        android.net.wifi.WifiNetworkSpecifier spec = new android.net.wifi.WifiNetworkSpecifier.Builder().setSsid(s).setWpa2Passphrase(p).build();
+        android.net.wifi.WifiNetworkSpecifier.Builder sb = new android.net.wifi.WifiNetworkSpecifier.Builder().setWpa2Passphrase(p);
+        if (isPrefix) sb.setSsidPattern(new android.os.PatternMatcher(s, android.os.PatternMatcher.PATTERN_PREFIX)); else sb.setSsid(s);
+        android.net.wifi.WifiNetworkSpecifier spec = sb.build();
         NetworkRequest req = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).setNetworkSpecifier(spec).build();
         final Network[] got = new Network[1];
