@@ -123,6 +123,8 @@ public class Bridge implements Voice.Cb {
     @Override public void result(String t) { a.js("onListen", q("audio") + "," + q(t)); }
     @Override public void error(String m) { a.js("onListen", q("error") + "," + q(m)); }
 
+    @JavascriptInterface public void listenFar(final String lang) { a.voice.listen(lang, this, false); }
+    @JavascriptInterface public void speakLoud(String text, String lang) { a.spk.speakLoud(text, lang); }
     @JavascriptInterface public void stopListen() { a.voice.cancel(); }
     @JavascriptInterface public void doneListen() { a.voice.done(); }
     @JavascriptInterface public void speak(String text, String lang) { a.spk.speak(text, lang); }

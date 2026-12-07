@@ -210,7 +210,7 @@ public class GlassService extends Service {
                         busy = false;
                         if (r == null) { speakAuto("Internet yoki server bilan aloqa yo'q"); return; }
                         String ans = r.optString("text", r.optString("msg", "Javob kelmadi"));
-                        if ("translate".equals(mode) && to != null && !"uz".equals(to)) spk.speak(ans, to); else speakAuto(ans);
+                        if ("translate".equals(mode) && to != null && !"uz".equals(to)) spk.speakLoud(ans, to); else speakAuto(ans);
                     } catch (Exception e) { busy = false; }
                 }).start();
             }
@@ -315,8 +315,8 @@ public class GlassService extends Service {
 
     private synchronized void scanNew() {
         SharedPreferences p = p();
-        if (!p.getBoolean("autoSend", false)) { lastMedia = System.currentTimeMillis() / 1000; return; }
         String bucket = p.getString("bucket", "");
+        if (!p.getBoolean("autoSend", false) && (bucket.isEmpty() || !p.getBoolean("autoDescribe", true))) { lastMedia = System.currentTimeMillis() / 1000; return; }
         long since = lastMedia;
         for (int kind = 0; kind < 2; kind++) {
             Uri base = kind == 0 ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
@@ -326,11 +326,32 @@ public class GlassService extends Service {
                 while (c != null && c.moveToNext()) {
                     long id = c.getLong(0), added = c.getLong(2), size = c.getLong(3);
                     lastMedia = Math.max(lastMedia, added);
-                    if (size > 20L * 1024 * 1024) continue;
-                    upload(ContentUris.withAppendedId(base, id), c.getString(1), kind == 0 ? "photo" : "video");
+                    Uri u = ContentUris.withAppendedId(base, id);
+                    if (kind == 0 && !bucket.isEmpty() && p.getBoolean("autoDescribe", true)) describe(u);
+                    if (!p.getBoolean("autoSend", false) || size > 20L * 1024 * 1024) continue;
+                    upload(u, c.getString(1), kind == 0 ? "photo" : "video");
                 }
             } catch (Exception e) { }
         }
+    }
+
+    /** Ko'zoynakdan kelgan yangi rasmni AI ga ko'rsatib, nima ekanini quloqqa aytadi. */
+    private void describe(Uri u) {
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inSampleSize = 2;
+            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeStream(getContentResolver().openInputStream(u), null, o);
+            if (bm == null) return;
+            float sc = Math.min(1f, 1280f / Math.max(bm.getWidth(), bm.getHeight()));
+            android.graphics.Bitmap sm = android.graphics.Bitmap.createScaledBitmap(bm, Math.round(bm.getWidth() * sc), Math.round(bm.getHeight() * sc), true);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            sm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, bo);
+            JSONObject r = Net.post(this, "/ai", new JSONObject().put("mode", p().getString("photoMode", "describe")).put("image", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP)).put("to", "uz"));
+            if (r != null && r.has("text")) {
+                final String t = r.getString("text");
+                h.post(() -> { speakAuto(t); if (front != null) front.js("onAutoPhoto", Bridge.q(t)); });
+            }
+        } catch (Exception e) { }
     }
 
     public static boolean upload(Context ctx, Uri u, String name, String type) {

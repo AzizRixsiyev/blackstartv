@@ -81,11 +81,16 @@ public class Voice implements RecognitionListener {
     private int floor;
 
     /** Gapni yozib oladi: gap tugagach (1,3 soniya jimlik) o'zi to'xtaydi va base64 audio qaytaradi. */
-    public void listen(final String lang, final Cb c) {
+    private boolean far = false;   // suhbatdosh gapirsa: telefon mikrofoni, sezgirroq
+
+    public void listen(final String lang, final Cb c) { listen(lang, c, true); }
+
+    public void listen(final String lang, final Cb c, final boolean useGlassesMic) {
         ui.post(() -> {
             cancelNow();
             cb = c;
-            micOn();
+            far = !useGlassesMic;
+            if (useGlassesMic) micOn();
             ui.postDelayed(() -> begin(), sco ? 700 : 0);
         });
     }
@@ -94,7 +99,7 @@ public class Voice implements RecognitionListener {
         try {
             recFile = new java.io.File(ctx.getCacheDir(), "gap.m4a");
             rec = new android.media.MediaRecorder();
-            rec.setAudioSource(sco ? android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION : android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION);
+            rec.setAudioSource(sco ? android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION : android.media.MediaRecorder.AudioSource.MIC);
             rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
             rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
             rec.setAudioChannels(1);
@@ -120,10 +125,10 @@ public class Voice implements RecognitionListener {
         int amp = 0;
         try { amp = rec.getMaxAmplitude(); } catch (Exception e) { }
         if (now - t0 < 450) { floor = Math.max(floor, amp); ui.postDelayed(poll, 150); return; }
-        int thr = Math.max(1800, floor * 2 + 600);
+        int thr = far ? Math.max(700, floor * 2 + 250) : Math.max(1500, floor * 2 + 500);
         if (amp > thr) { lastLoud = now; if (!heard && cb != null) cb.partial("🎙 Eshityapman..."); heard = true; }
-        if (heard && now - lastLoud > 1300) { finish(true); return; }
-        if (!heard && now - t0 > 7000) { finish(false); return; }
+        if (heard && now - lastLoud > (far ? 1600 : 1300)) { finish(true); return; }
+        if (!heard && now - t0 > (far ? 10000 : 7000)) { finish(false); return; }
         if (now - t0 > 25000) { finish(true); return; }
         ui.postDelayed(poll, 150);
     }

@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -61,16 +61,16 @@ function stopSay() { speaking = false; A && A.stopSpeak(); }
 window.onSpeakEnd = () => { speaking = false; };
 
 let listenCb = null;
-function listen(lang, cb) { listenCb = cb; if (!A) { cb("error", "Faqat telefonda ishlaydi"); return; } A.listen(lang); }
+function listen(lang, cb, far) { listenCb = cb; if (!A) { cb("error", "Faqat telefonda ishlaydi"); return; } if (far && A.listenFar) A.listenFar(lang); else A.listen(lang); }
 window.onListen = (kind, text) => { const cb = listenCb; if (kind !== "partial") listenCb = null; cb && cb(kind, text); };
 
 // Gapni yozib serverga yuboradi: {heard, text} qaytaradi
-function hear(lang, onStatus, done) {
+function hear(lang, onStatus, done, far) {
   listen(lang, async (k, t) => {
     if (k === "partial") { onStatus && onStatus(t); return; }
     if (k === "error") { done({ err: t }); return; }
     done({ audio: t });
-  });
+  }, far);
 }
 async function askAudio(audio, params) {
   try { return await call("/ai", Object.assign({ audio, audioType: "audio/mp4" }, params)); }
@@ -133,6 +133,7 @@ window.onGlassButton = n => {
   if (n >= 2) go("translate", { auto: "me" });
   else go("assistant", { auto: 1 });
 };
+window.onAutoPhoto = t => { toast("👓 " + t, 9000); };
 window.onSosStart = () => toast("🆘 SOS yuborilmoqda...", 6000);
 window.onSosCountdown = s => { $("#toast").innerHTML = `🆘 SOS ${s} soniyadan keyin yuboriladi <button class="btn sec" onclick="A.cancelSos()">Bekor qilish</button>`; $("#toast").style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => $("#toast").style.display = "none", 7000); };
 window.onSosCancel = () => toast("SOS bekor qilindi");
@@ -279,7 +280,7 @@ SCREENS.translate = {
       const label = who === "me" ? "🇺🇿 Men gapiraman" : FL(other()) + " U gapiradi";
       stopSay(); busy = true;
       b.classList.add("red"); b.textContent = "🎙 Gapiring... (tugatish uchun bosing)";
-      hear(from, st => { $("#hint").textContent = st; }, async r => {
+      hear(from, st => { $("#hint").textContent = who === "me" ? st : st + " (telefonni suhbatdoshga yaqin tuting)"; }, async r => {
         busy = false; b.classList.remove("red"); b.textContent = label;
         if (r.err) { $("#hint").textContent = r.err; toast(r.err); return; }
         $("#hint").innerHTML = '<span class="spin"></span>Tarjima qilinmoqda...';
@@ -288,8 +289,9 @@ SCREENS.translate = {
         if (t.err || !t.text) return toast(t.err || "Tarjima bo'lmadi");
         if (!t.heard) { $("#hint").textContent = t.text; return; }
         hist.push({ who: who === "me" ? "me" : "th", from, to, src: t.heard, tr: t.text }); ls.set("trHist", hist.slice(-60)); draw();
-        say(t.text, to);
-      });
+        if (who === "me" && A && A.speakLoud) A.speakLoud(t.text, to);   // suhbatdosh eshitsin: telefon karnayi
+        else say(t.text, to);                                             // sizga: ko'zoynakda o'zbekcha
+      }, who !== "me");
     };
     $("#me").onclick = () => run("me");
     $("#th").onclick = () => run("th");
@@ -367,6 +369,7 @@ SCREENS.photo = {
       ${m.lang ? `<label>${mode === "learn" ? "O'rganiladigan til" : "Qaysi tilga"}</label><select id="lg">${LANGS.filter(l => mode === "learn" ? l[0] !== "uz" : true).map(l => `<option value="${l[0]}" ${l[0] === (mode === "learn" ? tl() : "uz") ? "selected" : ""}>${l[2]} ${l[1]}</option>`).join("")}</select>` : ""}
       <div class="row"><button class="btn big" id="cam">📷 Kamera</button><button class="btn big sec" id="gl">👓 Ko'zoynak rasmi</button></div>
       <button class="btn sec" id="gal">🖼 Galereyadan tanlash</button>
+      <p class="mut">👓 Ko'zoynak kamerasi: qizil tugma bilan rasmga oling → CyanGlasses ilovasida «Import». Rasm telefonga tushishi bilan ilova o'zi tahlil qilib, ko'zoynakda ovozda aytadi (Sozlamalar → «Ko'zoynak rasmlarini avtomatik tahlil qilish»).</p>
       <div class="card" id="res" style="display:none"><img id="img" style="width:100%;border-radius:10px;margin-bottom:10px"><div class="out" id="out"></div>
         <div class="row" style="margin-top:8px"><button class="btn sec" id="rep">🔊 Qayta o'qish</button><button class="btn sec" id="stp">⏹ To'xtatish</button></div>
         ${mode === "learn" ? '<button class="btn" id="pron">🎙 Talaffuzimni tekshir</button><div class="out" id="pr"></div>' : ""}
@@ -610,6 +613,9 @@ SCREENS.settings = {
         <label>Ko'zoynak rasmlari saqlanadigan papka</label>
         <select id="bk"><option value="">— Barcha rasmlar —</option>${Object.keys(buckets).sort().map(b => `<option ${b === bk ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
         <button class="btn sec" id="s5">Oxirgi 5 ta rasmni hozir yuborish</button>
+        <div class="sw"><span>Ko'zoynak rasmlarini avtomatik tahlil qilish<br><span class="mut">Yangi rasm kelishi bilan ovozda aytadi</span></span><input type="checkbox" id="ad" ${g("autoDescribeOff") === "1" ? "" : "checked"}></div>
+        <label>Avtomatik tahlil turi</label>
+        <select id="pmode">${[["describe", "👁 Nima ko'ryapman"], ["photo_translate", "📄 Yozuvni tarjima"], ["price", "💱 Narx → so'm"], ["halal", "✅ Halol tekshiruv"], ["read", "📖 Matnni o'qish"]].map(([v, t]) => `<option value="${v}" ${(g("photoMode") || "describe") === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       </div>
       <div class="card"><h3>🆘 SOS</h3>
         <p class="mut">SOS bosilganda oilangizga Telegram orqali joylashuvingiz ketadi. Oila a'zolarini botdagi «👨‍👩‍👧 Oila (SOS)» tugmasi orqali qo'shing.</p>
@@ -624,6 +630,8 @@ SCREENS.settings = {
     $("#tg").onclick = openBot;
     $("#as").onchange = e => { ls.set("autoSend", e.target.checked); A.setBool("autoSend", e.target.checked); if (e.target.checked) perms("media"); };
     $("#bk").onchange = e => A.set("bucket", e.target.value);
+    $("#ad").onchange = e => { A.set("autoDescribeOff", e.target.checked ? "" : "1"); A.setBool("autoDescribe", e.target.checked); if (e.target.checked) perms("media"); };
+    $("#pmode").onchange = e => A.set("photoMode", e.target.value);
     $("#s5").onclick = () => perms("media", () => { toast("Yuborilmoqda...", 20000); A.sendLatest(5); });
     window.onSendDone = (ok, n) => toast(`✅ ${ok} / ${n} ta yuborildi`);
     $("#pm").onclick = () => perms("mic,cam,loc,bt,media,notify", () => go("settings", null, true));

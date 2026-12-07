@@ -2,6 +2,7 @@ package uz.blackstar.kozoynak;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.os.Build;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -29,12 +30,57 @@ public class Speaker extends UtteranceProgressListener implements TextToSpeech.O
 
     public void setOnDone(Done d) { onDone = d; }
 
+    // Musiqa ovozi kanali: ko'zoynakda ham, telefonda ham to'liq balandlikda eshitiladi
+    static AudioAttributes attrs() {
+        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+    }
+
+    /** Ovoz juda past bo'lsa, kamida shu foizgacha ko'taradi. */
+    void loud(int percent) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            int want = max * percent / 100;
+            if (am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) < want) am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, want, 0);
+        } catch (Exception e) { }
+    }
+
+
+    /** Suhbatdosh eshitishi uchun: telefon karnayidan baland ovozda (ko'zoynak ulangan bo'lsa ham). */
+    public void speakLoud(String text, String lang) {
+        if (!ready) { speak(text, lang); return; }
+        stop();
+        loud(90);
+        Locale l = loc(lang == null ? "en" : lang);
+        if (tts.isLanguageAvailable(l) < TextToSpeech.LANG_AVAILABLE) l = Locale.US;
+        tts.setLanguage(l);
+        tts.setSpeechRate(0.95f);
+        File f = new File(ctx.getCacheDir(), "loud.wav");
+        tts.synthesizeToFile(text, new Bundle(), f, "loudfile");
+    }
+
+    private void playFileOnSpeaker(File f) {
+        try {
+            mp = new MediaPlayer();
+            mp.setAudioAttributes(attrs());
+            mp.setDataSource(f.getAbsolutePath());
+            mp.prepare();
+            if (Build.VERSION.SDK_INT >= 28) {
+                android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                    if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { mp.setPreferredDevice(d); break; }
+                }
+            }
+            mp.setOnCompletionListener(m -> { m.release(); if (mp == m) mp = null; fire(); });
+            mp.start();
+        } catch (Exception e) { fire(); }
+    }
+
     @Override
     public void onInit(int status) {
         if (status != TextToSpeech.SUCCESS) return;
         tts.setOnUtteranceProgressListener(this);
-        tts.setAudioAttributes(new AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        tts.setAudioAttributes(attrs());
         ready = true;
         if (pending != null) { String[] p = pending; pending = null; speak(p[0], p[1]); }
     }
@@ -67,6 +113,7 @@ public class Speaker extends UtteranceProgressListener implements TextToSpeech.O
         }
         tts.setLanguage(l);
         tts.setSpeechRate(0.95f);
+        loud(70);
         String[] parts = text.split("(?<=[.!?。！？])\\s*");
         int max = Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 10);
         Bundle b = new Bundle();
@@ -79,14 +126,14 @@ public class Speaker extends UtteranceProgressListener implements TextToSpeech.O
     /** Serverdan kelgan base64 WAV ni ijro etadi (Bluetooth ko'zoynakka chiqadi). */
     public void playWav(String b64) {
         stop();
+        loud(70);
         try {
             File f = new File(ctx.getCacheDir(), "say.wav");
             FileOutputStream o = new FileOutputStream(f);
             o.write(Base64.decode(b64, Base64.DEFAULT));
             o.close();
             mp = new MediaPlayer();
-            mp.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            mp.setAudioAttributes(attrs());
             mp.setDataSource(f.getAbsolutePath());
             mp.setOnCompletionListener(m -> { m.release(); if (mp == m) mp = null; fire(); });
             mp.prepare();
@@ -105,6 +152,9 @@ public class Speaker extends UtteranceProgressListener implements TextToSpeech.O
     public void shutdown() { stop(); if (tts != null) tts.shutdown(); }
 
     @Override public void onStart(String id) { }
-    @Override public void onDone(String id) { if ("end".equals(id)) fire(); }
+    @Override public void onDone(String id) {
+        if ("loudfile".equals(id)) { final File f = new File(ctx.getCacheDir(), "loud.wav"); new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> playFileOnSpeaker(f)); return; }
+        if ("end".equals(id)) fire();
+    }
     @Override public void onError(String id) { fire(); }
 }
