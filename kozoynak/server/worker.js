@@ -436,7 +436,6 @@ Imkoniyatlar:
 🎓 Dars konspekti va til o'rganish
 🕌 Namoz vaqti, qibla
 ⏰ Dori va uchrashuv eslatmalari
-💬 Telegram xabarlarini quloqqa o'qish
 📍 Ko'zoynagim qayerda
 
 Yordam: shu botdagi «⚠️ Brak / muammo» tugmasi.`;

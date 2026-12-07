@@ -13,8 +13,7 @@ Kamerali, Bluetooth tarjimon ko'zoynak sotib olgan mijozlar uchun ilova (APK) va
 - 💬 Oflayn tayyor iboralar (internetsiz)
 - 🎓 Dars konspekti, til o'rganish va talaffuz tekshiruvi
 - 🕌 Namoz vaqti, qibla, ⏰ eslatmalar (dori, uchrashuv)
-- ✉️ Telegram/WhatsApp xabarlarini quloqqa o'qish, ovoz bilan javob
-- 🆘 SOS (ko'zoynak tugmasi 3 marta) — oilaga joylashuv, internet bo'lmasa SMS
+- 🆘 SOS (ko'zoynak tugmasi 3 marta) — oilaga joylashuv Telegram orqali
 - 📍 Ko'zoynagim qayerda (uzilgan joy)
 - 📲 Rasm/videolar avtomatik Telegramga
 - 🛡 Kafolat, brak murojaati, obuna — Telegram botda

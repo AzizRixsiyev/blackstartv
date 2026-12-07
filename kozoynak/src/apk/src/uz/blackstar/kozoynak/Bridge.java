@@ -2,7 +2,6 @@ package uz.blackstar.kozoynak;
 
 import android.Manifest;
 import android.app.AlarmManager;
-import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -44,13 +43,13 @@ public class Bridge implements Voice.Cb {
             o.put("code", a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode);
             o.put("glasses", Voice.glassesConnected(a));
             o.put("glassName", p().getString("glass", ""));
-            o.put("notif", hasNotifAccess());
+            
             o.put("service", GlassService.I != null);
             o.put("lastLoc", p().getString("lastLoc", ""));
             o.put("battery", ((PowerManager) a.getSystemService(a.POWER_SERVICE)).isIgnoringBatteryOptimizations(a.getPackageName()));
             o.put("exact", Build.VERSION.SDK_INT < 31 || ((AlarmManager) a.getSystemService(a.ALARM_SERVICE)).canScheduleExactAlarms());
             JSONObject perm = new JSONObject();
-            String[] ps = {Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.SEND_SMS};
+            String[] ps = {Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION};
             for (String x : ps) perm.put(x.substring(x.lastIndexOf('.') + 1), a.checkSelfPermission(x) == 0);
             perm.put("BLUETOOTH_CONNECT", Build.VERSION.SDK_INT < 31 || a.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == 0);
             perm.put("MEDIA", a.checkSelfPermission(Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : Manifest.permission.READ_EXTERNAL_STORAGE) == 0);
@@ -72,7 +71,6 @@ public class Bridge implements Voice.Cb {
                 case "mic": l.add(Manifest.permission.RECORD_AUDIO); break;
                 case "cam": l.add(Manifest.permission.CAMERA); break;
                 case "loc": l.add(Manifest.permission.ACCESS_FINE_LOCATION); l.add(Manifest.permission.ACCESS_COARSE_LOCATION); break;
-                case "sms": l.add(Manifest.permission.SEND_SMS); break;
                 case "bt": if (Build.VERSION.SDK_INT >= 31) l.add("android.permission.BLUETOOTH_CONNECT"); break;
                 case "media":
                     if (Build.VERSION.SDK_INT >= 33) { l.add("android.permission.READ_MEDIA_IMAGES"); l.add("android.permission.READ_MEDIA_VIDEO"); }
@@ -99,10 +97,6 @@ public class Bridge implements Voice.Cb {
         try { a.startActivity(i); } catch (Exception e) { try { a.startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception e2) { } }
     }
 
-    boolean hasNotifAccess() {
-        String s = Settings.Secure.getString(a.getContentResolver(), "enabled_notification_listeners");
-        return s != null && s.contains(new ComponentName(a, TgListener.class).flattenToString());
-    }
 
     @JavascriptInterface public void openUrl(String u) { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { } }
     @JavascriptInterface public void exit() { a.exit(); }
@@ -210,8 +204,7 @@ public class Bridge implements Voice.Cb {
     }
 
     // ---------- xabarlar ----------
-    @JavascriptInterface public boolean reply(String text) { return TgListener.reply(a, text); }
-    @JavascriptInterface public String lastFrom() { return TgListener.lastReply == null ? "" : TgListener.lastFrom; }
+
 
     // ---------- eslatmalar ----------
     @JavascriptInterface public void reminders(String json) { Alarm.save(a, json); }

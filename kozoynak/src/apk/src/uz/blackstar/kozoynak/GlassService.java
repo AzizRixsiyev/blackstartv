@@ -29,7 +29,6 @@ import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
-import android.telephony.SmsManager;
 import android.util.Base64;
 import android.view.KeyEvent;
 import org.json.JSONObject;
@@ -278,22 +277,12 @@ public class GlassService extends Service {
                 JSONObject r = Net.post(this, "/sos", new JSONObject().put("lat", lat).put("lon", lon));
                 if (r != null) sent = r.optInt("sent", 0);
             } catch (Exception e) { }
-            final boolean okAny = sent > 0 | smsSos(lat, lon);
-            final String msg = okAny ? "SOS yuborildi. Yaqinlaringizga joylashuvingiz ketdi." : "SOS yuborib bo'lmadi. Internet yo'q va SOS raqami kiritilmagan.";
+            final boolean okAny = sent > 0;
+            final String msg = okAny ? "SOS yuborildi. Yaqinlaringizga joylashuvingiz ketdi." : "SOS yuborib bo'lmadi. Internetni tekshiring.";
             h.post(() -> { spk.speak(msg, "uz"); if (front != null) front.js("onSosDone", okAny ? "1" : "0"); });
         }).start());
     }
 
-    private boolean smsSos(double lat, double lon) {
-        String num = p().getString("sosPhone", "").trim();
-        if (num.isEmpty() || checkSelfPermission(android.Manifest.permission.SEND_SMS) != 0) return false;
-        try {
-            String t = "SOS! Yordam kerak. " + (lat != 0 ? "Joylashuvim: https://maps.google.com/?q=" + lat + "," + lon : "Joylashuv aniqlanmadi");
-            SmsManager sm = Build.VERSION.SDK_INT >= 31 ? getSystemService(SmsManager.class) : SmsManager.getDefault();
-            sm.sendTextMessage(num, null, t, null, null);
-            return true;
-        } catch (Exception e) { return false; }
-    }
 
     // ---------------- ko'zoynagim qayerda ----------------
     private final BroadcastReceiver bt = new BroadcastReceiver() {

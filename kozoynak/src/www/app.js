@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 3;
+const APP_VERSION = 4;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -120,8 +120,7 @@ window.onGlassButton = n => {
 window.onSosStart = () => toast("🆘 SOS yuborilmoqda...", 6000);
 window.onSosCountdown = s => { $("#toast").innerHTML = `🆘 SOS ${s} soniyadan keyin yuboriladi <button class="btn sec" onclick="A.cancelSos()">Bekor qilish</button>`; $("#toast").style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => $("#toast").style.display = "none", 7000); };
 window.onSosCancel = () => toast("SOS bekor qilindi");
-window.onSosDone = ok => toast(ok === "1" ? "✅ SOS yuborildi" : "❌ SOS yuborilmadi: internet va SOS raqamini tekshiring", 6000);
-window.onMessage = (from, text) => { if (cur && cur.name === "messages") go("messages", null, true); };
+window.onSosDone = ok => toast(ok === "1" ? "✅ SOS yuborildi" : "❌ SOS yuborilmadi: internetni tekshiring", 6000);
 
 // ---------------- AI rasm rejimlari ----------------
 const PHOTO_MODES = {
@@ -211,7 +210,6 @@ SCREENS.home = {
         ${T("lecture", "🎓", "Dars konspekti")}
         ${T("prayer", "🕌", "Namoz, qibla")}
         ${T("reminders", "⏰", "Eslatmalar")}
-        ${T("messages", "✉️", "Xabarlar")}
         ${T("lost", "📍", "Ko'zoynagim qayerda")}
         ${T("settings", "⚙️", "Sozlamalar")}
       </div>
@@ -223,7 +221,7 @@ SCREENS.home = {
 
 function sosAsk() {
   if (!confirm("SOS yuborilsinmi? Oilangizga joylashuvingiz ketadi.")) return;
-  perms("loc,sms", () => A && A.sos());
+  perms("loc", () => A && A.sos());
 }
 
 async function checkUpdate() {
@@ -546,41 +544,6 @@ SCREENS.reminders = {
   },
 };
 
-// ---- Xabarlar ----
-SCREENS.messages = {
-  title: "Xabarlarni o'qish",
-  render(el) {
-    loadInfo();
-    const g = k => A ? A.get(k) : "";
-    el.innerHTML = `
-      ${!info.notif ? '<div class="banner">Telegram xabarlarini o\'qish uchun ruxsat kerak: ochilgan ro\'yxatdan «Black Star Ko\'zoynak» ni yoqing.<button class="btn" onclick="A.openSettings(\'notif\')">Ruxsat berish</button></div>' : ""}
-      <div class="card">
-        <div class="sw"><span>Kelgan xabarlarni ovozda o'qish<br><span class="mut">Telegram va WhatsApp</span></span><input type="checkbox" id="rm"></div>
-        <div class="sw"><span>Faqat ko'zoynak ulangan paytda</span><input type="checkbox" id="og"></div>
-      </div>
-      <div class="card"><h3>💬 Ovoz bilan javob berish</h3><p class="mut" id="lf"></p>
-        <button class="btn" id="rp">🎙 Javobni ayting</button>
-        <div class="out" id="rt"></div><button class="btn sec" id="sd" style="display:none">➤ Yuborish</button></div>`;
-    const rm = $("#rm"), og = $("#og");
-    rm.checked = ls.get("readMsg", false);
-    og.checked = ls.get("onlyGlasses", true);
-    rm.onchange = () => { ls.set("readMsg", rm.checked); A && A.setBool("readMsg", rm.checked); };
-    og.onchange = () => { ls.set("onlyGlasses", og.checked); A && A.setBool("onlyGlasses", og.checked); };
-    const from = A ? A.lastFrom() : "";
-    $("#lf").textContent = from ? "Oxirgi xabar: " + from : "Hali xabar kelmadi";
-    let txt = "";
-    $("#rp").onclick = () => {
-      if (!from) return toast("Javob beriladigan xabar yo'q");
-      $("#rt").textContent = "🎙 ...";
-      listen("uz", (k, t) => {
-        if (k === "partial") { $("#rt").textContent = t; return; }
-        if (k === "error") { $("#rt").textContent = t; return; }
-        txt = t; $("#rt").textContent = t; $("#sd").style.display = "block";
-      });
-    };
-    $("#sd").onclick = () => { if (A.reply(txt)) { toast("✅ Yuborildi"); $("#sd").style.display = "none"; $("#rt").textContent = ""; } else toast("Yuborib bo'lmadi"); };
-  },
-};
 
 // ---- Ko'zoynagim qayerda ----
 SCREENS.lost = {
@@ -626,12 +589,10 @@ SCREENS.settings = {
         <button class="btn sec" id="s5">Oxirgi 5 ta rasmni hozir yuborish</button>
       </div>
       <div class="card"><h3>🆘 SOS</h3>
-        <p class="mut">SOS bosilganda oilangizga Telegram orqali joylashuv ketadi (oila a'zolarini botdagi «👨‍👩‍👧 Oila (SOS)» tugmasi orqali qo'shing). Internet bo'lmasa — SMS.</p>
-        <label>SMS uchun zaxira raqam</label><input id="sp" type="tel" value="${esc(g("sosPhone") || "+998")}">
-        <button class="btn sec" id="sps">Saqlash</button>
+        <p class="mut">SOS bosilganda oilangizga Telegram orqali joylashuvingiz ketadi. Oila a'zolarini botdagi «👨‍👩‍👧 Oila (SOS)» tugmasi orqali qo'shing.</p>
       </div>
       <div class="card"><h3>🛡 Kafolat va obuna</h3><div id="ac"><span class="spin"></span></div></div>
-      <div class="card"><h3>Ruxsatlar</h3>${Object.entries(info.perm || {}).map(([k, v]) => `<div class="sw"><span>${({ RECORD_AUDIO: "Mikrofon", CAMERA: "Kamera", ACCESS_FINE_LOCATION: "Joylashuv", SEND_SMS: "SMS (SOS)", BLUETOOTH_CONNECT: "Bluetooth", MEDIA: "Rasmlar", NOTIFY: "Bildirishnomalar" })[k] || k}</span><span>${v ? "✅" : "❌"}</span></div>`).join("")}
+      <div class="card"><h3>Ruxsatlar</h3>${Object.entries(info.perm || {}).map(([k, v]) => `<div class="sw"><span>${({ RECORD_AUDIO: "Mikrofon", CAMERA: "Kamera", ACCESS_FINE_LOCATION: "Joylashuv", BLUETOOTH_CONNECT: "Bluetooth", MEDIA: "Rasmlar", NOTIFY: "Bildirishnomalar" })[k] || k}</span><span>${v ? "✅" : "❌"}</span></div>`).join("")}
         <button class="btn sec" id="pm">Ruxsatlarni berish</button></div>
       <p class="mut" style="text-align:center">Versiya ${esc(info.version || APP_VERSION)} · Seriya ${esc(acc && acc.serial || "-")}</p>`;
     $("#svc").onchange = e => { if (e.target.checked) perms("bt,loc,notify,mic", () => A.service(true)); else A.service(false); };
@@ -642,8 +603,7 @@ SCREENS.settings = {
     $("#bk").onchange = e => A.set("bucket", e.target.value);
     $("#s5").onclick = () => perms("media", () => { toast("Yuborilmoqda...", 20000); A.sendLatest(5); });
     window.onSendDone = (ok, n) => toast(`✅ ${ok} / ${n} ta yuborildi`);
-    $("#sps").onclick = () => { A.set("sosPhone", $("#sp").value.trim()); perms("sms", () => toast("✅ Saqlandi")); };
-    $("#pm").onclick = () => perms("mic,cam,loc,bt,media,notify,sms", () => go("settings", null, true));
+    $("#pm").onclick = () => perms("mic,cam,loc,bt,media,notify", () => go("settings", null, true));
     call("/status").then(r => {
       acc = Object.assign(acc, r); ls.set("acc", acc); status();
       const dt = t => new Date(t).toLocaleDateString("uz");
