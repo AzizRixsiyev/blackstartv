@@ -305,7 +305,7 @@ async function tg(req) {
   // adminni ulash: /admin <HOOK_SECRET>
   if (text.startsWith("/admin") && E.HOOK_SECRET && text.split(/\s+/)[1] === E.HOOK_SECRET) {
     await kput("admin", { id: uid, chat });
-    return say("✅ Siz admin bo'ldingiz. Mijozlarning brak/muammo xabarlari va yangi faollashtirishlar shu chatga keladi.\n\nBuyruqlar:\n/serial S1 S2 — seriya qo'shish\n/uzaytir SERIYA KUN — obunani uzaytirish\nMijoz xabariga reply qilsangiz — javob mijozga boradi."), new Response("ok");
+    return await say("✅ Siz admin bo'ldingiz. Mijozlarning brak/muammo xabarlari va yangi faollashtirishlar shu chatga keladi.\n\nBuyruqlar:\n/serial S1 S2 — seriya qo'shish\n/uzaytir SERIYA KUN — obunani uzaytirish\nMijoz xabariga reply qilsangiz — javob mijozga boradi."), new Response("ok");
   }
 
   // admin buyruqlari
@@ -313,34 +313,35 @@ async function tg(req) {
     if (text.startsWith("/serial")) {
       const list = text.split(/\s+/).slice(1).map(s => s.toUpperCase()).filter(s => s.length >= 4);
       for (const s of list) if (!(await kget("s:" + s))) await kput("s:" + s, { added: Date.now() });
-      return say(`✅ ${list.length} ta seriya qo'shildi.`), new Response("ok");
+      return await say(`✅ ${list.length} ta seriya qo'shildi.`), new Response("ok");
     }
     if (text.startsWith("/uzaytir")) {
       const [, s, d] = text.split(/\s+/);
       const sr = await kget("s:" + String(s || "").toUpperCase());
       const a = sr && sr.device && await kget("d:" + sr.device);
-      if (!a) return say("Topilmadi. Format: /uzaytir SERIYA KUN"), new Response("ok");
+      if (!a) return await say("Topilmadi. Format: /uzaytir SERIYA KUN"), new Response("ok");
       a.until = Math.max(a.until, Date.now()) + (parseInt(d, 10) || 30) * DAY; await save(a);
       if (a.chat) await api("sendMessage", { chat_id: a.chat, text: `✅ Obunangiz ${dateTxt(a.until)} gacha uzaytirildi. Rahmat!` });
-      return say(`✅ ${a.serial}: ${dateTxt(a.until)} gacha`), new Response("ok");
+      return await say(`✅ ${a.serial}: ${dateTxt(a.until)} gacha`), new Response("ok");
     }
     if (m.reply_to_message && String(chat) === String(E.ADMIN_CHAT)) {
       const mm = /#c(-?\d+)/.exec(m.reply_to_message.text || m.reply_to_message.caption || "");
       if (mm) { await api("sendMessage", { chat_id: mm[1], text: "💬 Black Star yordam:\n" + text }); return new Response("ok"); }
     }
   }
-  if (String(chat) === String(E.ADMIN_CHAT)) return new Response("ok");
+  const isAdminChat = String(chat) === String(E.ADMIN_CHAT);
+  if (isAdminChat && chat < 0) return new Response("ok");   // admin guruhida menyu ishlamaydi
 
   if (text.startsWith("/start")) {
     const code = text.split(/\s+/)[1] || "";
     if (code.startsWith("f_")) {
       const inv = await kget("i:" + code.slice(2));
       const a = inv && await kget("d:" + inv.device);
-      if (!a) return say("Taklif havolasi eskirgan. Ko'zoynak egasidan yangisini so'rang."), new Response("ok");
+      if (!a) return await say("Taklif havolasi eskirgan. Ko'zoynak egasidan yangisini so'rang."), new Response("ok");
       a.family = (a.family || []).filter(f => f.chat !== chat).concat([{ chat, name: m.from.first_name || "" }]).slice(-5);
       await save(a); await E.KZ.delete("i:" + code.slice(2));
       if (a.chat) await api("sendMessage", { chat_id: a.chat, text: `👨‍👩‍👧 ${m.from.first_name || "Oila a'zosi"} SOS xabarlarini oladigan bo'ldi.` });
-      return say(`✅ Siz ${a.name || "ko'zoynak egasi"}ning SOS xabarlarini olasiz. U yordam so'rasa, joylashuvi shu yerga keladi.`), new Response("ok");
+      return await say(`✅ Siz ${a.name || "ko'zoynak egasi"}ning SOS xabarlarini olasiz. U yordam so'rasa, joylashuvi shu yerga keladi.`), new Response("ok");
     }
     if (code) {
       const c = await kget("c:" + code);
@@ -348,53 +349,54 @@ async function tg(req) {
       if (a) {
         a.chat = chat; a.tgName = m.from.first_name || ""; await save(a);
         await kput("u:" + chat, { device: a.device });
-        return say(`✅ Ko'zoynagingiz ulandi!\n\nEndi ko'zoynakda olingan rasm va videolar, dars konspektlari shu yerga keladi.\n\n🛡 Kafolat: ${dateTxt(a.warranty)} gacha\n🎁 Bepul AI xizmatlar: ${dateTxt(a.until)} gacha`), new Response("ok");
+        return await say(`✅ Ko'zoynagingiz ulandi!\n\nEndi ko'zoynakda olingan rasm va videolar, dars konspektlari shu yerga keladi.\n\n🛡 Kafolat: ${dateTxt(a.warranty)} gacha\n🎁 Bepul AI xizmatlar: ${dateTxt(a.until)} gacha`), new Response("ok");
       }
     }
-    return say("Assalomu alaykum! Black Star Ko'zoynak botiga xush kelibsiz.\n\nKo'zoynakni ulash uchun telefoningizdagi «Black Star Ko'zoynak» ilovasini oching → Sozlamalar → «Telegramga ulash».\n\nIlova hali yo'qmi? Yuklab olish: https://github.com/AzizRixsiyev/blackstartv/raw/main/kozoynak/BlackStarKozoynak.apk"), new Response("ok");
+    return await say("Assalomu alaykum! Black Star Ko'zoynak botiga xush kelibsiz.\n\nKo'zoynakni ulash uchun telefoningizdagi «Black Star Ko'zoynak» ilovasini oching → Sozlamalar → «Telegramga ulash».\n\nIlova hali yo'qmi? Yuklab olish: https://github.com/AzizRixsiyev/blackstartv/raw/main/kozoynak/BlackStarKozoynak.apk"), new Response("ok");
   }
 
   const a = await byChat(chat);
   const need = () => say("Avval ko'zoynakni ulang: ilova → Sozlamalar → «Telegramga ulash».");
 
   if (text === "📖 Qo'llanma" || text === "/qollanma") {
-    return say(GUIDE, { disable_web_page_preview: true }), new Response("ok");
+    return await say(GUIDE, { disable_web_page_preview: true }), new Response("ok");
   }
   if (text === "🛡 Kafolat va obuna" || text === "/kafolat") {
-    if (!a) return need(), new Response("ok");
+    if (!a) return await need(), new Response("ok");
     const left = Math.max(0, Math.ceil((a.until - Date.now()) / DAY));
-    return say(`🛡 Kafolat: ${dateTxt(a.warranty)} gacha\n🔢 Seriya: ${a.serial}\n🤖 AI xizmatlar: ${left > 0 ? dateTxt(a.until) + " gacha (" + left + " kun)" : "muddati tugagan"}\n\nOddiy imkoniyatlar (rasm saqlash, xabar o'qish, SOS, qibla, eslatma) har doim bepul.`), new Response("ok");
+    return await say(`🛡 Kafolat: ${dateTxt(a.warranty)} gacha\n🔢 Seriya: ${a.serial}\n🤖 AI xizmatlar: ${left > 0 ? dateTxt(a.until) + " gacha (" + left + " kun)" : "muddati tugagan"}\n\nOddiy imkoniyatlar (rasm saqlash, xabar o'qish, SOS, qibla, eslatma) har doim bepul.`), new Response("ok");
   }
   if (text === "📍 Ko'zoynagim qayerda" || text === "/qayerda") {
-    if (!a) return need(), new Response("ok");
-    if (!a.last || !a.last.lat) return say("Hali joylashuv yozilmagan. Ko'zoynak telefondan uzilganda joy avtomatik saqlanadi."), new Response("ok");
+    if (!a) return await need(), new Response("ok");
+    if (!a.last || !a.last.lat) return await say("Hali joylashuv yozilmagan. Ko'zoynak telefondan uzilganda joy avtomatik saqlanadi."), new Response("ok");
     await say(`📍 Ko'zoynak oxirgi marta shu yerda telefondan uzilgan: ${dateTxt(a.last.t)} ${new Date(a.last.t + 5 * 3600000).toISOString().slice(11, 16)}`);
     await api("sendLocation", { chat_id: chat, latitude: a.last.lat, longitude: a.last.lon });
     return new Response("ok");
   }
   if (text === "👨‍👩‍👧 Oila (SOS)" || text === "/oila") {
-    if (!a) return need(), new Response("ok");
+    if (!a) return await need(), new Response("ok");
     const k = rnd(10); await kput("i:" + k, { device: a.device }, 7 * 86400);
     const fam = (a.family || []).map(f => "• " + (f.name || f.chat)).join("\n") || "hali hech kim yo'q";
-    return say(`👨‍👩‍👧 SOS bosilganda xabar oladiganlar:\n${fam}\n\nOila a'zosini qo'shish uchun unga shu havolani yuboring (7 kun amal qiladi):\nhttps://t.me/${E.BOT_NAME}?start=f_${k}`, { disable_web_page_preview: true }), new Response("ok");
+    return await say(`👨‍👩‍👧 SOS bosilganda xabar oladiganlar:\n${fam}\n\nOila a'zosini qo'shish uchun unga shu havolani yuboring (7 kun amal qiladi):\nhttps://t.me/${E.BOT_NAME}?start=f_${k}`, { disable_web_page_preview: true }), new Response("ok");
   }
   if (text === "💳 Obuna" || text === "/obuna") {
     const left = a ? Math.max(0, Math.ceil((a.until - Date.now()) / DAY)) : TRIAL_DAYS;
-    return say(`🎁 Hozircha barcha AI xizmatlar (tarjima, rasm tahlili, yordamchi, konspekt) 1 yil bepul.${a ? `\n\nSizda: ${dateTxt(a.until)} gacha (${left} kun).` : ""}\n\nMuddat tugashiga yaqin shu yerda xabar beramiz.`), new Response("ok");
+    return await say(`🎁 Hozircha barcha AI xizmatlar (tarjima, rasm tahlili, yordamchi, konspekt) 1 yil bepul.${a ? `\n\nSizda: ${dateTxt(a.until)} gacha (${left} kun).` : ""}\n\nMuddat tugashiga yaqin shu yerda xabar beramiz.`), new Response("ok");
   }
   if (text === "⚠️ Brak / muammo" || text === "/yordam") {
     await kput("w:" + chat, { t: Date.now() }, 3600);
-    return say("Muammoni yozing yoki rasm/video yuboring. Xabaringiz to'g'ridan-to'g'ri xizmat ko'rsatish bo'limiga boradi.", { reply_markup: { force_reply: true } }), new Response("ok");
+    return await say("Muammoni yozing yoki rasm/video yuboring. Xabaringiz to'g'ridan-to'g'ri xizmat ko'rsatish bo'limiga boradi.", { reply_markup: { force_reply: true } }), new Response("ok");
   }
 
   // erkin xabar → admin chatga (brak/yordam)
+  if (isAdminChat) return new Response("ok");
   if (E.ADMIN_CHAT && (text || m.photo || m.video)) {
     const head = `⚠️ Mijoz murojaati #c${chat}\n👤 ${m.from.first_name || ""} @${m.from.username || "-"}\n${a ? `🔢 ${a.serial} | 📞 ${a.phone || "-"} | kafolat ${dateTxt(a.warranty)} gacha` : "ko'zoynak ulanmagan"}\n\n${text}`;
     await api("sendMessage", { chat_id: E.ADMIN_CHAT, text: head });
     if (m.photo || m.video || m.document) await api("forwardMessage", { chat_id: E.ADMIN_CHAT, from_chat_id: chat, message_id: m.message_id });
-    return say("✅ Qabul qilindi. Tez orada javob beramiz."), new Response("ok");
+    return await say("✅ Qabul qilindi. Tez orada javob beramiz."), new Response("ok");
   }
-  return say("Menyudan tanlang 👇"), new Response("ok");
+  return await say("Menyudan tanlang 👇"), new Response("ok");
 }
 
 async function onCb(q) {
