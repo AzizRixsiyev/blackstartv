@@ -1,0 +1,36 @@
+# Black Star Ko'zoynak serverini Cloudflare'ga avtomatik joylash.
+# Kerak: repo Secrets → CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" shabloni).
+name: kozoynak-worker
+on:
+  push:
+    branches: [main]
+    paths: ["kozoynak/server/**"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hisob va KV ni aniqlash
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          ACC=$(curl -s -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id')
+          KV=$(curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/accounts/$ACC/storage/kv/namespaces?per_page=100" | jq -r '.result[] | select(.title|ascii_downcase=="kz") | .id' | head -1)
+          test -n "$ACC" && test -n "$KV" || { echo "Hisob yoki KZ ombori topilmadi"; exit 1; }
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> $GITHUB_ENV
+          cat > kozoynak/server/wrangler.toml <<TOML
+          name = "kozoynak"
+          main = "worker.js"
+          compatibility_date = "2025-01-01"
+          workers_dev = true
+          keep_vars = true
+          [[kv_namespaces]]
+          binding = "KZ"
+          id = "$KV"
+          TOML
+      - name: Joylash
+        working-directory: kozoynak/server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y wrangler@3 deploy
