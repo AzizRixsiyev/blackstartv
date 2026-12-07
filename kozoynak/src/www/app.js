@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 19;
+const APP_VERSION = 20;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -216,6 +216,7 @@ SCREENS.home = {
       ${acc && !acc.linked ? '<div class="banner" onclick="openBot()">📲 Telegram botni ulang — rasmlar va SOS xabarlari shu yerga keladi. <b>Ulash →</b></div>' : ""}
       <div class="grid">
         ${T("translate", "🗣", "Jonli tarjima")}
+        ${T("gsync", "📥", "Ko'zoynakdan olish")}
         ${P("photo_translate")}
         ${T("assistant", "🤖", "Yordamchi")}
         ${P("describe")}
@@ -456,6 +457,35 @@ SCREENS.photo = {
 };
 
 // ---- Tayyor iboralar (oflayn) ----
+// ---- Ko'zoynakdagi rasm/videoni olish (CyanGlasses'siz) ----
+SCREENS.gsync = {
+  title: "Ko'zoynakdan olish",
+  render(el, arg) {
+    const toTg = !A || A.get("glassToTg") !== "0";
+    el.innerHTML = `
+      <p class="mut">Ko'zoynakda olingan rasm va videolar to'g'ridan-to'g'ri telefonga (galereyada «BlackStar Kozoynak» albomi) va Telegram botga tushadi. CyanGlasses kerak emas.</p>
+      <button class="btn big" id="gs" style="background:#1f6f3a;color:#fff">📥 Hozir olish</button>
+      <p id="gsh" class="mut"></p>
+      <label class="row" style="align-items:center;gap:10px;margin-top:12px"><input type="checkbox" id="gtg" ${toTg ? "checked" : ""} style="flex:0;width:22px;height:22px"> Telegramga ham yuborish</label>
+      <div class="card mut" style="margin-top:14px;font-size:14px">
+        <b>Qanday ishlaydi:</b><br>
+        1. Ilova ko'zoynakka Bluetooth orqali «Wi-Fi'ni yoq» deydi.<br>
+        2. Telefon «Ko'zoynakka ulanish» so'rasa — <b>Ulanish</b> ni bosing (internet mobil tarmoqda qoladi).<br>
+        3. Yangi fayllar yuklanadi, keyin Telegramga yuboriladi.<br>
+        ⚠️ CyanBridge va CyanGlasses ochiq bo'lmasin. Ko'zoynak batareyasi 20% dan past bo'lsa, zaryadga qo'ying.
+      </div>`;
+    $("#gtg").onchange = e => A && A.set("glassToTg", e.target.checked ? "1" : "0");
+    const draw = busy => { const b = $("#gs"); b.disabled = busy; b.textContent = busy ? "⏳ Olinmoqda..." : "📥 Hozir olish"; };
+    window.onGlassSync = (t, fin) => { const h = $("#gsh"); if (h) h.innerHTML = esc(t).replace(/\n/g, "<br>"); if (fin) { draw(false); toast(t, 6000); } };
+    draw(!!(A && A.glassSyncBusy && A.glassSyncBusy()));
+    $("#gs").onclick = () => {
+      if (!A || !A.glassSync) return toast("Ilovani yangilang");
+      perms("sync", () => { draw(true); $("#gsh").textContent = "Boshlanmoqda..."; A.glassSync(); });
+    };
+    if (arg && arg.auto) $("#gs").click();
+  },
+};
+
 SCREENS.phrases = {
   title: "Tayyor iboralar",
   render(el) {

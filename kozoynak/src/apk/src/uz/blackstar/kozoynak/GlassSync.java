@@ -1,0 +1,427 @@
+package uz.blackstar.kozoynak;
+
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanResult;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
+import android.net.RouteInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Ko'zoynakdagi rasm/videolarni CyanGlasses'siz olib keladi (HeyCyan protokoli, AIMB-G2 Pro = AQC).
+ *  1) BLE: 0xBC kadr, buyruq 0x41, «02 01 04 02» — ko'zoynak o'z Wi-Fi nuqtasini yoqadi va nomi/parolini aytadi.
+ *  2) Telefon shu nuqtaga ulanadi (faqat ko'zoynak uchun, internet mobil tarmoqda qoladi).
+ *  3) GET /storage/sd0/C/DCIM/1/vf_list.txt (yoki /files/media.config) — fayllar ro'yxati, keyin har biri yuklanadi.
+ *  4) «02 01 09» — uzatish rejimidan chiqish. Yangi fayllar galereyaga va Telegramga.
+ * Protokol ochiq manba CyanBridge (Apache-2.0) hujjatlari asosida.
+ */
+public class GlassSync {
+    public interface Cb { void status(String s); void done(int count, String error); }
+
+    static final UUID SVC = UUID.fromString("de5bf728-d711-4e47-af26-65e3012a5dc7");
+    static final UUID WR = UUID.fromString("de5bf72a-d711-4e47-af26-65e3012a5dc7");
+    static final UUID NT = UUID.fromString("de5bf729-d711-4e47-af26-65e3012a5dc7");
+    static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    public static final String BUCKET = "BlackStar Kozoynak";
+
+    static volatile boolean running = false;
+
+    private final Context ctx;
+    private final Cb cb;
+    private BluetoothGatt gatt;
+    private BluetoothGattCharacteristic wr;
+    private final Semaphore writeDone = new Semaphore(0);
+    private final CountDownLatch ready = new CountDownLatch(1);
+    private volatile boolean connected = false;
+    private volatile String ssid = null, psk = null, nak = null;
+    private volatile boolean acked = false;
+    private ByteArrayOutputStream partial = null;
+    private ConnectivityManager.NetworkCallback netCb;
+
+    public GlassSync(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
+
+    public static boolean busy() { return running; }
+
+    public void start() {
+        if (running) { cb.done(0, "Ko'zoynakdan olish allaqachon ketyapti"); return; }
+        running = true;
+        new Thread(() -> {
+            String err = null; int n = 0;
+            try { n = run(); }
+            catch (Exception e) { err = e.getMessage() == null ? e.toString() : e.getMessage(); }
+            finally { cleanup(); running = false; }
+            cb.done(n, err);
+        }, "kz-glass-sync").start();
+    }
+
+    // ---------------- asosiy oqim ----------------
+    private int run() throws Exception {
+        if (Build.VERSION.SDK_INT < 29) throw new Exception("Android 10 yoki yangiroq kerak");
+        BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
+        if (ad == null || !ad.isEnabled()) throw new Exception("Bluetooth o'chiq");
+
+        cb.status("🔎 Ko'zoynak qidirilmoqda...");
+        BluetoothDevice dev = find(ad);
+        if (dev == null) throw new Exception("Ko'zoynak topilmadi. Yoqilganini va CyanBridge/CyanGlasses yopiqligini tekshiring");
+        String name = dev.getName() == null ? "" : dev.getName();
+        Net.prefs(ctx).edit().putString("glassBle", dev.getAddress()).putString("glassBleName", name).apply();
+
+        cb.status("🔗 Ulanmoqda: " + name);
+        gatt = dev.connectGatt(ctx, false, gattCb, BluetoothDevice.TRANSPORT_LE);
+        if (!ready.await(20, TimeUnit.SECONDS) || wr == null) throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi");
+
+        cb.status("📶 Ko'zoynak Wi-Fi nuqtasi yoqilmoqda...");
+        send(0x41, new byte[]{0x02, 0x01, 0x04, 0x02});
+        long t0 = System.currentTimeMillis();
+        while (ssid == null && nak == null && System.currentTimeMillis() - t0 < 8000) Thread.sleep(150);
+        if (nak != null) throw new Exception(nak);
+        String s = ssid, p = psk;
+        if (s == null) { s = derivedSsid(name, dev.getAddress()); p = "123456789"; }
+
+        cb.status("📶 Ko'zoynakka ulanmoqda (" + s + ")...\nTelefon so'rasa — «Ulanish» ni bosing");
+        Network net = join(s, p);
+        if (net == null) throw new Exception("Ko'zoynak Wi-Fi nuqtasiga ulanib bo'lmadi (" + s + ")");
+
+        String ip = gatewayIp(net);
+        if (ip == null) throw new Exception("Ko'zoynak manzili aniqlanmadi");
+
+        cb.status("📋 Fayllar ro'yxati olinmoqda...");
+        List<String[]> files = list(net, ip);   // {url, nomi}
+        SharedPreferences pr = Net.prefs(ctx);
+        Set<String> seen = new HashSet<>(pr.getStringSet("glassSeen", new HashSet<String>()));
+        List<String[]> fresh = new ArrayList<>();
+        for (String[] f : files) if (!seen.contains(f[1])) fresh.add(f);
+        if (fresh.isEmpty()) { exitTransfer(); return 0; }
+
+        List<Object[]> saved = new ArrayList<>();   // {Uri, nomi, turi}
+        int i = 0;
+        for (String[] f : fresh) {
+            i++;
+            cb.status("⬇️ Yuklanmoqda " + i + "/" + fresh.size() + ": " + f[1]);
+            String type = kind(f[1]);
+            Uri u = download(net, f[0], f[1], type);
+            if (u == null) continue;
+            seen.add(f[1]);
+            pr.edit().putStringSet("glassSeen", new HashSet<>(seen)).apply();
+            saved.add(new Object[]{u, f[1], type});
+        }
+        exitTransfer();
+        releaseNet();
+
+        // Internet qaytgach — Telegramga
+        if (!"0".equals(pr.getString("glassToTg", "1"))) {
+            Thread.sleep(2500);
+            int k = 0;
+            for (Object[] o : saved) {
+                k++;
+                String type = (String) o[2];
+                if ("audio".equals(type)) continue;
+                cb.status("📤 Telegramga yuborilmoqda " + k + "/" + saved.size());
+                GlassService.upload(ctx, (Uri) o[0], (String) o[1], type);
+            }
+        }
+        // Eng oxirgi rasm — AI tavsifi (yoqilgan bo'lsa)
+        if (pr.getBoolean("autoDescribe", true) && GlassService.I != null) {
+            for (int j = saved.size() - 1; j >= 0; j--) if ("photo".equals(saved.get(j)[2])) { GlassService.I.describePublic((Uri) saved.get(j)[0]); break; }
+        }
+        return saved.size();
+    }
+
+    // ---------------- BLE ----------------
+    private BluetoothDevice find(BluetoothAdapter ad) throws Exception {
+        SharedPreferences pr = Net.prefs(ctx);
+        String mac = pr.getString("glassBle", "");
+        final Set<String> names = new HashSet<>();
+        String saved = pr.getString("glassBleName", "");
+        if (!saved.isEmpty()) names.add(saved);
+        try { for (BluetoothDevice d : ad.getBondedDevices()) { String n = d.getName(); if (n != null && looksLikeGlasses(n)) names.add(n); } } catch (SecurityException e) { }
+        final BluetoothDevice[] hit = new BluetoothDevice[1];
+        final CountDownLatch got = new CountDownLatch(1);
+        final String fMac = mac;
+        ScanCallback sc = new ScanCallback() {
+            @Override public void onScanResult(int type, ScanResult r) {
+                BluetoothDevice d = r.getDevice();
+                String n = r.getScanRecord() != null ? r.getScanRecord().getDeviceName() : null;
+                if (n == null) { try { n = d.getName(); } catch (SecurityException e) { } }
+                boolean ok = d.getAddress().equalsIgnoreCase(fMac) || (n != null && (names.contains(n) || looksLikeGlasses(n)));
+                if (ok && hit[0] == null) { hit[0] = d; got.countDown(); }
+            }
+        };
+        try {
+            ad.getBluetoothLeScanner().startScan(sc);
+            got.await(12, TimeUnit.SECONDS);
+        } catch (SecurityException e) {
+            throw new Exception("Bluetooth qidirish ruxsati yo'q — ilovaga ruxsat bering");
+        } finally { try { ad.getBluetoothLeScanner().stopScan(sc); } catch (Exception e) { } }
+        if (hit[0] == null && !mac.isEmpty()) hit[0] = ad.getRemoteDevice(mac);
+        return hit[0];
+    }
+
+    static boolean looksLikeGlasses(String n) {
+        String u = n.toUpperCase();
+        return u.startsWith("AIMB") || u.contains("G2PRO") || u.contains("CYAN") || u.startsWith("M08") || u.startsWith("A02") || u.startsWith("M02");
+    }
+
+    private final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
+        @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
+            if (state == BluetoothProfile.STATE_CONNECTED) { connected = true; try { g.discoverServices(); } catch (SecurityException e) { } }
+            else if (state == BluetoothProfile.STATE_DISCONNECTED) { connected = false; ready.countDown(); }
+        }
+        @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
+            BluetoothGattService s = g.getService(SVC);
+            if (s == null) { ready.countDown(); return; }
+            BluetoothGattCharacteristic n = s.getCharacteristic(NT);
+            BluetoothGattCharacteristic w = s.getCharacteristic(WR);
+            try {
+                if (n != null) {
+                    g.setCharacteristicNotification(n, true);
+                    BluetoothGattDescriptor d = n.getDescriptor(CCCD);
+                    if (d != null) { d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE); g.writeDescriptor(d); return; }
+                }
+            } catch (SecurityException e) { }
+            wr = w; ready.countDown();
+        }
+        @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
+            BluetoothGattService s = g.getService(SVC);
+            wr = s == null ? null : s.getCharacteristic(WR);
+            ready.countDown();
+        }
+        @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) { writeDone.release(); }
+        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { onNotify(c.getValue()); }
+    };
+
+    private synchronized void onNotify(byte[] data) {
+        if (data == null || data.length == 0) return;
+        byte[] cand;
+        if (partial != null && (data[0] & 0xFF) != 0xBC) { partial.write(data, 0, data.length); cand = partial.toByteArray(); }
+        else { partial = null; cand = data; }
+        if ((cand[0] & 0xFF) != 0xBC || cand.length < 6) { partial = null; return; }
+        int len = (cand[2] & 0xFF) | ((cand[3] & 0xFF) << 8);
+        if (cand.length < 6 + len) { if (partial == null) { partial = new ByteArrayOutputStream(); partial.write(cand, 0, cand.length); } return; }
+        partial = null;
+        int op = cand[1] & 0xFF;
+        byte[] pl = new byte[len];
+        System.arraycopy(cand, 6, pl, 0, len);
+        if (op != 0x41) return;
+        if (len == 1 && (pl[0] & 0xFF) == 0x03) { nak = "Ko'zoynak buyruqni rad etdi (aktivatsiya so'rayapti). Bir marta CyanBridge'da ulab, keyin qayta urinib ko'ring"; return; }
+        acked = true;
+        // 02 01 04 <holat> <ssidLen LE16> <pskLen LE16> <ssid> <psk>
+        if (len >= 8 && pl[0] == 0x02 && pl[1] == 0x01 && pl[2] == 0x04) {
+            int sl = (pl[4] & 0xFF) | ((pl[5] & 0xFF) << 8), kl = (pl[6] & 0xFF) | ((pl[7] & 0xFF) << 8);
+            if (sl >= 1 && sl <= 32 && kl >= 8 && kl <= 63 && len >= 8 + sl + kl) {
+                ssid = new String(pl, 8, sl).replace("\u0000", "").trim();
+                psk = new String(pl, 8 + sl, kl).replace("\u0000", "").trim();
+            }
+        }
+    }
+
+    private void send(int op, byte[] payload) throws Exception {
+        int crc = payload.length == 0 ? 0xFFFF : crc16(payload);
+        byte[] f = new byte[6 + payload.length];
+        f[0] = (byte) 0xBC; f[1] = (byte) op;
+        f[2] = (byte) (payload.length & 0xFF); f[3] = (byte) ((payload.length >> 8) & 0xFF);
+        f[4] = (byte) (crc & 0xFF); f[5] = (byte) ((crc >> 8) & 0xFF);
+        System.arraycopy(payload, 0, f, 6, payload.length);
+        for (int off = 0; off < f.length; off += 20) {
+            int n = Math.min(20, f.length - off);
+            byte[] chunk = new byte[n];
+            System.arraycopy(f, off, chunk, 0, n);
+            wr.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
+            wr.setValue(chunk);
+            writeDone.drainPermits();
+            try { gatt.writeCharacteristic(wr); } catch (SecurityException e) { throw new Exception("Bluetooth ruxsati yo'q"); }
+            writeDone.tryAcquire(1, TimeUnit.SECONDS);
+        }
+    }
+
+    static int crc16(byte[] p) {
+        int crc = 0xFFFF;
+        for (byte b : p) {
+            crc ^= (b & 0xFF);
+            for (int i = 0; i < 8; i++) crc = (crc & 1) != 0 ? (crc >>> 1) ^ 0xA001 : crc >>> 1;
+        }
+        return crc & 0xFFFF;
+    }
+
+    /** Ko'zoynak nomi aytilmasa: «AIMB-G2pro_062C» + MAC → «AIMB-G2pro_AABBCCDD062C» */
+    static String derivedSsid(String bleName, String bleMac) {
+        String mac = bleMac.replace(":", "").toUpperCase();
+        String name = bleName.trim();
+        int us = name.lastIndexOf('_');
+        if (us > 0 && name.substring(us + 1).equalsIgnoreCase(mac.substring(mac.length() - 4))) name = name.substring(0, us);
+        if (name.length() > 20) name = name.substring(0, 20);
+        return name + "_" + mac;
+    }
+
+    private void exitTransfer() { try { if (wr != null && connected) send(0x41, new byte[]{0x02, 0x01, 0x09}); } catch (Exception e) { } }
+
+    // ---------------- Wi-Fi ----------------
+    private Network join(String s, String p) throws Exception {
+        final ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        android.net.wifi.WifiNetworkSpecifier spec = new android.net.wifi.WifiNetworkSpecifier.Builder().setSsid(s).setWpa2Passphrase(p).build();
+        NetworkRequest req = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).setNetworkSpecifier(spec).build();
+        final Network[] got = new Network[1];
+        final CountDownLatch l = new CountDownLatch(1);
+        netCb = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network n) { got[0] = n; l.countDown(); }
+            @Override public void onUnavailable() { l.countDown(); }
+        };
+        cm.requestNetwork(req, netCb, 45000);
+        l.await(50, TimeUnit.SECONDS);
+        return got[0];
+    }
+
+    private String gatewayIp(Network n) {
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        for (int i = 0; i < 20; i++) {
+            LinkProperties lp = cm.getLinkProperties(n);
+            if (lp != null) {
+                for (RouteInfo r : lp.getRoutes()) {
+                    InetAddress g = r.getGateway();
+                    if (g instanceof Inet4Address && !g.isAnyLocalAddress()) return g.getHostAddress();
+                }
+                if (Build.VERSION.SDK_INT >= 30 && lp.getDhcpServerAddress() instanceof Inet4Address) return lp.getDhcpServerAddress().getHostAddress();
+            }
+            try { Thread.sleep(300); } catch (Exception e) { }
+        }
+        return null;
+    }
+
+    private List<String[]> list(Network net, String ip) throws Exception {
+        long end = System.currentTimeMillis() + 30000;
+        while (System.currentTimeMillis() < end) {
+            byte[] b = get(net, "http://" + ip + ":80/storage/sd0/C/DCIM/1/vf_list.txt", 2 * 1024 * 1024, 8000);
+            if (b != null) {
+                List<String[]> out = new ArrayList<>();
+                try {
+                    JSONArray a = new JSONObject(new String(b, "UTF-8").trim()).getJSONArray("file_list");
+                    for (int i = 0; i < a.length(); i++) {
+                        String f = a.getJSONObject(i).optString("f", "").trim();
+                        if (f.isEmpty() || kind(f) == null) continue;
+                        out.add(new String[]{"http://" + ip + ":80/" + (f.startsWith("/") ? f.substring(1) : f), f.substring(f.lastIndexOf('/') + 1)});
+                    }
+                    return out;
+                } catch (Exception e) { }
+            }
+            byte[] m = get(net, "http://" + ip + "/files/media.config", 2 * 1024 * 1024, 8000);
+            if (m != null) {
+                List<String[]> out = new ArrayList<>();
+                for (String line : new String(m, "UTF-8").split("\n")) {
+                    String f = line.trim();
+                    if (!f.isEmpty() && kind(f) != null) out.add(new String[]{"http://" + ip + "/files/" + f, f});
+                }
+                return out;
+            }
+            Thread.sleep(2000);
+        }
+        throw new Exception("Ko'zoynak fayllar ro'yxatini bermadi");
+    }
+
+    static String kind(String name) {
+        String e = name.substring(name.lastIndexOf('.') + 1).toLowerCase();
+        if (e.equals("jpg") || e.equals("jpeg") || e.equals("png") || e.equals("heic")) return "photo";
+        if (e.equals("mp4") || e.equals("mov") || e.equals("m4v")) return "video";
+        if (e.equals("opus") || e.equals("wav") || e.equals("mp3") || e.equals("aac") || e.equals("m4a")) return "audio";
+        return null;
+    }
+
+    private static byte[] get(Network net, String url, long max, int timeout) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) net.openConnection(new URL(url));
+                c.setConnectTimeout(5000); c.setReadTimeout(timeout);
+                if (c.getResponseCode() != 200) return null;
+                try (InputStream in = c.getInputStream()) {
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    byte[] buf = new byte[64 * 1024]; int r; long tot = 0;
+                    while ((r = in.read(buf)) > 0) { bo.write(buf, 0, r); tot += r; if (tot > max) return null; }
+                    return bo.toByteArray();
+                }
+            } catch (Exception e) { } finally { if (c != null) c.disconnect(); }
+        }
+        return null;
+    }
+
+    /** Faylni to'g'ridan-to'g'ri galereyaga oqim bilan yozadi (katta video ham xotirani to'ldirmaydi) */
+    private Uri download(Network net, String url, String name, String type) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            HttpURLConnection c = null; Uri u = null;
+            try {
+                c = (HttpURLConnection) net.openConnection(new URL(url));
+                c.setConnectTimeout(5000); c.setReadTimeout(60000);
+                if (c.getResponseCode() != 200) continue;
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                Uri base;
+                if ("photo".equals(type)) { base = MediaStore.Images.Media.EXTERNAL_CONTENT_URI; v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + BUCKET); }
+                else if ("video".equals(type)) { base = MediaStore.Video.Media.EXTERNAL_CONTENT_URI; v.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/" + BUCKET); }
+                else { base = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI; v.put(MediaStore.MediaColumns.MIME_TYPE, name.toLowerCase().endsWith(".opus") ? "audio/ogg" : "audio/mpeg"); v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/" + BUCKET); }
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                u = ctx.getContentResolver().insert(base, v);
+                if (u == null) return null;
+                try (InputStream in = c.getInputStream(); OutputStream o = ctx.getContentResolver().openOutputStream(u)) {
+                    byte[] buf = new byte[64 * 1024]; int r;
+                    while ((r = in.read(buf)) > 0) o.write(buf, 0, r);
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                ctx.getContentResolver().update(u, done, null, null);
+                return u;
+            } catch (Exception e) {
+                if (u != null) try { ctx.getContentResolver().delete(u, null, null); } catch (Exception x) { }
+            } finally { if (c != null) c.disconnect(); }
+        }
+        return null;
+    }
+
+    private void releaseNet() {
+        if (netCb == null) return;
+        try { ((ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception e) { }
+        netCb = null;
+    }
+
+    private void cleanup() {
+        releaseNet();
+        try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Exception e) { }
+        gatt = null;
+    }
+}

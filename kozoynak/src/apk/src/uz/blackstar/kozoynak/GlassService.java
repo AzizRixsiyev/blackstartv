@@ -414,11 +414,12 @@ public class GlassService extends Service {
             Uri base = kind == 0 ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
             String sel = MediaStore.MediaColumns.DATE_ADDED + ">?" + (bucket.isEmpty() ? "" : " AND " + MediaStore.MediaColumns.BUCKET_DISPLAY_NAME + "=?");
             String[] args = bucket.isEmpty() ? new String[]{String.valueOf(since)} : new String[]{String.valueOf(since), bucket};
-            try (Cursor c = getContentResolver().query(base, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.SIZE}, sel, args, MediaStore.MediaColumns.DATE_ADDED + " ASC")) {
+            try (Cursor c = getContentResolver().query(base, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.BUCKET_DISPLAY_NAME}, sel, args, MediaStore.MediaColumns.DATE_ADDED + " ASC")) {
                 while (c != null && c.moveToNext()) {
                     long id = c.getLong(0), added = c.getLong(2), size = c.getLong(3);
                     lastMedia = Math.max(lastMedia, added);
                     Uri u = ContentUris.withAppendedId(base, id);
+                    if (GlassSync.BUCKET.equals(c.getString(4))) continue;   // bevosita olingan — o'zi yuboradi
                     if (kind == 0 && !bucket.isEmpty() && p.getBoolean("autoDescribe", true)) describe(u);
                     if (!p.getBoolean("autoSend", false) || size > 20L * 1024 * 1024) continue;
                     upload(u, c.getString(1), kind == 0 ? "photo" : "video");
@@ -426,6 +427,8 @@ public class GlassService extends Service {
             } catch (Exception e) { }
         }
     }
+
+    public void describePublic(Uri u) { describe(u); }
 
     /** Ko'zoynakdan kelgan yangi rasmni AI ga ko'rsatib, nima ekanini quloqqa aytadi. */
     private void describe(Uri u) {

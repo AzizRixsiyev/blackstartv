@@ -76,6 +76,11 @@ public class Bridge implements Voice.Cb {
                     if (Build.VERSION.SDK_INT >= 33) { l.add("android.permission.READ_MEDIA_IMAGES"); l.add("android.permission.READ_MEDIA_VIDEO"); }
                     else l.add(Manifest.permission.READ_EXTERNAL_STORAGE);
                     break;
+                case "sync":
+                    if (Build.VERSION.SDK_INT >= 31) { l.add("android.permission.BLUETOOTH_SCAN"); l.add("android.permission.BLUETOOTH_CONNECT"); }
+                    if (Build.VERSION.SDK_INT >= 33) l.add("android.permission.NEARBY_WIFI_DEVICES");
+                    l.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                    break;
                 case "notify": if (Build.VERSION.SDK_INT >= 33) l.add("android.permission.POST_NOTIFICATIONS"); break;
             }
         }
@@ -120,6 +125,13 @@ public class Bridge implements Voice.Cb {
     }
     @JavascriptInterface public void liveStart(String other) { a.liveStart(other); }
     @JavascriptInterface public void liveStop() { a.liveStop(); }
+    @JavascriptInterface public boolean glassSyncBusy() { return GlassSync.busy(); }
+    @JavascriptInterface public void glassSync() {
+        new GlassSync(a, new GlassSync.Cb() {
+            public void status(String st) { a.js("onGlassSync", q(st) + ",0"); }
+            public void done(int n, String err) { a.js("onGlassSync", q(err != null ? "❌ " + err : n == 0 ? "✅ Yangi rasm/video yo'q" : "✅ " + n + " ta fayl olindi — galereyada «" + GlassSync.BUCKET + "» va Telegramda") + ",1"); }
+        }).start();
+    }
     @JavascriptInterface public void liveTalk() { Live L = Live.cur; if (L != null) L.myTurn(); }
     @JavascriptInterface public void liveMode(String m) { Live L = Live.cur; if (L != null) L.setMode(!"listen".equals(m)); else Net.prefs(a).edit().putString("liveMode", "listen".equals(m) ? "listen" : "talk").apply(); }
     @JavascriptInterface public String liveModeGet() { Live L = Live.cur; return L != null ? (L.talk() ? "talk" : "listen") : Net.prefs(a).getString("liveMode", "talk"); }
