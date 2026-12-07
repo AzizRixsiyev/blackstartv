@@ -165,8 +165,8 @@ async function useQuota(a) {
 
 async function gemini(parts, model = MODEL, extra = {}) {
   if (!E.GEMINI_KEY) throw new Error("Serverda GEMINI_KEY sozlanmagan");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${E.GEMINI_KEY}`, {
-    method: "POST", headers: { "content-type": "application/json" },
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY },
     body: JSON.stringify(Object.assign({ contents: [{ role: "user", parts }] }, extra)),
   });
   const j = await r.json();
