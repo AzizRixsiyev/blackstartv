@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -47,7 +47,10 @@ async function sayUz(text) {
   speaking = true;
   if (A && A.get("srvVoiceOff") !== "1" && acc) {
     try {
-      const r = await call("/tts", { text: text.slice(0, 1500), lang: "uz", voice: A.get("voice") || "m" });
+      const r = await Promise.race([
+        call("/tts", { text: text.slice(0, 1500), lang: "uz", voice: A.get("voice") || "m" }),
+        new Promise(res => setTimeout(() => res({ slow: 1 }), 8000)),
+      ]);
       if (r.wav) { A.playWav(r.wav); return; }
     } catch (e) { }
   }
@@ -127,7 +130,7 @@ function status() {
 window.onGlassButton = n => {
   n = +n;
   if (cur && cur.onButton && cur.onButton(n)) return;
-  if (n === 2) go("translate", { auto: "me" });
+  if (n >= 2) go("translate", { auto: "me" });
   else go("assistant", { auto: 1 });
 };
 window.onSosStart = () => toast("🆘 SOS yuborilmoqda...", 6000);
@@ -189,7 +192,7 @@ SCREENS.setup = {
       ${step(info.glasses, "Ko'zoynakni Bluetooth orqali ulang", "Telefon sozlamalari → Bluetooth → ko'zoynak nomini tanlang.", '<button class="btn sec" onclick="A.openSettings(\'bt\')">Bluetooth sozlamalari</button>')}
       ${step(p.RECORD_AUDIO && p.CAMERA && p.ACCESS_FINE_LOCATION && p.BLUETOOTH_CONNECT && p.MEDIA && p.NOTIFY, "Ruxsatlar", "Mikrofon (tarjima), kamera (rasm), joylashuv (SOS, qibla), rasmlar (ko'zoynak rasmlari).", '<button class="btn" id="pm">Ruxsat berish</button>')}
       ${step(acc && acc.linked, "Telegramga ulash", "Rasm va videolaringiz, konspektlar, SOS xabarlari Telegram botga keladi.", '<button class="btn" id="tgl">Telegram botni ochish</button>')}
-      ${step(info.service, "Ko'zoynak tugmasini yoqish", "O'ng sensor: 2 marta tegish — yordamchi, uzoq bosish — tarjima, 3 marta tegish — SOS. Orqa tugma — yordamchi. Ilova yopiq bo'lsa ham ishlaydi.", '<button class="btn" id="svc">Yoqish</button>')}
+      ${step(info.service, "Ko'zoynak tugmasini yoqish", "O'ng sensor: 2 marta tegish — yordamchi, uzoq bosish — tarjima. Orqa tugma — yordamchi. Ilova yopiq bo'lsa ham ishlaydi.", '<button class="btn" id="svc">Yoqish</button>')}
       <button class="btn big" onclick="go('home')">Boshlash →</button>`;
     const pm = $("#pm"); if (pm) pm.onclick = () => perms("mic,cam,loc,bt,media,notify", () => go("setup", null, true));
     const tgl = $("#tgl"); if (tgl) tgl.onclick = openBot;
@@ -227,7 +230,7 @@ SCREENS.home = {
         ${T("settings", "⚙️", "Sozlamalar")}
       </div>
       <button class="sos" onclick="sosAsk()">🆘 SOS</button>
-      <p class="mut" style="text-align:center">Ko'zoynak sensoriga 3 marta tegsangiz ham SOS ketadi (6 soniya ichida bekor qilish mumkin)</p>`;
+`;
     checkUpdate();
   },
 };
@@ -594,7 +597,7 @@ SCREENS.settings = {
     const bk = g("bucket");
     el.innerHTML = `
       <div class="card"><h3>👓 Ko'zoynak</h3>
-        <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">2 marta tegish — yordamchi, uzoq bosish — tarjima, 3 marta — SOS</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
+        <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">2 marta tegish — yordamchi, uzoq bosish — tarjima</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
         <div class="sw"><span>Tabiiy o'zbek ovozi (internet)<br><span class="mut">O'chiq bo'lsa telefon ovozi</span></span><input type="checkbox" id="sv" ${g("srvVoiceOff") === "1" ? "" : "checked"}></div>
         <div class="sw"><span>Ovoz turi</span><select id="vc" style="width:130px;margin:0"><option value="m">Erkak</option><option value="f" ${g("voice") === "f" ? "selected" : ""}>Ayol</option></select></div>
         ${!info.battery ? '<button class="btn sec" onclick="A.openSettings(\'battery\')">🔋 Fonda uzilmasligi uchun ruxsat</button>' : ""}

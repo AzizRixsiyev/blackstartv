@@ -34,7 +34,7 @@ export default {
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
       if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07f" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07g" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -460,7 +460,7 @@ const GUIDE = `📖 Qisqa qo'llanma
  • Old tugma: 1 marta — rasm, 2 marta — video
  • Orqa tugma: 1 marta — yordamchi (birinchi marta «Black Star Ko'zoynak» ni tanlang)
  • Sensor: 2 marta tegish — yordamchi, uzoq bosish — tarjima
- • Sensor: 3 marta tegish — 🆘 SOS (6 soniya ichida yana tegsangiz bekor bo'ladi)
+🆘 SOS — ilovadagi qizil tugma (oilangizga joylashuv ketadi)
 
 Imkoniyatlar:
 🗣 Jonli tarjima — 10 dan ortiq til

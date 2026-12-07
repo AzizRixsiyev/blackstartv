@@ -89,7 +89,7 @@ public class GlassService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "glass")
             .setContentTitle("Black Star Ko'zoynak")
-            .setContentText("2 marta tegish — yordamchi, uzoq bosish — tarjima, 3 marta — SOS")
+            .setContentText("2 marta tegish — yordamchi, uzoq bosish — tarjima")
             .setSmallIcon(R.drawable.ic_stat).setContentIntent(pi).setOngoing(true).build();
         // ilova yopiq bo'lsa ham mikrofon va joylashuv ishlashi uchun turlar; ruxsat yetmasa — kamroq turlar bilan
         boolean mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
@@ -177,7 +177,7 @@ public class GlassService extends Service {
         if (sosPending) { cancelSos(); return; }
         int c = k.getKeyCode();
         if (c == KeyEvent.KEYCODE_MEDIA_NEXT) { press(2); return; }
-        if (c == KeyEvent.KEYCODE_MEDIA_PREVIOUS) { press(3); return; }
+        if (c == KeyEvent.KEYCODE_MEDIA_PREVIOUS) { press(2); return; }
         if (c == KeyEvent.KEYCODE_HEADSETHOOK || c == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || c == KeyEvent.KEYCODE_MEDIA_PLAY || c == KeyEvent.KEYCODE_MEDIA_PAUSE) {
             presses++;
             h.removeCallbacks(count);
@@ -188,10 +188,9 @@ public class GlassService extends Service {
     private final Runnable count = () -> { int n = presses; presses = 0; press(n); };
 
     void press(int n) {
-        if (n >= 3) { sosCountdown(); return; }
         MainActivity a = front;
         if (a != null) { a.js("onGlassButton", String.valueOf(n)); return; }
-        if (n == 1) backgroundAsk("assistant", "uz", null);
+        if (n <= 1) backgroundAsk("assistant", "uz", null);
         else backgroundAsk("translate", p().getString("myLang", "uz"), p().getString("otherLang", "en"));
     }
 
