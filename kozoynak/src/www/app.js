@@ -613,6 +613,8 @@ SCREENS.settings = {
         <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">2 marta tegish — yordamchi, uzoq bosish — avto tarjima</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
         <div class="sw"><span>Tabiiy o'zbek ovozi (internet)<br><span class="mut">O'chiq bo'lsa telefon ovozi</span></span><input type="checkbox" id="sv" ${g("srvVoiceOff") === "1" ? "" : "checked"}></div>
         <div class="sw"><span>Ovoz turi</span><select id="vc" style="width:130px;margin:0"><option value="m">Erkak</option><option value="f" ${g("voice") === "f" ? "selected" : ""}>Ayol</option></select></div>
+        <div class="sw"><span>Mening tarjimam qayerdan aytilsin<br><span class="mut">Avto suhbatda o'zbekchadan chet tilga</span></span><select id="mo" style="width:140px;margin:0"><option value="phone">📱 Telefon</option><option value="glasses" ${g("myOut") === "glasses" ? "selected" : ""}>👓 Ko'zoynak</option></select></div>
+        <div class="sw"><span>Avto suhbatda tabiiy o'zbek ovozi<br><span class="mut">Chiroyliroq, lekin har gapga +2–3 soniya</span></span><input type="checkbox" id="cn" ${g("convoNatural") === "1" ? "checked" : ""}></div>
         ${!info.battery ? '<button class="btn sec" onclick="A.openSettings(\'battery\')">🔋 Fonda uzilmasligi uchun ruxsat</button>' : ""}
         <button class="btn sec" onclick="A.openSettings('bt')">Bluetooth sozlamalari</button>
       </div>
@@ -637,6 +639,8 @@ SCREENS.settings = {
     $("#svc").onchange = e => { if (e.target.checked) perms("bt,loc,notify,mic", () => A.service(true)); else A.service(false); };
     $("#sv").onchange = e => A.set("srvVoiceOff", e.target.checked ? "" : "1");
     $("#vc").onchange = e => A.set("voice", e.target.value);
+    $("#mo").onchange = e => A.set("myOut", e.target.value);
+    $("#cn").onchange = e => { A.set("convoNatural", e.target.checked ? "1" : ""); A.setBool("convoNatural", e.target.checked); };
     $("#tg").onclick = openBot;
     $("#as").onchange = e => { ls.set("autoSend", e.target.checked); A.setBool("autoSend", e.target.checked); if (e.target.checked) perms("media"); };
     $("#bk").onchange = e => A.set("bucket", e.target.value);

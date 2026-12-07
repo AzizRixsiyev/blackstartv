@@ -89,7 +89,7 @@ public class GlassService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "glass")
             .setContentTitle("Black Star Ko'zoynak")
-            .setContentText("2 marta tegish — yordamchi, uzoq bosish — tarjima")
+            .setContentText("2 marta tegish — yordamchi, uzoq bosish — avto tarjima")
             .setSmallIcon(R.drawable.ic_stat).setContentIntent(pi).setOngoing(true).build();
         // ilova yopiq bo'lsa ham mikrofon va joylashuv ishlashi uchun turlar; ruxsat yetmasa — kamroq turlar bilan
         boolean mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
@@ -218,8 +218,12 @@ public class GlassService extends Service {
         });
     }
 
-    // ---------------- Avto suhbat (tugmasiz tarjima) ----------------
+    // ---------------- Avto suhbat (tugmasiz, uzluksiz tarjima) ----------------
     public boolean convo = false;
+    private Stream stream;
+    private final java.util.concurrent.ExecutorService net = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.ArrayDeque<String[]> queue = new java.util.ArrayDeque<>();   // {turi, matn/wav, til}
+    private boolean playing = false;
 
     public void toggleConvo() { setConvo(!convo); }
 
@@ -227,42 +231,56 @@ public class GlassService extends Service {
         if (on == convo) return;
         convo = on;
         voice.cancel(); spk.stop();
+        synchronized (queue) { queue.clear(); playing = false; }
         beep();
         if (front != null) front.js("onConvoState", on ? "1" : "0");
         if (on) {
-            spk.setOnDone(() -> h.postDelayed(this::convoListen, 350));
-            String other = p().getString("otherLang", "en");
+            spk.setOnDone(() -> h.post(this::playNext));
+            stream = new Stream(new Stream.Cb() {
+                public void segment(final byte[] wav) { net.submit(() -> process(wav)); }
+                public void level(boolean speaking) { }
+            });
+            stream.start();
             spk.speak("Avto tarjima yoqildi", "uz");
         } else {
+            if (stream != null) stream.stop();
+            stream = null;
             spk.setOnDone(null);
             spk.speak("Avto tarjima o'chirildi", "uz");
         }
     }
 
-    private void convoListen() {
+    /** Har bir bo'lak: tarjima (+ kerak bo'lsa tabiiy ovoz) — yozish bu paytda davom etadi. */
+    private void process(byte[] wav) {
         if (!convo) return;
-        voice.listen(p().getString("otherLang", "en"), new Voice.Cb() {
-            public void partial(String t) { }
-            public void error(String m) { if (convo) h.postDelayed(GlassService.this::convoListen, 200); }
-            public void result(final String audio) {
-                if (!convo) return;
-                new Thread(() -> {
-                    try {
-                        String other = p().getString("otherLang", "en");
-                        JSONObject r = Net.post(GlassService.this, "/ai", new JSONObject().put("mode", "auto_translate").put("audio", audio).put("audioType", "audio/mp4").put("to", other));
-                        final String heard = r == null ? "" : r.optString("heard", "");
-                        final String text = r == null ? "" : r.optString("text", "");
-                        final boolean mine = r != null && "uz".equals(r.optString("lang"));
-                        h.post(() -> {
-                            if (!convo) return;
-                            if (heard.isEmpty() || text.isEmpty()) { convoListen(); return; }
-                            if (front != null) front.js("onConvo", Bridge.q(mine ? "me" : "th") + "," + Bridge.q(heard) + "," + Bridge.q(text));
-                            if (mine) spk.speakLoud(text, other); else speakAuto(text);
-                        });
-                    } catch (Exception e) { h.post(GlassService.this::convoListen); }
-                }).start();
-            }
-        }, false);
+        try {
+            String other = p().getString("otherLang", "en");
+            JSONObject r = Net.post(this, "/ai", new JSONObject().put("mode", "auto_translate")
+                .put("audio", Base64.encodeToString(wav, Base64.NO_WRAP)).put("audioType", "audio/wav").put("to", other));
+            if (r == null || !convo) return;
+            String heard = r.optString("heard", ""), text = r.optString("text", "");
+            if (heard.isEmpty() || text.isEmpty()) return;
+            boolean mine = "uz".equals(r.optString("lang"));
+            if (front != null) front.js("onConvo", Bridge.q(mine ? "me" : "th") + "," + Bridge.q(heard) + "," + Bridge.q(text));
+            String[] item;
+            if (mine) item = new String[]{ "phone".equals(p().getString("myOut", "phone")) ? "loud" : "say", text, other };
+            else if (p().getBoolean("convoNatural", false)) {
+                JSONObject t = Net.post(this, "/tts", new JSONObject().put("text", text).put("lang", "uz").put("voice", p().getString("voice", "m")));
+                item = t != null && t.has("wav") ? new String[]{ "wav", t.getString("wav"), "uz" } : new String[]{ "say", text, "uz" };
+            } else item = new String[]{ "say", text, "uz" };       // eng tez: telefon ovozi, ko'zoynakda
+            synchronized (queue) { queue.addLast(item); }
+            h.post(() -> { if (!playing) playNext(); });
+        } catch (Exception e) { }
+    }
+
+    private void playNext() {
+        String[] it;
+        synchronized (queue) { it = queue.pollFirst(); playing = it != null; }
+        if (stream != null) stream.pause(false);
+        if (it == null || !convo) { playing = false; return; }
+        if ("loud".equals(it[0])) { if (stream != null) stream.pause(true); spk.speakLoud(it[1], it[2]); }   // o'z ovozini eshitmasin
+        else if ("wav".equals(it[0])) spk.playWav(it[1]);
+        else spk.speak(it[1], it[2]);
     }
 
     void beep() {
