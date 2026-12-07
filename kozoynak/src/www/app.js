@@ -263,7 +263,7 @@ SCREENS.translate = {
         <button class="btn big" id="me">🇺🇿 Men gapiraman</button>
         <button class="btn big sec" id="th">${FL(other())} U gapiradi</button>
       </div>
-      <p class="mut" id="hint">Tugmani bosib gapiring. Ko'zoynak tugmasi: 2 marta — siz, 1 marta — suhbatdosh.</p>
+      <p class="mut" id="hint">«Men gapiraman» — o'zbekcha gapiring, tarjima telefon karnayidan baland aytiladi. «U gapiradi» — telefonni suhbatdoshga yaqin tuting, tarjima ko'zoynakda o'zbekcha eshitiladi.</p>
       <div id="conv"></div>
       <button class="btn sec" id="clr" style="margin-top:14px">Suhbatni tozalash</button>`;
     const draw = () => {
