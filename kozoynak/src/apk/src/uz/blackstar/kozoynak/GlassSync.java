@@ -75,6 +75,7 @@ public class GlassSync {
     private volatile String ssid = null, psk = null, nak = null;
     private volatile boolean acked = false;
     private volatile String replyHex = "";
+    private volatile String bleIp = null, wifiErr = null, lastHttp = "";
     private ByteArrayOutputStream partial = null;
     private ConnectivityManager.NetworkCallback netCb;
 
@@ -142,7 +143,9 @@ public class GlassSync {
         }
         if (net == null) throw new Exception("Ko'zoynak Wi-Fi nuqtasi topilmadi (javob: " + (acked ? replyHex : "yo'q") + "). Ko'zoynak batareyasi kam bo'lsa Wi-Fi yoqilmaydi — zaryadga qo'yib qayta urining");
 
-        String ip = gatewayIp(net);
+        cb.status("📍 Ko'zoynak manzili aniqlanmoqda...");
+        for (int i = 0; i < 25 && bleIp == null; i++) Thread.sleep(200);
+        String ip = bleIp != null ? bleIp : gatewayIp(net);
         if (ip == null) throw new Exception("Ko'zoynak manzili aniqlanmadi");
 
         cb.status("📋 Fayllar ro'yxati olinmoqda...");
@@ -272,6 +275,12 @@ public class GlassSync {
         int op = cand[1] & 0xFF;
         byte[] pl = new byte[len];
         System.arraycopy(cand, 6, pl, 0, len);
+        if (op == 0x73 && len >= 1) {   // qurilma xabari: 08 = ko'zoynak IP manzili, 09 = Wi-Fi xatosi
+            int t = pl[0] & 0xFF;
+            if (t == 0x08 && len >= 5) bleIp = (pl[1] & 0xFF) + "." + (pl[2] & 0xFF) + "." + (pl[3] & 0xFF) + "." + (pl[4] & 0xFF);
+            else if (t == 0x09) wifiErr = "Wi-Fi xatosi " + (len >= 2 ? (pl[1] & 0xFF) : 0) + (len >= 3 ? "/" + (pl[2] & 0xFF) : "");
+            return;
+        }
         if (op != 0x41) return;
         if (len == 1 && (pl[0] & 0xFF) == 0x03) { nak = "Ko'zoynak buyruqni rad etdi (aktivatsiya so'rayapti). Bir marta CyanBridge'da ulab, keyin qayta urinib ko'ring"; return; }
         acked = true;
@@ -361,18 +370,28 @@ public class GlassSync {
             if (lp != null) {
                 for (RouteInfo r : lp.getRoutes()) {
                     InetAddress g = r.getGateway();
+                    if (r.isDefaultRoute() && g instanceof Inet4Address && !g.isAnyLocalAddress()) return g.getHostAddress();
+                }
+                for (RouteInfo r : lp.getRoutes()) {
+                    InetAddress g = r.getGateway();
                     if (g instanceof Inet4Address && !g.isAnyLocalAddress()) return g.getHostAddress();
                 }
                 if (Build.VERSION.SDK_INT >= 30 && lp.getDhcpServerAddress() instanceof Inet4Address) return lp.getDhcpServerAddress().getHostAddress();
+                for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                    if (la.getAddress() instanceof Inet4Address) { byte[] b = la.getAddress().getAddress(); return (b[0] & 0xFF) + "." + (b[1] & 0xFF) + "." + (b[2] & 0xFF) + ".1"; }
+                }
             }
             try { Thread.sleep(300); } catch (Exception e) { }
         }
         return null;
     }
 
-    private List<String[]> list(Network net, String ip) throws Exception {
-        long end = System.currentTimeMillis() + 30000;
+    private List<String[]> list(Network net, String ip0) throws Exception {
+        long end = System.currentTimeMillis() + 40000;
+        String ip = ip0;
         while (System.currentTimeMillis() < end) {
+            if (bleIp != null && !bleIp.equals(ip)) ip = bleIp;   // BLE keyinroq aytgan bo'lsa
+            else if (bleIp == null) { String g = gatewayIp(net); if (g != null) ip = g; }
             byte[] b = get(net, "http://" + ip + ":80/storage/sd0/C/DCIM/1/vf_list.txt", 2 * 1024 * 1024, 8000);
             if (b != null) {
                 List<String[]> out = new ArrayList<>();
@@ -384,7 +403,7 @@ public class GlassSync {
                         out.add(new String[]{"http://" + ip + ":80/" + (f.startsWith("/") ? f.substring(1) : f), f.substring(f.lastIndexOf('/') + 1)});
                     }
                     return out;
-                } catch (Exception e) { }
+                } catch (Exception e) { String t = new String(b, "UTF-8").trim(); lastHttp = "ro'yxat formati: " + (t.length() > 60 ? t.substring(0, 60) : t); }
             }
             byte[] m = get(net, "http://" + ip + "/files/media.config", 2 * 1024 * 1024, 8000);
             if (m != null) {
@@ -397,7 +416,7 @@ public class GlassSync {
             }
             Thread.sleep(2000);
         }
-        throw new Exception("Ko'zoynak fayllar ro'yxatini bermadi");
+        throw new Exception("Ko'zoynak fayllar ro'yxatini bermadi (manzil " + ip + ", " + (lastHttp.isEmpty() ? "javob yo'q" : lastHttp) + (wifiErr != null ? ", " + wifiErr : "") + ")");
     }
 
     static String kind(String name) {
@@ -408,20 +427,22 @@ public class GlassSync {
         return null;
     }
 
-    private static byte[] get(Network net, String url, long max, int timeout) {
+    private byte[] get(Network net, String url, long max, int timeout) {
         for (int attempt = 0; attempt < 2; attempt++) {
             HttpURLConnection c = null;
             try {
                 c = (HttpURLConnection) net.openConnection(new URL(url));
                 c.setConnectTimeout(5000); c.setReadTimeout(timeout);
-                if (c.getResponseCode() != 200) return null;
+                int code = c.getResponseCode();
+                lastHttp = "HTTP " + code;
+                if (code != 200) return null;
                 try (InputStream in = c.getInputStream()) {
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
                     byte[] buf = new byte[64 * 1024]; int r; long tot = 0;
                     while ((r = in.read(buf)) > 0) { bo.write(buf, 0, r); tot += r; if (tot > max) return null; }
                     return bo.toByteArray();
                 }
-            } catch (Exception e) { } finally { if (c != null) c.disconnect(); }
+            } catch (Exception e) { lastHttp = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : ""); } finally { if (c != null) c.disconnect(); }
         }
         return null;
     }
