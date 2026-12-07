@@ -26,6 +26,30 @@ public class MainActivity extends Activity {
     Voice voice;
     Compass compass;
     Uri shotUri;
+    Live live;
+
+    void liveStart(String other) {
+        runOnUiThread(() -> {
+            if (GlassService.I != null && GlassService.I.convo) GlassService.I.setConvo(false);
+            if (live != null) live.stop();
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            live = new Live(this, new Live.Cb() {
+                public void state(String st) { js("onLiveStatus", Bridge.q("on".equals(st) ? "✅ Ishlayapti — gapiravering" : st)); }
+                public void text(boolean mine, String heard, String tr) { js("onConvo", Bridge.q(mine ? "me" : "th") + "," + Bridge.q(heard) + "," + Bridge.q(tr)); }
+                public void failed(String why) { js("onLiveStatus", Bridge.q("❌ Ulanib bo'lmadi: " + why)); js("onConvoState", "0"); runOnUiThread(() -> getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)); }
+            });
+            live.start(other);
+        });
+    }
+
+    void liveStop() {
+        runOnUiThread(() -> {
+            if (live != null) live.stop();
+            live = null;
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            js("onLiveStatus", Bridge.q(""));
+        });
+    }
     String pending = "";
 
     void handle(Intent i) {
@@ -77,7 +101,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); GlassService.front = this; js("onResumeApp", ""); }
     @Override protected void onPause() { if (GlassService.front == this) GlassService.front = null; compass.stop(); super.onPause(); }
-    @Override protected void onDestroy() { spk.shutdown(); voice.cancel(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (live != null) live.stop(); spk.shutdown(); voice.cancel(); super.onDestroy(); }
 
     @Override
     public void onBackPressed() { js("onBack", ""); }

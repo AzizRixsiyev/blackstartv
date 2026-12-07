@@ -51,6 +51,7 @@ public class Live {
     }
 
     private void connect() {
+        cb.state("Ulanmoqda...");
         new Thread(() -> {
             try {
                 JSONObject r = Net.post(ctx, "/live", new JSONObject().put("uses", 2));
@@ -87,6 +88,7 @@ public class Live {
                 try {
                     JSONObject m = new JSONObject(msg);
                     if (m.has("setupComplete")) { retries = 0; if (toUz) cb.state("on"); return; }
+                    if (m.has("error")) { cb.state("Xato: " + m.optJSONObject("error").optString("message")); return; }
                     JSONObject sc = m.optJSONObject("serverContent");
                     if (sc == null) return;
                     StringBuilder in = toUz ? inA : inB, out = toUz ? outA : outB;
@@ -109,6 +111,7 @@ public class Live {
             }
             public void closed(int code, String reason) {
                 if (!on) return;
+                if (toUz) cb.state("Qayta ulanmoqda... (" + code + " " + (reason == null ? "" : reason) + ")");
                 // sessiya tugasa (vaqt chegarasi) — yangisini ochamiz
                 if (toUz) { if (wsB != null) wsB.close(); connectLater(reason); }
                 else if (wsA != null && wsA.alive()) wsA.close();   // A yopilganda ikkalasi qayta ulanadi

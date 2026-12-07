@@ -118,6 +118,9 @@ public class Bridge implements Voice.Cb {
         GlassService.start(a);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (GlassService.I != null) GlassService.I.setConvo(on); }, 1200);
     }
+    @JavascriptInterface public void liveStart(String other) { a.liveStart(other); }
+    @JavascriptInterface public void liveStop() { a.liveStop(); }
+    @JavascriptInterface public boolean liveOn() { return (a.live != null && a.live.running()) || (GlassService.I != null && GlassService.I.convo); }
     @JavascriptInterface public boolean convoOn() { return GlassService.I != null && GlassService.I.convo; }
     @JavascriptInterface public void claimButton() { if (GlassService.I != null) GlassService.I.claim(); }
 

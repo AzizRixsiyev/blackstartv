@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 10;
+const APP_VERSION = 11;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -272,7 +272,7 @@ SCREENS.translate = {
       $("#conv").innerHTML = hist.slice(-30).reverse().map(h => `<div class="bub ${h.who}"><div class="src">${FL(h.from)} ${esc(h.src)}</div><div class="tr">${FL(h.to)} ${esc(h.tr)}</div></div>`).join("");
     };
     draw();
-    $("#lch").onclick = e => { const l = e.target.dataset.l; if (!l) return; A && A.set("otherLang", l); go("translate", null, true); };
+    $("#lch").onclick = e => { const l = e.target.dataset.l; if (!l) return; A && A.set("otherLang", l); if (A && A.liveOn && A.liveOn()) { A.liveStop(); setTimeout(() => A.liveStart(l), 400); } go("translate", null, true); };
     $("#clr").onclick = () => { hist.length = 0; ls.set("trHist", hist); draw(); };
     let busy = false;
     const run = who => {
@@ -296,9 +296,15 @@ SCREENS.translate = {
       }, who !== "me");
     };
     const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Avto suhbatni to'xtatish" : "🔁 Jonli tarjima — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
-    cvDraw(A && A.convoOn && A.convoOn());
-    $("#cv").onclick = () => { if (!A) return; const on = !(A.convoOn && A.convoOn()); perms("mic,bt,notify", () => { A.convo(on); cvDraw(on); }); };
+    const liveOn = () => !!(A && A.liveOn && A.liveOn());
+    cvDraw(liveOn());
+    $("#cv").onclick = () => {
+      if (!A) return;
+      if (liveOn()) { A.liveStop(); if (A.convoOn && A.convoOn()) A.convo(false); cvDraw(false); return; }
+      perms("mic", () => { A.liveStart(other()); cvDraw(true); $("#cvh").innerHTML = '<span class="spin"></span>Ulanmoqda...'; });
+    };
     window.onConvoState = st => cvDraw(st === "1");
+    window.onLiveStatus = t => { if (!t) { $("#cvh").textContent = "To'xtatildi"; return; } $("#cvh").innerHTML = t.startsWith("✅") ? '<b style="color:var(--grn)">' + esc(t) + '</b>' : esc(t); };
     window.onConvo = (who, heard, text) => {
       const mine = who === "me";
       hist.push({ who: mine ? "me" : "th", from: mine ? "uz" : other(), to: mine ? other() : "uz", src: heard, tr: text }); ls.set("trHist", hist.slice(-60)); draw();
