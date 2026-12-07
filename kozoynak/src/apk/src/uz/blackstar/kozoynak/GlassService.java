@@ -109,6 +109,7 @@ public class GlassService extends Service {
 
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
+        GlassSync.warmUp(this);   // ko'zoynakka oldindan ulanib turadi — rasm/video tugmasi darhol ishlaydi
         if (i != null) {
             if (i.hasExtra("say")) speakAuto(i.getStringExtra("say"));
             if (Intent.ACTION_MEDIA_BUTTON.equals(i.getAction())) {

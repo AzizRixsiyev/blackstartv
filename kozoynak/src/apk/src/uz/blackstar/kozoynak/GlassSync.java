@@ -64,14 +64,20 @@ public class GlassSync {
 
     private final Context ctx;
     private final Cb cb;
-    private BluetoothGatt gatt;
-    private BluetoothGattCharacteristic wr;
-    private final Semaphore writeDone = new Semaphore(0);
-    private volatile CountDownLatch ready = new CountDownLatch(1);
-    private volatile int lastStatus = 0;
-    private volatile BluetoothGattCharacteristic pendingWr;
-    private volatile String why = "";
-    private volatile boolean connected = false;
+    // ---- Doimiy Bluetooth aloqa (barcha buyruqlar uchun bitta; har safar qayta qidirilmaydi) ----
+    private static volatile BluetoothGatt gatt;
+    private static volatile BluetoothGattCharacteristic wr;
+    private static final Semaphore writeDone = new Semaphore(0);
+    private static volatile CountDownLatch ready = new CountDownLatch(1);
+    private static volatile int lastStatus = 0;
+    private static volatile BluetoothGattCharacteristic pendingWr;
+    private static volatile String why = "";
+    private static volatile boolean connected = false;
+    private static volatile String linkName = "";
+    private static volatile GlassSync active;     // xabarlarni hozir kutayotgan jarayon
+    private static Context appCtx;
+    private static final Object linkLock = new Object(), sendLock = new Object();
+    private static volatile boolean connecting = false;
     private volatile String ssid = null, psk = null, nak = null;
     private volatile boolean acked = false;
     private volatile String replyHex = "";
@@ -79,7 +85,57 @@ public class GlassSync {
     private ByteArrayOutputStream partial = null;
     private ConnectivityManager.NetworkCallback netCb;
 
-    public GlassSync(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
+    public GlassSync(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; appCtx = ctx; }
+
+    public static boolean linked() { return connected && wr != null; }
+
+    /** Xizmat ishga tushganda: ko'zoynakka oldindan ulanib qo'yadi, uzilsa o'zi qayta ulanadi */
+    public static void warmUp(Context c) {
+        appCtx = c.getApplicationContext();
+        if (Build.VERSION.SDK_INT < 29 || linked()) return;
+        new Thread(() -> { try { ensureLink(appCtx, null); } catch (Exception e) { } }, "kz-glass-warm").start();
+    }
+
+    /** Aloqa bor bo'lsa darhol qaytadi; yo'q bo'lsa topib ulanadi */
+    static void ensureLink(Context ctx, Cb cb) throws Exception {
+        synchronized (linkLock) {
+            if (linked()) return;
+            BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
+            if (ad == null || !ad.isEnabled()) throw new Exception("Bluetooth o'chiq");
+            SharedPreferences pr = Net.prefs(ctx);
+            String mac = pr.getString("glassBle", "");
+            BluetoothDevice dev = null;
+            // Avval ma'lum manzil bilan to'g'ridan-to'g'ri (qidiruvsiz)
+            if (!mac.isEmpty()) { dev = ad.getRemoteDevice(mac); if (tryConnect(ctx, dev, pr.getString("glassBleName", ""), cb, 2)) return; }
+            if (cb != null) cb.status("🔎 Ko'zoynak qidirilmoqda...");
+            dev = find(ctx, ad);
+            if (dev == null) throw new Exception("Ko'zoynak topilmadi. Yoqilganini va CyanBridge/CyanGlasses yopiqligini tekshiring");
+            String name = ""; try { name = dev.getName() == null ? "" : dev.getName(); } catch (SecurityException e) { }
+            pr.edit().putString("glassBle", dev.getAddress()).putString("glassBleName", name).apply();
+            if (!tryConnect(ctx, dev, name, cb, 4))
+                throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi (" + (why.isEmpty() ? "javob yo'q" : why) + "). Ko'zoynakni o'chirib yoqing va qayta bosing");
+        }
+    }
+
+    private static boolean tryConnect(Context ctx, BluetoothDevice dev, String name, Cb cb, int attempts) throws Exception {
+        connecting = true;
+        try { return tryConnect0(ctx, dev, name, cb, attempts); } finally { connecting = false; }
+    }
+
+    private static boolean tryConnect0(Context ctx, BluetoothDevice dev, String name, Cb cb, int attempts) throws Exception {
+        for (int attempt = 1; attempt <= attempts && wr == null; attempt++) {
+            if (cb != null) cb.status("🔗 Ulanmoqda: " + name + (attempt > 1 ? " (" + attempt + "-urinish)" : ""));
+            ready = new CountDownLatch(1); why = ""; lastStatus = 0;
+            try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Exception e) { }
+            gatt = null;
+            if (attempt > 1) Thread.sleep(1500);
+            gatt = dev.connectGatt(ctx, attempt >= 3, gattCb, BluetoothDevice.TRANSPORT_LE);
+            ready.await(attempt >= 3 ? 25 : 12, TimeUnit.SECONDS);
+        }
+        if (wr != null) linkName = name;
+        return wr != null;
+    }
 
     /** «Ko'zoynak rasmi»: ko'zoynak hozir rasmga oladi, faqat shu eng yangi rasm olinadi */
     private byte[] preCmd = null;          // Bluetooth buyrug'i (rasm/video)
@@ -114,32 +170,15 @@ public class GlassSync {
     // ---------------- asosiy oqim ----------------
     private int run() throws Exception {
         if (Build.VERSION.SDK_INT < 29) throw new Exception("Android 10 yoki yangiroq kerak");
-        BluetoothManager bm = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
-        BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
-        if (ad == null || !ad.isEnabled()) throw new Exception("Bluetooth o'chiq");
-
-        cb.status("🔎 Ko'zoynak qidirilmoqda...");
-        BluetoothDevice dev = find(ad);
-        if (dev == null) throw new Exception("Ko'zoynak topilmadi. Yoqilganini va CyanBridge/CyanGlasses yopiqligini tekshiring");
-        String name = dev.getName() == null ? "" : dev.getName();
-        Net.prefs(ctx).edit().putString("glassBle", dev.getAddress()).putString("glassBleName", name).apply();
-
-        // Bluetooth aloqa: 133 kabi vaqtinchalik xatolarda 4 martagacha qayta urinadi
-        for (int attempt = 1; attempt <= 4 && wr == null; attempt++) {
-            cb.status("🔗 Ulanmoqda: " + name + (attempt > 1 ? " (" + attempt + "-urinish)" : ""));
-            ready = new CountDownLatch(1); why = ""; lastStatus = 0;
-            try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Exception e) { }
-            gatt = null;
-            if (attempt > 1) Thread.sleep(1500);
-            gatt = dev.connectGatt(ctx, attempt >= 3, gattCb, BluetoothDevice.TRANSPORT_LE);
-            ready.await(attempt >= 3 ? 25 : 15, TimeUnit.SECONDS);
-        }
-        if (wr == null) throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi (" + (why.isEmpty() ? "javob yo'q" : why) + "). Ko'zoynakni o'chirib yoqing va qayta bosing");
+        active = this;
+        ensureLink(ctx, cb);
+        String name = linkName.isEmpty() ? Net.prefs(ctx).getString("glassBleName", "") : linkName;
 
         if (preCmd != null) {
             cb.status(preCmd == PHOTO ? "📸 Ko'zoynak rasmga olmoqda..." : preCmd == VIDEO_START ? "🎥 Video yozish boshlanmoqda..." : "⏹ Video to'xtatilmoqda...");
             send(0x41, preCmd);
-            if (onlyCmd) { Thread.sleep(800); return 0; }
+            if (onlyCmd) { Thread.sleep(300); return 0; }
+            if (preCmd == PHOTO) cb.status("✅ Rasmga olindi — telefonga olinmoqda...");
             Thread.sleep(preCmd == PHOTO ? 3000 : 3500);
         }
         cb.status("📶 Ko'zoynak Wi-Fi nuqtasi yoqilmoqda...");
@@ -232,7 +271,7 @@ public class GlassSync {
     }
 
     // ---------------- BLE ----------------
-    private BluetoothDevice find(BluetoothAdapter ad) throws Exception {
+    private static BluetoothDevice find(Context ctx, BluetoothAdapter ad) throws Exception {
         SharedPreferences pr = Net.prefs(ctx);
         String mac = pr.getString("glassBle", "");
         final Set<String> names = new HashSet<>();
@@ -266,7 +305,7 @@ public class GlassSync {
         return u.startsWith("AIMB") || u.contains("G2PRO") || u.contains("CYAN") || u.startsWith("M08") || u.startsWith("A02") || u.startsWith("M02");
     }
 
-    private final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
+    private static final BluetoothGattCallback gattCb = new BluetoothGattCallback() {
         @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
             lastStatus = status;
             if (state == BluetoothProfile.STATE_CONNECTED) {
@@ -275,7 +314,16 @@ public class GlassSync {
                     try { Thread.sleep(600); g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH); Thread.sleep(200); if (!g.discoverServices()) { why = "xizmatlar so'rovi rad etildi"; ready.countDown(); } }
                     catch (Exception e) { why = "ruxsat: " + e.getMessage(); ready.countDown(); }
                 }).start();
-            } else if (state == BluetoothProfile.STATE_DISCONNECTED) { connected = false; if (why.isEmpty()) why = "uzildi, kod " + status; ready.countDown(); }
+            } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                connected = false; wr = null; if (why.isEmpty()) why = "uzildi, kod " + status; ready.countDown();
+                // Doimiy aloqa: ko'zoynak yaqin bo'lsa o'zi qayta ulanadi (kam quvvat bilan)
+                if (!connecting && appCtx != null && GlassService.I != null) {
+                    final BluetoothDevice d = g.getDevice();
+                    new Thread(() -> {
+                        try { Thread.sleep(4000); synchronized (linkLock) { if (!linked() && !connecting) { ready = new CountDownLatch(1); try { g.close(); } catch (Exception e) { } gatt = d.connectGatt(appCtx, true, gattCb, BluetoothDevice.TRANSPORT_LE); } } } catch (Exception e) { }
+                    }).start();
+                }
+            }
         }
         @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
             BluetoothGattService s = g.getService(SVC);
@@ -301,7 +349,7 @@ public class GlassSync {
             wr = pendingWr; ready.countDown();
         }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) { writeDone.release(); }
-        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { onNotify(c.getValue()); }
+        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { GlassSync a = active; if (a != null) a.onNotify(c.getValue()); }
     };
 
     private synchronized void onNotify(byte[] data) {
@@ -338,7 +386,10 @@ public class GlassSync {
         }
     }
 
-    private void send(int op, byte[] payload) throws Exception {
+    private void send(int op, byte[] payload) throws Exception { synchronized (sendLock) { send0(op, payload); } }
+
+    private void send0(int op, byte[] payload) throws Exception {
+        if (wr == null || gatt == null) throw new Exception("Ko'zoynak bilan aloqa uzildi — qayta bosing");
         int crc = payload.length == 0 ? 0xFFFF : crc16(payload);
         byte[] f = new byte[6 + payload.length];
         f[0] = (byte) 0xBC; f[1] = (byte) op;
@@ -528,7 +579,6 @@ public class GlassSync {
 
     private void cleanup() {
         releaseNet();
-        try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Exception e) { }
-        gatt = null;
+        if (active == this) active = null;   // Bluetooth aloqa ochiq qoladi — keyingi buyruq darhol ketadi
     }
 }
