@@ -38,7 +38,7 @@ public class Live {
     private volatile long langAt = 0, lastAudio = 0, segStart = 0;
     private volatile boolean echo = false;
 
-    private volatile boolean talkMode = true, myTurn = false, heard = false, phoneBusy = false, translating = false;
+    private volatile boolean talkMode = true, myTurn = false, heard = false, phoneBusy = false;
     private volatile long turnStart = 0, lastVoice = 0, phoneSince = 0;
     private final java.io.ByteArrayOutputStream turnBuf = new java.io.ByteArrayOutputStream();
 
@@ -52,7 +52,7 @@ public class Live {
     public static String label(String st) {
         if ("listen".equals(st)) return "✅ 🎬 Tinglash: chet tildagi gap ko'zoynakda o'zbekcha eshitiladi";
         if ("talk".equals(st)) return "✅ 🗣 Suhbat: u gapirsa — tarjima ko'zoynakda. O'zingiz gapirish uchun ko'zoynakni 2 marta bosing yoki «Men gapiraman»";
-        if ("me".equals(st)) return "✅ 🎙 Siz gapiring (o'zbekcha) — to'xtasangiz o'zi tarjima qiladi";
+        if ("me".equals(st)) return "✅ 🎙 Siz gapiring (o'zbekcha). Har gap tarjima qilinadi. Tugatish — yana bosing yoki 6 s jim turing";
         if ("tr".equals(st)) return "✅ ⏳ Gapingiz tarjima qilinmoqda...";
         if ("speak".equals(st)) return "✅ 🔊 Tarjima telefondan aytilmoqda...";
         return st;
@@ -69,9 +69,8 @@ public class Live {
         if (!on) return;
         if (!talkMode) { talkMode = true; Net.prefs(ctx).edit().putString("liveMode", "talk").apply(); }
         if (myTurn) { endTurn(); return; }
-        if (phoneBusy) { spk.stop(); phoneBusy = false; }
         synchronized (turnBuf) { turnBuf.reset(); }
-        heard = false; turnStart = System.currentTimeMillis(); myTurn = true;
+        heard = false; turnStart = lastVoice = System.currentTimeMillis(); myTurn = true;
         cb.state("me");
     }
 
@@ -81,7 +80,7 @@ public class Live {
         talkMode = !"listen".equals(Net.prefs(ctx).getString("liveMode", "talk"));
         pA = new Player();
         spk = new Speaker(ctx);
-        spk.setOnDone(() -> { phoneBusy = false; });
+        spk.setOnDone(() -> { phoneBusy = false; speakNext(); });
         connect();
     }
 
@@ -171,28 +170,51 @@ public class Live {
     }
 
     // ---------- O'zingizning gapingiz: yozuv → Gemini → telefon karnayi ----------
+    private final java.util.concurrent.ExecutorService netQ = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.ArrayDeque<String> sayQ = new java.util.ArrayDeque<>();
+    private final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Navbatni tugatadi (oxirgi gapni ham tarjimaga yuboradi) */
     private void endTurn() {
+        if (!myTurn) return;
+        flushSeg();
         myTurn = false;
+        cb.state(pending.get() > 0 ? "tr" : idle());
+    }
+
+    /** Pauza bo'ldi — shu gapni tarjimaga yuboramiz, navbat davom etadi */
+    private void flushSeg() {
         final byte[] pcm;
         synchronized (turnBuf) { pcm = turnBuf.toByteArray(); turnBuf.reset(); }
-        if (!heard || pcm.length < 16000) { cb.state(idle()); return; }   // < 0.5 s — gap yo'q
-        translating = true;
-        cb.state("tr");
-        new Thread(() -> {
+        boolean had = heard; heard = false;
+        if (!had || pcm.length < 16000) return;   // < 0.5 s — gap yo'q
+        pending.incrementAndGet();
+        netQ.execute(() -> {
             try {
                 JSONObject b = new JSONObject().put("mode", "translate").put("from", "uz").put("to", other)
                     .put("audio", Base64.encodeToString(wav(pcm), Base64.NO_WRAP)).put("audioType", "audio/wav");
                 JSONObject r = Net.post(ctx, "/ai", b);
-                translating = false;
                 String txt = r == null ? "" : r.optString("text", "");
                 String h = r == null ? "" : r.optString("heard", "");
-                if (h.isEmpty() || txt.isEmpty()) { cb.state(r == null ? "❌ Internet yo'q — qayta urinib ko'ring" : idle()); return; }
-                cb.text(true, h, txt);
-                phoneBusy = true; phoneSince = System.currentTimeMillis();
-                cb.state("speak");
-                spk.speakLoud(txt, other);
-            } catch (Exception e) { translating = false; cb.state(idle()); }
-        }).start();
+                if (r == null) cb.state("❌ Internet yo'q — qayta urinib ko'ring");
+                else if (!h.isEmpty() && !txt.isEmpty()) {
+                    cb.text(true, h, txt);
+                    synchronized (sayQ) { sayQ.add(txt); }
+                    speakNext();
+                }
+            } catch (Exception e) { }
+            pending.decrementAndGet();
+        });
+    }
+
+    private void speakNext() {
+        String t;
+        synchronized (sayQ) {
+            if (!on || phoneBusy || sayQ.isEmpty()) return;
+            t = sayQ.poll();
+            phoneBusy = true; phoneSince = System.currentTimeMillis();
+        }
+        spk.speakLoud(t, other);
     }
 
     private static byte[] wav(byte[] pcm) {
@@ -275,11 +297,15 @@ public class Live {
             if (rms < thr) noise = noise * 0.97 + rms * 0.03;
             for (int i = 0; i < chunk; i++) { bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); }
             if (myTurn) {
-                synchronized (turnBuf) { turnBuf.write(bytes, 0, bytes.length); }
-                if (rms > thr) { heard = true; lastVoice = now; }
-                if ((heard && now - lastVoice > 1200) || (!heard && now - turnStart > 7000) || now - turnStart > 30000) endTurn();
+                if (mute || pending.get() > 0) lastVoice = Math.max(lastVoice, now - 3000);   // tarjima aytilayotganda kutish vaqti hisoblanmaydi
+                if (!mute) {
+                    synchronized (turnBuf) { turnBuf.write(bytes, 0, bytes.length); }
+                    if (rms > thr) { heard = true; lastVoice = now; }
+                    if (heard && now - lastVoice > 1100) flushSeg();          // gap tugadi — tarjimaga, navbat davom etadi
+                    else if (!heard && now - lastVoice > 6000) endTurn();    // 6 s jimlik — navbat tugadi
+                }
             }
-            String st = myTurn ? "me" : translating ? "tr" : mute ? "speak" : idle();
+            String st = mute ? "speak" : myTurn ? "me" : pending.get() > 0 ? "tr" : idle();
             if (!st.equals(lastSt)) { lastSt = st; cb.state(st); }
             // Suhbatdoshni tinglash: sizning navbatingizda va telefon gapirayotganda — jimlik
             String msg = (!mute && !myTurn) ? "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(bytes, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}" : silMsg;
