@@ -90,7 +90,7 @@ public class GlassService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "glass")
             .setContentTitle("Black Star Ko'zoynak")
-            .setContentText("Tugma: 1 — yordamchi, 2 — tarjima, 3 — SOS")
+            .setContentText("2 marta tegish — yordamchi, uzoq bosish — tarjima, 3 marta — SOS")
             .setSmallIcon(R.drawable.ic_stat).setContentIntent(pi).setOngoing(true).build();
         // ilova yopiq bo'lsa ham mikrofon va joylashuv ishlashi uchun turlar; ruxsat yetmasa — kamroq turlar bilan
         boolean mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
@@ -169,11 +169,16 @@ public class GlassService extends Service {
         }).start();
     }
 
+    /**
+     * AIMB-G2 (CyanGlasses) sensori: 2 marta tegish = PLAY_PAUSE, uzoq bosish = NEXT, 3 marta tegish = PREVIOUS.
+     * Boshqa ko'zoynaklar uchun: PLAY_PAUSE ni 1/2/3 marta bosish ham ishlaydi.
+     */
     void key(KeyEvent k) {
         if (k.getAction() != KeyEvent.ACTION_DOWN || k.getRepeatCount() > 0) return;
+        if (sosPending) { cancelSos(); return; }
         int c = k.getKeyCode();
         if (c == KeyEvent.KEYCODE_MEDIA_NEXT) { press(2); return; }
-        if (c == KeyEvent.KEYCODE_MEDIA_PREVIOUS) { press(1); return; }
+        if (c == KeyEvent.KEYCODE_MEDIA_PREVIOUS) { press(3); return; }
         if (c == KeyEvent.KEYCODE_HEADSETHOOK || c == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || c == KeyEvent.KEYCODE_MEDIA_PLAY || c == KeyEvent.KEYCODE_MEDIA_PAUSE) {
             presses++;
             h.removeCallbacks(count);
@@ -184,7 +189,7 @@ public class GlassService extends Service {
     private final Runnable count = () -> { int n = presses; presses = 0; press(n); };
 
     void press(int n) {
-        if (n >= 3) { sos(); return; }
+        if (n >= 3) { sosCountdown(); return; }
         MainActivity a = front;
         if (a != null) { a.js("onGlassButton", String.valueOf(n)); return; }
         if (n == 1) backgroundAsk("assistant", "uz", null);
@@ -239,6 +244,26 @@ public class GlassService extends Service {
     public void speakLang(String text, String lang) { spk.speak(text, lang); }
 
     // ---------------- SOS ----------------
+    private boolean sosPending = false;
+    private final Runnable sosRun = () -> { sosPending = false; sos(); };
+
+    /** Tasodifan bosilmasligi uchun: 6 soniya ichida istalgan tegish bilan bekor qilsa bo'ladi. */
+    public void sosCountdown() {
+        if (sosPending) { cancelSos(); return; }
+        sosPending = true;
+        try { ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE)); } catch (Exception e) { }
+        spk.speak("SOS olti soniyadan keyin yuboriladi. Bekor qilish uchun ko'zoynakka ikki marta teging.", "uz");
+        if (front != null) front.js("onSosCountdown", "6");
+        h.postDelayed(sosRun, 6500);
+    }
+
+    public void cancelSos() {
+        sosPending = false;
+        h.removeCallbacks(sosRun);
+        spk.speak("SOS bekor qilindi", "uz");
+        if (front != null) front.js("onSosCancel", "");
+    }
+
     public void sos() {
         try {
             Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);

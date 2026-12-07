@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 2;
+const APP_VERSION = 3;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -72,7 +72,7 @@ window.onPhotoError = msg => { const cb = photoCb; photoCb = null; cb && cb(null
 
 let permCb = null;
 function perms(list, cb) { permCb = cb; A ? A.askPerms(list) : cb && cb(); }
-window.onPermsDone = () => { loadInfo(); const cb = permCb; permCb = null; cb && cb(); };
+window.onPermsDone = () => { loadInfo(); typeof autoBucket === "function" && autoBucket(); const cb = permCb; permCb = null; cb && cb(); };
 
 // ---------------- navigatsiya ----------------
 const stack = [];
@@ -118,6 +118,8 @@ window.onGlassButton = n => {
   else go("assistant", { auto: 1 });
 };
 window.onSosStart = () => toast("🆘 SOS yuborilmoqda...", 6000);
+window.onSosCountdown = s => { $("#toast").innerHTML = `🆘 SOS ${s} soniyadan keyin yuboriladi <button class="btn sec" onclick="A.cancelSos()">Bekor qilish</button>`; $("#toast").style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => $("#toast").style.display = "none", 7000); };
+window.onSosCancel = () => toast("SOS bekor qilindi");
 window.onSosDone = ok => toast(ok === "1" ? "✅ SOS yuborildi" : "❌ SOS yuborilmadi: internet va SOS raqamini tekshiring", 6000);
 window.onMessage = (from, text) => { if (cur && cur.name === "messages") go("messages", null, true); };
 
@@ -175,7 +177,7 @@ SCREENS.setup = {
       ${step(info.glasses, "Ko'zoynakni Bluetooth orqali ulang", "Telefon sozlamalari → Bluetooth → ko'zoynak nomini tanlang.", '<button class="btn sec" onclick="A.openSettings(\'bt\')">Bluetooth sozlamalari</button>')}
       ${step(p.RECORD_AUDIO && p.CAMERA && p.ACCESS_FINE_LOCATION && p.BLUETOOTH_CONNECT && p.MEDIA && p.NOTIFY, "Ruxsatlar", "Mikrofon (tarjima), kamera (rasm), joylashuv (SOS, qibla), rasmlar (ko'zoynak rasmlari).", '<button class="btn" id="pm">Ruxsat berish</button>')}
       ${step(acc && acc.linked, "Telegramga ulash", "Rasm va videolaringiz, konspektlar, SOS xabarlari Telegram botga keladi.", '<button class="btn" id="tgl">Telegram botni ochish</button>')}
-      ${step(info.service, "Ko'zoynak tugmasini yoqish", "Tugma: 1 marta — yordamchi, 2 marta — tarjima, 3 marta — SOS. Ilova yopiq bo'lsa ham ishlaydi.", '<button class="btn" id="svc">Yoqish</button>')}
+      ${step(info.service, "Ko'zoynak tugmasini yoqish", "O'ng sensor: 2 marta tegish — yordamchi, uzoq bosish — tarjima, 3 marta tegish — SOS. Orqa tugma — yordamchi. Ilova yopiq bo'lsa ham ishlaydi.", '<button class="btn" id="svc">Yoqish</button>')}
       <button class="btn big" onclick="go('home')">Boshlash →</button>`;
     const pm = $("#pm"); if (pm) pm.onclick = () => perms("mic,cam,loc,bt,media,notify", () => go("setup", null, true));
     const tgl = $("#tgl"); if (tgl) tgl.onclick = openBot;
@@ -214,7 +216,7 @@ SCREENS.home = {
         ${T("settings", "⚙️", "Sozlamalar")}
       </div>
       <button class="sos" onclick="sosAsk()">🆘 SOS</button>
-      <p class="mut" style="text-align:center">Ko'zoynak tugmasini 3 marta bossangiz ham SOS ketadi</p>`;
+      <p class="mut" style="text-align:center">Ko'zoynak sensoriga 3 marta tegsangiz ham SOS ketadi (6 soniya ichida bekor qilish mumkin)</p>`;
     checkUpdate();
   },
 };
@@ -609,7 +611,7 @@ SCREENS.settings = {
     const bk = g("bucket");
     el.innerHTML = `
       <div class="card"><h3>👓 Ko'zoynak</h3>
-        <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">1 — yordamchi, 2 — tarjima, 3 — SOS</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
+        <div class="sw"><span>Ko'zoynak tugmasi va fon xizmati<br><span class="mut">2 marta tegish — yordamchi, uzoq bosish — tarjima, 3 marta — SOS</span></span><input type="checkbox" id="svc" ${info.service ? "checked" : ""}></div>
         <div class="sw"><span>Tabiiy o'zbek ovozi (internet)<br><span class="mut">O'chiq bo'lsa telefon ovozi</span></span><input type="checkbox" id="sv" ${g("srvVoiceOff") === "1" ? "" : "checked"}></div>
         <div class="sw"><span>Ovoz turi</span><select id="vc" style="width:130px;margin:0"><option value="m">Erkak</option><option value="f" ${g("voice") === "f" ? "selected" : ""}>Ayol</option></select></div>
         ${!info.battery ? '<button class="btn sec" onclick="A.openSettings(\'battery\')">🔋 Fonda uzilmasligi uchun ruxsat</button>' : ""}
@@ -655,6 +657,14 @@ loadInfo();
 if (A && acc) { A.set("server", server()); A.set("token", acc.token); A.setBool("readMsg", ls.get("readMsg", false)); A.setBool("onlyGlasses", ls.get("onlyGlasses", true)); A.setBool("autoSend", ls.get("autoSend", false)); }
 status();
 setInterval(() => { loadInfo(); status(); }, 5000);
+// CyanGlasses ilovasi rasmlarni saqlaydigan papkani avtomatik tanlash
+function autoBucket() {
+  if (!A || A.get("bucket")) return;
+  try { const b = Object.keys(JSON.parse(A.buckets())).find(x => /cyan|glass|aimb/i.test(x)); if (b) A.set("bucket", b); } catch (e) { }
+}
+autoBucket();
+const pend = A && A.pending ? A.pending() : "";
+if (pend === "assistant" && acc) setTimeout(() => go("assistant", { auto: 1 }), 300);
 go(acc ? "home" : "activate");
 if (acc) call("/status").then(r => { acc = Object.assign(acc, r); ls.set("acc", acc); status(); }).catch(() => { });
 if (acc && ls.get("prayRemind", false)) { const t = ls.get("prayTimes", null); if (t) setPrayerReminders(t); }

@@ -21,6 +21,9 @@ export default {
   async fetch(req, env) {
     E = Object.assign({}, env);
     if (!E.BOT_NAME && E.BOT_TOKEN) E.BOT_NAME = await botName();
+    // admin bot orqali o'zi ro'yxatdan o'tadi: botga "/admin HOOK_SECRET" yozish kifoya
+    const adm = await kget("admin");
+    if (adm) { E.ADMIN_IDS = [E.ADMIN_IDS, adm.id].filter(Boolean).join(","); if (!E.ADMIN_CHAT) E.ADMIN_CHAT = String(adm.chat); }
     const url = new URL(req.url);
     try {
       if (req.method === "OPTIONS") return cors(new Response(null));
@@ -298,6 +301,12 @@ async function tg(req) {
   const chat = m.chat.id, text = (m.text || m.caption || "").trim(), uid = String(m.from.id);
   const say = (t, extra = {}) => api("sendMessage", Object.assign({ chat_id: chat, text: t, reply_markup: MENU }, extra));
 
+  // adminni ulash: /admin <HOOK_SECRET>
+  if (text.startsWith("/admin") && E.HOOK_SECRET && text.split(/\s+/)[1] === E.HOOK_SECRET) {
+    await kput("admin", { id: uid, chat });
+    return say("✅ Siz admin bo'ldingiz. Mijozlarning brak/muammo xabarlari va yangi faollashtirishlar shu chatga keladi.\n\nBuyruqlar:\n/serial S1 S2 — seriya qo'shish\n/uzaytir SERIYA KUN — obunani uzaytirish\nMijoz xabariga reply qilsangiz — javob mijozga boradi."), new Response("ok");
+  }
+
   // admin buyruqlari
   if (admins().includes(uid)) {
     if (text.startsWith("/serial")) {
@@ -396,10 +405,12 @@ const GUIDE = `📖 Qisqa qo'llanma
 
 1️⃣ Ko'zoynakni telefonga Bluetooth orqali ulang (Sozlamalar → Bluetooth).
 2️⃣ «Black Star Ko'zoynak» ilovasini oching va qutidagi seriya raqamini kiriting.
-3️⃣ Ko'zoynakdagi tugma:
- • 1 marta bosish — yordamchi tinglaydi (savol bering)
- • 2 marta — tarjima rejimi
- • 3 marta — 🆘 SOS (oilangizga joylashuv ketadi)
+3️⃣ Rasm va videolar uchun «CyanGlasses» ilovasini ham o'rnating (qutidagi QR-kod) va undagi «Import» tugmasini bosing — rasmlar telefonga, keyin avtomatik Telegramga o'tadi.
+4️⃣ Ko'zoynakni boshqarish (o'ng tomon):
+ • Old tugma: 1 marta — rasm, 2 marta — video
+ • Orqa tugma: 1 marta — yordamchi (birinchi marta «Black Star Ko'zoynak» ni tanlang)
+ • Sensor: 2 marta tegish — yordamchi, uzoq bosish — tarjima
+ • Sensor: 3 marta tegish — 🆘 SOS (6 soniya ichida yana tegsangiz bekor bo'ladi)
 
 Imkoniyatlar:
 🗣 Jonli tarjima — 10 dan ortiq til

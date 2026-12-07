@@ -26,6 +26,16 @@ public class MainActivity extends Activity {
     Voice voice;
     Compass compass;
     Uri shotUri;
+    String pending = "";
+
+    void handle(Intent i) {
+        if (i != null && Intent.ACTION_VOICE_COMMAND.equals(i.getAction())) {
+            pending = "assistant";
+            js("onGlassButton", "1");   // sahifa yuklangan bo'lsa darhol; aks holda JS pending() orqali oladi
+        }
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handle(i); }
     String shotMode = "";
 
     public void js(final String fn, final String args) {
@@ -62,6 +72,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
         if (Net.prefs(this).getBoolean("service", false)) GlassService.start(this);
+        handle(getIntent());
     }
 
     @Override protected void onResume() { super.onResume(); GlassService.front = this; js("onResumeApp", ""); }

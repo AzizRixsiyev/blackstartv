@@ -106,6 +106,8 @@ public class Bridge implements Voice.Cb {
 
     @JavascriptInterface public void openUrl(String u) { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { } }
     @JavascriptInterface public void exit() { a.exit(); }
+    @JavascriptInterface public String pending() { String p = a.pending; a.pending = ""; return p; }
+    @JavascriptInterface public void cancelSos() { if (GlassService.I != null) GlassService.I.cancelSos(); }
 
     // ---------- fon xizmati ----------
     @JavascriptInterface
