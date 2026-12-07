@@ -10,7 +10,7 @@
 // Webhook: https://<worker>/setup ni bir marta oching.
 
 const DAY = 86400000;
-const TRIAL_DAYS = 90;          // 3 oy bepul
+const TRIAL_DAYS = 365;         // hozircha 1 yil bepul
 const DAILY_AI = 80;            // kunlik AI so'rovlar chegarasi
 const MODEL = "gemini-2.5-flash";
 const TTS_MODEL = "gemini-2.5-flash-preview-tts";
@@ -357,7 +357,8 @@ async function tg(req) {
     return say(`👨‍👩‍👧 SOS bosilganda xabar oladiganlar:\n${fam}\n\nOila a'zosini qo'shish uchun unga shu havolani yuboring (7 kun amal qiladi):\nhttps://t.me/${E.BOT_NAME}?start=f_${k}`, { disable_web_page_preview: true }), new Response("ok");
   }
   if (text === "💳 Obuna" || text === "/obuna") {
-    return say(`💳 AI xizmatlar (tarjima, rasm tahlili, yordamchi, konspekt) birinchi ${TRIAL_DAYS} kun bepul.\n\nUzaytirish: 1 oy — 20 000 so'm, 6 oy — 100 000 so'm, 1 yil — 180 000 so'm.\n\nTo'lash uchun «⚠️ Brak / muammo» tugmasini bosib «obuna» deb yozing, operator karta raqamini yuboradi.`), new Response("ok");
+    const left = a ? Math.max(0, Math.ceil((a.until - Date.now()) / DAY)) : TRIAL_DAYS;
+    return say(`🎁 Hozircha barcha AI xizmatlar (tarjima, rasm tahlili, yordamchi, konspekt) 1 yil bepul.${a ? `\n\nSizda: ${dateTxt(a.until)} gacha (${left} kun).` : ""}\n\nMuddat tugashiga yaqin shu yerda xabar beramiz.`), new Response("ok");
   }
   if (text === "⚠️ Brak / muammo" || text === "/yordam") {
     await kput("w:" + chat, { t: Date.now() }, 3600);

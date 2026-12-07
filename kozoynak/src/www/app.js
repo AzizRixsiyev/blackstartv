@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 1;
+const APP_VERSION = 2;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -146,7 +146,7 @@ SCREENS.activate = {
         <label>Ismingiz</label><input id="nm" placeholder="Ism">
         <label>Telefon raqamingiz</label><input id="ph" type="tel" placeholder="+998 __ ___ __ __" value="+998">
         <button class="btn" id="go">Faollashtirish</button>
-        <p class="mut">Faollashtirilgach: 1 yil kafolat va ${90} kun bepul AI xizmatlar (tarjima, rasm tahlili, yordamchi).</p>
+        <p class="mut">Faollashtirilgach: 1 yil kafolat va 1 yil bepul AI xizmatlar (tarjima, rasm tahlili, yordamchi).</p>
       </div>`;
     let taps = 0;
     $("#logo").onclick = () => { if (++taps >= 7) { taps = 0; const s = prompt("Server manzili (faqat xizmat uchun):", server()); if (s) { ls.set("server", s.replace(/\/$/, "")); toast("Saqlandi"); } } };
