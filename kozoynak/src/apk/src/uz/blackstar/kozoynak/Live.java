@@ -71,6 +71,7 @@ public class Live {
         if (myTurn) { endTurn(); return; }
         synchronized (turnBuf) { turnBuf.reset(); }
         heard = false; turnStart = lastVoice = System.currentTimeMillis(); myTurn = true;
+        scoOn();
         cb.state("me");
     }
 
@@ -85,7 +86,7 @@ public class Live {
     }
 
     public void stop() {
-        on = false; myTurn = false;
+        on = false; myTurn = false; scoOff();
         if (cur == this) cur = null;
         if (ws != null) ws.close();
         if (pA != null) pA.release();
@@ -179,6 +180,7 @@ public class Live {
         if (!myTurn) return;
         flushSeg();
         myTurn = false;
+        scoOff();
         cb.state(pending.get() > 0 ? "tr" : idle());
     }
 
@@ -270,6 +272,50 @@ public class Live {
         return null;
     }
 
+    // ---------- Ko'zoynak mikrofoni (Bluetooth SCO) — «Men gapiraman» paytida ----------
+    private volatile boolean sco = false;
+    private volatile long scoAt = 0;
+    private volatile boolean glassFail = false;
+
+    private void scoOn() {
+        if (!Net.prefs(ctx).getBoolean("glassMic", true)) return;
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                    if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || d.getType() == 26) { sco = am.setCommunicationDevice(d); break; }
+            } else if (am.isBluetoothScoAvailableOffCall()) { am.startBluetoothSco(); am.setBluetoothScoOn(true); sco = true; }
+        } catch (Exception e) { sco = false; }
+        scoAt = System.currentTimeMillis(); glassFail = false;
+    }
+
+    private void scoOff() {
+        if (!sco) return;
+        sco = false;
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice();
+            else { am.setBluetoothScoOn(false); am.stopBluetoothSco(); }
+        } catch (Exception e) { }
+    }
+
+    /** Ko'zoynak mikrofoni bilan yozuvchi (topilmasa — null) */
+    private AudioRecord openGlassMic() {
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            android.media.AudioDeviceInfo in = null;
+            for (android.media.AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || d.getType() == 26) { in = d; break; }
+            if (in == null) return null;
+            int rate = 16000, min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            AudioRecord ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, rate));
+            if (ar.getState() != AudioRecord.STATE_INITIALIZED) { ar.release(); return null; }
+            ar.setPreferredDevice(in);
+            ar.startRecording();
+            return ar;
+        } catch (Exception e) { return null; }
+    }
+
     private void micLoop() {
         int chunk = 1600;
         boolean listenSrc = !talkMode;
@@ -279,8 +325,22 @@ public class Live {
         byte[] bytes = new byte[chunk * 2];
         String silMsg = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(new byte[chunk * 2], Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
         String lastSt = "";
+        boolean glass = false;
         while (on) {
-            if (listenSrc == talkMode) {   // rejim almashdi — mos mikrofon
+            // «Men gapiraman»: ulanish tayyor bo'lgach ko'zoynak mikrofoniga o'tamiz, tugagach — telefon mikrofoniga
+            boolean wantGlass = myTurn && sco && !glassFail && System.currentTimeMillis() - scoAt > 700;
+            if (wantGlass != glass) {
+                AudioRecord g = wantGlass ? openGlassMic() : null;
+                if (!wantGlass || g != null) {
+                    try { ar.stop(); ar.release(); } catch (Exception e) { }
+                    ar = wantGlass ? g : openMic(listenSrc);
+                    if (ar == null) { fail("Mikrofon ochilmadi"); return; }
+                    noise = 300;
+                }
+                glass = wantGlass && g != null;
+                if (wantGlass && g == null) glassFail = true;   // ko'zoynak mikrofoni topilmadi — telefon mikrofonida davom
+            }
+            if (!glass && listenSrc == talkMode) {   // rejim almashdi — mos mikrofon
                 try { ar.stop(); ar.release(); } catch (Exception e) { }
                 listenSrc = !talkMode; ar = openMic(listenSrc);
                 if (ar == null) { fail("Mikrofon ochilmadi"); return; }
