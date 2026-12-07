@@ -94,7 +94,7 @@ public class GlassService extends Service {
         // ilova yopiq bo'lsa ham mikrofon va joylashuv ishlashi uchun turlar; ruxsat yetmasa — kamroq turlar bilan
         boolean mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
         boolean loc = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == 0;
-        int dev = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+        int dev = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (projWanted && Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0);
         int[] tries = {
             dev | (mic ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0) | (loc ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0),
             dev | (loc ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0),
@@ -116,6 +116,7 @@ public class GlassService extends Service {
                 if (k != null) key(k);
             }
             if ("sos".equals(i.getAction())) sos();
+            if ("proj".equals(i.getAction())) startProjection(i.getIntExtra("code", 0), (Intent) i.getParcelableExtra("data"));
         }
         return START_STICKY;
     }
@@ -429,6 +430,30 @@ public class GlassService extends Service {
     }
 
     public void describePublic(Uri u) { describe(u); }
+
+    // ---------------- Telefonning ichki ovozi (YouTube tarjimasi uchun) ----------------
+    public static volatile android.media.projection.MediaProjection proj;
+    private boolean projWanted = false;
+
+    private void startProjection(int code, Intent data) {
+        try {
+            projWanted = true;
+            goForeground();   // Android 14: avval mediaProjection turidagi xizmat, keyin ruxsat
+            android.media.projection.MediaProjectionManager m = (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            proj = m.getMediaProjection(code, data);
+            if (proj != null) proj.registerCallback(new android.media.projection.MediaProjection.Callback() {
+                @Override public void onStop() { proj = null; }
+            }, h);
+        } catch (Exception e) { proj = null; }
+        MainActivity a = front;
+        if (a != null) a.projReady(proj != null);
+    }
+
+    public void stopProjection() {
+        try { if (proj != null) proj.stop(); } catch (Exception e) { }
+        proj = null;
+        if (projWanted) { projWanted = false; goForeground(); }
+    }
 
     /** Ko'zoynakdan kelgan yangi rasmni AI ga ko'rsatib, nima ekanini quloqqa aytadi. */
     private void describe(Uri u) {

@@ -7,6 +7,7 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
+import android.os.Build;
 import android.util.Base64;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,7 +39,7 @@ public class Live {
     private volatile long langAt = 0, lastAudio = 0, segStart = 0;
     private volatile boolean echo = false;
 
-    private volatile boolean talkMode = true, myTurn = false, heard = false, phoneBusy = false;
+    private volatile boolean talkMode = true, screenMode = false, myTurn = false, heard = false, phoneBusy = false;
     private volatile long turnStart = 0, lastVoice = 0, phoneSince = 0;
     private final java.io.ByteArrayOutputStream turnBuf = new java.io.ByteArrayOutputStream();
 
@@ -47,9 +48,11 @@ public class Live {
     public boolean running() { return on; }
     public boolean talk() { return talkMode; }
     public boolean turn() { return myTurn; }
-    private String idle() { return talkMode ? "talk" : "listen"; }
+    public String mode() { return screenMode ? "screen" : talkMode ? "talk" : "listen"; }
+    private String idle() { return mode(); }
 
     public static String label(String st) {
+        if ("screen".equals(st)) return "✅ 📺 Telefon ovozi: videodagi gap ko'zoynakda o'zbekcha eshitiladi";
         if ("listen".equals(st)) return "✅ 🎬 Tinglash: chet tildagi gap ko'zoynakda o'zbekcha eshitiladi";
         if ("talk".equals(st)) return "✅ 🗣 Suhbat: u gapirsa — tarjima ko'zoynakda. O'zingiz gapirish uchun ko'zoynakni 2 marta bosing yoki «Men gapiraman»";
         if ("me".equals(st)) return "✅ 🎙 Siz gapiring (o'zbekcha). Har gap tarjima qilinadi. Tugatish — yana bosing yoki 30 s jim turing";
@@ -58,16 +61,18 @@ public class Live {
         return st;
     }
 
-    public void setMode(boolean talk) {
-        talkMode = talk; myTurn = false;
-        Net.prefs(ctx).edit().putString("liveMode", talk ? "talk" : "listen").apply();
+    public void setMode(boolean talk) { setMode(talk ? "talk" : "listen"); }
+
+    public void setMode(String m) {
+        screenMode = "screen".equals(m); talkMode = "talk".equals(m); myTurn = false;
+        Net.prefs(ctx).edit().putString("liveMode", m).apply();
         cb.state(idle());
     }
 
     /** «Men gapiraman»: bosilganda yozadi, jim bo'lsangiz yoki yana bosilsa — tarjima qiladi. */
     public void myTurn() {
         if (!on) return;
-        if (!talkMode) { talkMode = true; Net.prefs(ctx).edit().putString("liveMode", "talk").apply(); }
+        if (!talkMode) { talkMode = true; screenMode = false; Net.prefs(ctx).edit().putString("liveMode", "talk").apply(); }
         if (myTurn) { endTurn(); return; }
         synchronized (turnBuf) { turnBuf.reset(); }
         heard = false; turnStart = lastVoice = System.currentTimeMillis(); myTurn = true;
@@ -78,7 +83,8 @@ public class Live {
     public void start(String otherLang) {
         if (on) return;
         on = true; retries = 0; other = otherLang; cur = this; myTurn = false;
-        talkMode = !"listen".equals(Net.prefs(ctx).getString("liveMode", "talk"));
+        String m0 = Net.prefs(ctx).getString("liveMode", "talk");
+        screenMode = "screen".equals(m0); talkMode = "talk".equals(m0) || (!screenMode && !"listen".equals(m0));
         pA = new Player();
         spk = new Speaker(ctx);
         spk.setOnDone(() -> { phoneBusy = false; speakNext(); });
@@ -316,10 +322,34 @@ public class Live {
         } catch (Exception e) { return null; }
     }
 
+    /** 0 = telefon mikrofoni (uzoq ovoz), 1 = telefon mikrofoni (suhbat), 2 = telefonning ichki ovozi */
+    private int srcKind() { return screenMode && GlassService.proj != null ? 2 : talkMode ? 1 : 0; }
+
+    private AudioRecord openSrc(int kind) {
+        if (kind == 2) { AudioRecord c = openCapture(); if (c != null) return c; }
+        return openMic(kind == 0);
+    }
+
+    /** Boshqa ilovalar (YouTube va h.k.) ijro etayotgan ovoz; o'zimizning tarjima ovozimiz kirmaydi */
+    private AudioRecord openCapture() {
+        if (Build.VERSION.SDK_INT < 29 || GlassService.proj == null) return null;
+        try {
+            android.media.AudioPlaybackCaptureConfiguration cfg = new android.media.AudioPlaybackCaptureConfiguration.Builder(GlassService.proj)
+                .addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_GAME).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                .excludeUid(android.os.Process.myUid()).build();
+            AudioRecord ar = new AudioRecord.Builder().setAudioPlaybackCaptureConfig(cfg)
+                .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(16000).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
+                .setBufferSizeInBytes(32000).build();
+            if (ar.getState() != AudioRecord.STATE_INITIALIZED) { ar.release(); return null; }
+            ar.startRecording();
+            return ar;
+        } catch (Exception e) { return null; }
+    }
+
     private void micLoop() {
         int chunk = 1600;
-        boolean listenSrc = !talkMode;
-        AudioRecord ar = openMic(listenSrc);
+        int src = srcKind();
+        AudioRecord ar = openSrc(src);
         if (ar == null) { fail("Mikrofon ochilmadi"); return; }
         short[] buf = new short[chunk];
         byte[] bytes = new byte[chunk * 2];
@@ -333,16 +363,16 @@ public class Live {
                 AudioRecord g = wantGlass ? openGlassMic() : null;
                 if (!wantGlass || g != null) {
                     try { ar.stop(); ar.release(); } catch (Exception e) { }
-                    ar = wantGlass ? g : openMic(listenSrc);
+                    ar = wantGlass ? g : openSrc(src);
                     if (ar == null) { fail("Mikrofon ochilmadi"); return; }
                     noise = 300;
                 }
                 glass = wantGlass && g != null;
                 if (wantGlass && g == null) glassFail = true;   // ko'zoynak mikrofoni topilmadi — telefon mikrofonida davom
             }
-            if (!glass && listenSrc == talkMode) {   // rejim almashdi — mos mikrofon
+            if (!glass && src != srcKind()) {   // rejim almashdi — mos manba
                 try { ar.stop(); ar.release(); } catch (Exception e) { }
-                listenSrc = !talkMode; ar = openMic(listenSrc);
+                src = srcKind(); ar = openSrc(src);
                 if (ar == null) { fail("Mikrofon ochilmadi"); return; }
             }
             int n = 0;

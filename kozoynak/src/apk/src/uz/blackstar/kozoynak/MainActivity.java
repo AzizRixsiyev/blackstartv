@@ -28,7 +28,33 @@ public class MainActivity extends Activity {
     Uri shotUri;
     Live live;
 
+    private String projOther = null;
+
+    /** «Telefon ovozi» rejimi: avval ichki ovozni olishga ruxsat, keyin jonli tarjima */
     void liveStart(String other) {
+        if ("screen".equals(Net.prefs(this).getString("liveMode", "talk")) && GlassService.proj == null && android.os.Build.VERSION.SDK_INT >= 29) {
+            projOther = other;
+            runOnUiThread(() -> {
+                try {
+                    if (GlassService.I == null) GlassService.start(this);
+                    android.media.projection.MediaProjectionManager m = (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                    startActivityForResult(m.createScreenCaptureIntent(), 23);
+                } catch (Exception e) { js("onLiveStatus", Bridge.q("❌ Telefon ovozini olib bo'lmadi")); js("onConvoState", "0"); }
+            });
+            return;
+        }
+        liveStartNow(other);
+    }
+
+    void projReady(boolean ok) {
+        runOnUiThread(() -> {
+            if (ok && projOther != null) liveStartNow(projOther);
+            else if (!ok) { js("onLiveStatus", Bridge.q("❌ Telefon ovozini olishga ruxsat berilmadi")); js("onConvoState", "0"); }
+            projOther = null;
+        });
+    }
+
+    void liveStartNow(String other) {
         runOnUiThread(() -> {
             if (GlassService.I != null && GlassService.I.convo) GlassService.I.setConvo(false);
             if (live != null) live.stop();
@@ -44,6 +70,7 @@ public class MainActivity extends Activity {
 
     void liveStop() {
         runOnUiThread(() -> {
+            if (GlassService.I != null) GlassService.I.stopProjection();
             if (live != null) live.stop();
             live = null;
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -133,6 +160,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 23) {
+            if (res == RESULT_OK && data != null) {
+                Intent i = new Intent(this, GlassService.class).setAction("proj").putExtra("code", res).putExtra("data", data);
+                try { startForegroundService(i); } catch (Exception e) { projReady(false); }
+            } else projReady(false);
+            return;
+        }
         if (req == 21) {
             if (res == RESULT_OK && shotUri != null) sendPhoto(shotUri);
             else { try { if (shotUri != null) getContentResolver().delete(shotUri, null, null); } catch (Exception e) { } js("onPhotoError", Bridge.q("")); }

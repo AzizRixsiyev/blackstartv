@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 24;
+const APP_VERSION = 25;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -264,6 +264,7 @@ SCREENS.translate = {
         <button class="btn sec" data-m="listen">🎬 Tinglash<br><small>kino, ma'ruza</small></button>
         <button class="btn sec" data-m="talk">🗣 Suhbat<br><small>do'kon, taksi</small></button>
       </div>
+      <div class="row"><button class="btn sec" data-m="screen">📺 Telefon ovozi<br><small>YouTube, video, qo'ng'iroqsiz ilovalar</small></button></div>
       <button class="btn big" id="cv" style="background:#1f6f3a;color:#fff">▶ Jonli tarjimani boshlash</button>
       <p class="mut" id="cvh"></p>
       <div class="row">
@@ -303,20 +304,21 @@ SCREENS.translate = {
     const liveOn = () => !!(A && A.liveOn && A.liveOn());
     const mode = () => (A && A.liveModeGet) ? A.liveModeGet() : "talk";
     const HELP = {
+      screen: "📺 <b>Telefon ovozi</b>: telefonda ochilgan video (YouTube, Instagram, kino) ovozi to'g'ridan-to'g'ri olinadi va ko'zoynakda o'zbekcha eshitiladi. Mikrofon kerak emas. Boshlaganda telefon bir marta ruxsat so'raydi — «Начать» ni bosing. Asl ovozni video ilovasining o'zida pasaytirishingiz mumkin. Ayrim ilovalar o'z ovozini berishni taqiqlaydi.",
       listen: "🎬 <b>Tinglash</b>: chet tildagi hamma gap tugmasiz, to'xtovsiz ko'zoynakda o'zbekcha eshitiladi. Telefon jim turadi. Kino, ma'ruza, ekskursiya uchun.",
       talk: "🗣 <b>Suhbat</b>: suhbatdosh gapi tugmasiz ko'zoynakda o'zbekcha eshitiladi. <b>O'zingiz gapirish uchun</b> ko'zoynakni <b>2 marta bosing</b> (yoki «Men gapiraman») va gapiring — tarjima telefon karnayidan aytiladi.",
     };
     const mDraw = () => {
       const m = mode(), on = liveOn();
-      $("#lmode").querySelectorAll("button").forEach(b => b.className = "btn " + (b.dataset.m === m ? "" : "sec"));
+      $("#lmode").parentElement.querySelectorAll("[data-m]").forEach(b => b.className = "btn " + (b.dataset.m === m ? "" : "sec"));
       if (!on) $("#cvh").innerHTML = HELP[m] + "<br>Ko'zoynakda: <b>uzoq bosish</b> — rejimni almashtirish.";
-      $("#me").parentElement.style.display = on && m === "listen" ? "none" : "";
+      $("#me").parentElement.style.display = on && m !== "talk" ? "none" : "";
       $("#th").style.display = on ? "none" : "";
       $("#me").textContent = on ? "🎙 Men gapiraman (2 marta bosish)" : "🇺🇿 Men gapiraman";
       $("#hint").style.display = on ? "none" : "";
     };
     const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Jonli tarjimani to'xtatish" : "▶ Jonli tarjimani boshlash"; c.style.background = on ? "var(--red)" : "#1f6f3a"; mDraw(); };
-    $("#lmode").onclick = e => { const b = e.target.closest("button"); if (!b) return; A && A.liveMode && A.liveMode(b.dataset.m); mDraw(); };
+    $("#lmode").parentElement.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { A && A.liveMode && A.liveMode(b.dataset.m); setTimeout(mDraw, 300); });
     window.onLiveTurn = st => {
       const b = $("#me"); if (!b) return;
       if (st === "listen" || st === "talk") mDraw();

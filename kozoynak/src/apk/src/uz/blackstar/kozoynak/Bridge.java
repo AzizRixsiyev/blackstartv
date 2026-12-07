@@ -133,8 +133,18 @@ public class Bridge implements Voice.Cb {
         }).start();
     }
     @JavascriptInterface public void liveTalk() { Live L = Live.cur; if (L != null) L.myTurn(); }
-    @JavascriptInterface public void liveMode(String m) { Live L = Live.cur; if (L != null) L.setMode(!"listen".equals(m)); else Net.prefs(a).edit().putString("liveMode", "listen".equals(m) ? "listen" : "talk").apply(); }
-    @JavascriptInterface public String liveModeGet() { Live L = Live.cur; return L != null ? (L.talk() ? "talk" : "listen") : Net.prefs(a).getString("liveMode", "talk"); }
+    @JavascriptInterface public void liveMode(String m) {
+        if (!"listen".equals(m) && !"screen".equals(m)) m = "talk";
+        Net.prefs(a).edit().putString("liveMode", m).apply();
+        Live L = Live.cur;
+        if (L != null) {
+            // «Telefon ovozi» ga o'tish yoki undan chiqish — ruxsat kerak, shuning uchun qayta ishga tushiramiz
+            boolean needRestart = "screen".equals(m) != "screen".equals(L.mode());
+            if (needRestart) { String o = Net.prefs(a).getString("otherLang", "en"); a.liveStop(); a.liveStart(o); }
+            else L.setMode(m);
+        }
+    }
+    @JavascriptInterface public String liveModeGet() { Live L = Live.cur; return L != null ? L.mode() : Net.prefs(a).getString("liveMode", "talk"); }
     @JavascriptInterface public boolean liveOn() { return (a.live != null && a.live.running()) || (GlassService.I != null && GlassService.I.convo); }
     @JavascriptInterface public boolean convoOn() { return GlassService.I != null && GlassService.I.convo; }
     @JavascriptInterface public void claimButton() { if (GlassService.I != null) GlassService.I.claim(); }
