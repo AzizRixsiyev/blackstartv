@@ -52,7 +52,7 @@ public class Live {
     public static String label(String st) {
         if ("listen".equals(st)) return "✅ 🎬 Tinglash: chet tildagi gap ko'zoynakda o'zbekcha eshitiladi";
         if ("talk".equals(st)) return "✅ 🗣 Suhbat: u gapirsa — tarjima ko'zoynakda. O'zingiz gapirish uchun ko'zoynakni 2 marta bosing yoki «Men gapiraman»";
-        if ("me".equals(st)) return "✅ 🎙 Siz gapiring (o'zbekcha). Har gap tarjima qilinadi. Tugatish — yana bosing yoki 6 s jim turing";
+        if ("me".equals(st)) return "✅ 🎙 Siz gapiring (o'zbekcha). Har gap tarjima qilinadi. Tugatish — yana bosing yoki 30 s jim turing";
         if ("tr".equals(st)) return "✅ ⏳ Gapingiz tarjima qilinmoqda...";
         if ("speak".equals(st)) return "✅ 🔊 Tarjima telefondan aytilmoqda...";
         return st;
@@ -302,7 +302,7 @@ public class Live {
                     synchronized (turnBuf) { turnBuf.write(bytes, 0, bytes.length); }
                     if (rms > thr) { heard = true; lastVoice = now; }
                     if (heard && now - lastVoice > 1100) flushSeg();          // gap tugadi — tarjimaga, navbat davom etadi
-                    else if (!heard && now - lastVoice > 6000) endTurn();    // 6 s jimlik — navbat tugadi
+                    else if (!heard && now - lastVoice > 30000) endTurn();   // 30 s jimlik — navbat tugadi
                 }
             }
             String st = mute ? "speak" : myTurn ? "me" : pending.get() > 0 ? "tr" : idle();
