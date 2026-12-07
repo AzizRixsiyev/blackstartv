@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 26;
+const APP_VERSION = 27;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -208,6 +208,25 @@ async function openBot() {
   catch (e) { toast(e.message); }
 }
 
+// ---- Ko'zoynak kamerasi: bosh sahifadan rasm va video ----
+const vrec = () => ls.get("vrec") === 1;
+let capBusy = false;
+function capRun(what) {
+  if (!A || !A.glassCapture) return toast("Ilovani yangilang");
+  if (capBusy) return toast("Biroz kuting — oldingi buyruq bajarilmoqda");
+  perms("sync", () => { capBusy = true; A.glassCapture(what); });
+}
+function capPhoto() { capRun("photo"); }
+function capVideo() { capRun(vrec() ? "vstop" : "vstart"); }
+window.onGlassCap = (what, msg) => {
+  capBusy = false;
+  const ok = !msg.startsWith("❌");
+  if (what === "vstart" && ok) ls.set("vrec", 1);
+  if (what === "vstop") ls.set("vrec", 0);
+  toast(msg, 6000);
+  if (cur && cur.name === "home") go("home", null, true);
+};
+
 SCREENS.home = {
   title: "Black Star Ko'zoynak",
   render(el) {
@@ -217,6 +236,8 @@ SCREENS.home = {
       <div id="upd"></div>
       ${acc && !acc.linked ? '<div class="banner" onclick="openBot()">📲 Telegram botni ulang — rasmlar va SOS xabarlari shu yerga keladi. <b>Ulash →</b></div>' : ""}
       <div class="grid">
+        <div class="tile" id="capP" onclick="capPhoto()"><b>📸</b>Rasmga olish</div>
+        <div class="tile" id="capV" onclick="capVideo()"><b>${vrec() ? "⏹" : "🎥"}</b>${vrec() ? "Videoni to'xtatish" : "Video olish"}</div>
         ${T("translate", "🗣", "Jonli tarjima")}
         ${T("gsync", "📥", "Ko'zoynakdan olish")}
         ${P("photo_translate")}
@@ -224,11 +245,9 @@ SCREENS.home = {
         ${P("describe")}
         ${P("halal")}
         ${P("read")}
-        ${P("price")}
         ${T("phrases", "💬", "Tayyor iboralar")}
         ${P("learn")}
         ${T("lecture", "🎓", "Dars konspekti")}
-        ${T("prayer", "🕌", "Namoz, qibla")}
         ${T("reminders", "⏰", "Eslatmalar")}
         ${T("lost", "📍", "Ko'zoynagim qayerda")}
         ${T("settings", "⚙️", "Sozlamalar")}

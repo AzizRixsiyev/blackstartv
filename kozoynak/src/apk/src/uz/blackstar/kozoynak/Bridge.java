@@ -132,6 +132,21 @@ public class Bridge implements Voice.Cb {
             public void done(int n, String err) { a.js("onGlassSync", q(err != null ? "❌ " + err : n == 0 ? "✅ Yangi rasm/video yo'q" : "✅ " + n + " ta fayl olindi — galereyada «" + GlassSync.BUCKET + "» va Telegramda") + ",1"); }
         }).start();
     }
+    /** Bosh sahifadagi «Rasmga olish» / «Video»: what = photo | vstart | vstop */
+    @JavascriptInterface public void glassCapture(final String what) {
+        if (Build.VERSION.SDK_INT < 29) { a.js("onGlassCap", q(what) + "," + q("❌ Android 10 yoki yangiroq kerak")); return; }
+        GlassSync g = new GlassSync(a, new GlassSync.Cb() {
+            public void status(String st) { a.js("onGlassSync", q(st) + ",0"); }
+            public void done(int n, String err) {
+                String m = err != null ? "❌ " + err
+                    : "vstart".equals(what) ? "🔴 Video yozilmoqda — tugatish uchun yana bosing"
+                    : "vstop".equals(what) ? "✅ Video galereyada va Telegramda" : "✅ Rasm galereyada va Telegramda";
+                a.js("onGlassCap", q(what) + "," + q(m));
+            }
+        });
+        if ("photo".equals(what)) g.photo(); else if ("vstart".equals(what)) g.videoStart(); else g.videoStop();
+        g.start();
+    }
     @JavascriptInterface public void liveTalk() { Live L = Live.cur; if (L != null) L.myTurn(); }
     @JavascriptInterface public void liveMode(String m) {
         if (!"listen".equals(m) && !"screen".equals(m)) m = "talk";

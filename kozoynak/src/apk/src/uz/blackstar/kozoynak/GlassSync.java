@@ -82,9 +82,20 @@ public class GlassSync {
     public GlassSync(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
 
     /** «Ko'zoynak rasmi»: ko'zoynak hozir rasmga oladi, faqat shu eng yangi rasm olinadi */
-    private boolean shot = false;
+    private byte[] preCmd = null;          // Bluetooth buyrug'i (rasm/video)
+    private String fetchKind = null;       // faqat eng yangi shu turdagi faylni olish
+    private boolean onlyCmd = false, toTg = false;
     public volatile Uri newestPhoto = null;
-    public GlassSync shot() { shot = true; return this; }
+    static final byte[] PHOTO = {0x02, 0x01, 0x01}, VIDEO_START = {0x02, 0x01, 0x02}, VIDEO_STOP = {0x02, 0x01, 0x03};
+
+    /** «Ko'zoynak rasmi» (tahlil uchun): rasmga oladi va shu rasmni qaytaradi */
+    public GlassSync shot() { preCmd = PHOTO; fetchKind = "photo"; return this; }
+    /** «Rasmga olish»: rasmga oladi, galereya va Telegramga */
+    public GlassSync photo() { preCmd = PHOTO; fetchKind = "photo"; toTg = true; return this; }
+    /** Video yozishni boshlash (faqat buyruq) */
+    public GlassSync videoStart() { preCmd = VIDEO_START; onlyCmd = true; return this; }
+    /** Videoni to'xtatish va olib kelish, Telegramga */
+    public GlassSync videoStop() { preCmd = VIDEO_STOP; fetchKind = "video"; toTg = true; return this; }
 
     public static boolean busy() { return running; }
 
@@ -125,10 +136,11 @@ public class GlassSync {
         }
         if (wr == null) throw new Exception("Ko'zoynak bilan Bluetooth aloqa o'rnatilmadi (" + (why.isEmpty() ? "javob yo'q" : why) + "). Ko'zoynakni o'chirib yoqing va qayta bosing");
 
-        if (shot) {
-            cb.status("📸 Ko'zoynak rasmga olmoqda...");
-            send(0x41, new byte[]{0x02, 0x01, 0x01});
-            Thread.sleep(3000);
+        if (preCmd != null) {
+            cb.status(preCmd == PHOTO ? "📸 Ko'zoynak rasmga olmoqda..." : preCmd == VIDEO_START ? "🎥 Video yozish boshlanmoqda..." : "⏹ Video to'xtatilmoqda...");
+            send(0x41, preCmd);
+            if (onlyCmd) { Thread.sleep(800); return 0; }
+            Thread.sleep(preCmd == PHOTO ? 3000 : 3500);
         }
         cb.status("📶 Ko'zoynak Wi-Fi nuqtasi yoqilmoqda...");
         send(0x41, new byte[]{0x02, 0x01, 0x04, 0x02});
@@ -163,17 +175,23 @@ public class GlassSync {
         SharedPreferences pr = Net.prefs(ctx);
         Set<String> seen = new HashSet<>(pr.getStringSet("glassSeen", new HashSet<String>()));
         List<String[]> fresh = new ArrayList<>();
-        if (shot) {
+        if (fetchKind != null) {
             String[] best = null;
-            for (String[] f : files) if ("photo".equals(kind(f[1])) && (best == null || f[1].compareTo(best[1]) > 0)) best = f;
-            if (best == null) { exitTransfer(); throw new Exception("Ko'zoynakda rasm topilmadi"); }
-            cb.status("⬇️ Rasm olinmoqda...");
-            Uri u = download(net, best[0], best[1], "photo");
+            for (String[] f : files) if (fetchKind.equals(kind(f[1])) && (best == null || f[1].compareTo(best[1]) > 0)) best = f;
+            boolean vid = "video".equals(fetchKind);
+            if (best == null) { exitTransfer(); throw new Exception(vid ? "Ko'zoynakda video topilmadi" : "Ko'zoynakda rasm topilmadi"); }
+            cb.status(vid ? "⬇️ Video olinmoqda..." : "⬇️ Rasm olinmoqda...");
+            Uri u = download(net, best[0], best[1], fetchKind);
             exitTransfer(); releaseNet();
             if (u == null) throw new Exception("Rasmni yuklab bo'lmadi");
             seen.add(best[1]); pr.edit().putStringSet("glassSeen", new HashSet<>(seen)).apply();
             newestPhoto = u;
             Thread.sleep(1500);   // internet qaytishi uchun
+            if (toTg && !"0".equals(pr.getString("glassToTg", "1"))) {
+                cb.status("📤 Telegramga yuborilmoqda...");
+                Thread.sleep(1500);
+                GlassService.upload(ctx, u, best[1], fetchKind);
+            }
             return 1;
         }
         for (String[] f : files) if (!seen.contains(f[1])) fresh.add(f);
