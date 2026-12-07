@@ -34,7 +34,7 @@ export default {
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
       if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07i" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-07j" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -47,6 +47,7 @@ export default {
       if (p === "/media") return await media(acc, b);
       if (p === "/lost") return await lost(acc, b);
       if (p === "/settings") return await settings(acc, b);
+      if (p === "/live") return await live(acc, b);
     } catch (e) {
       return json({ error: "server", msg: String(e && e.message || e) }, 500);
     }
@@ -285,6 +286,28 @@ function pcmToWav(b64) {
   const out = new Uint8Array(44 + pcm.length); out.set(new Uint8Array(h.buffer), 0); out.set(pcm, 44);
   let s = ""; for (let i = 0; i < out.length; i += 0x8000) s += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
   return btoa(s);
+}
+
+// ---------- Jonli tarjima (Gemini Live Translate) ----------
+// Ilova kalitni ko'rmaydi: server qisqa muddatli bir martalik token beradi, ilova Google'ga to'g'ridan-to'g'ri ulanadi.
+const LIVE_MODEL = "gemini-3.5-live-translate-preview";
+async function liveToken(uses) {
+  const now = Date.now();
+  const body = { uses, expireTime: new Date(now + 30 * 60000).toISOString(), newSessionExpireTime: new Date(now + 2 * 60000).toISOString() };
+  let last = "";
+  for (const v of ["v1beta", "v1alpha"]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/${v}/auth_tokens`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": E.GEMINI_KEY }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.name) return { token: j.name, api: v };
+    last = v + ": " + ((j.error && j.error.message) || r.status);
+  }
+  throw new Error("Jonli tarjima tokeni olinmadi (" + last + ")");
+}
+async function live(a, b) {
+  const stop = await useQuota(a);
+  if (stop) return json({ error: "quota", msg: stop }, 402);
+  const t = await liveToken(Math.min(4, Math.max(1, parseInt(b.uses, 10) || 2)));
+  return json({ ok: 1, model: E.LIVE_MODEL || LIVE_MODEL, ...t });
 }
 
 // ---------- SOS ----------
