@@ -188,6 +188,13 @@ public class GlassService extends Service {
     private final Runnable count = () -> { int n = presses; presses = 0; press(n); };
 
     void press(int n) {
+        // Jonli tarjima ishlayapti: 2 marta tegish — «Men gapiraman», uzoq bosish — rejim almashadi
+        Live L = Live.cur;
+        if (L != null && L.running()) {
+            if (n >= 2) { L.setMode(!L.talk()); say(this, L.talk() ? "Suhbat rejimi" : "Tinglash rejimi"); }
+            else { if (!L.turn()) beep(); L.myTurn(); }
+            return;
+        }
         MainActivity a = front;
         if (n >= 2) { toggleConvo(); return; }   // uzoq bosish: avto suhbat yoqish/o'chirish
         if (a != null) { a.js("onGlassButton", String.valueOf(n)); return; }

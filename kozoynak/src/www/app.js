@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 14;
+const APP_VERSION = 15;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -259,8 +259,12 @@ SCREENS.translate = {
     el.innerHTML = `
       <div class="card" style="padding:10px"><label>Suhbatdosh tili</label>
         <div id="lch">${LANGS.filter(l => l[0] !== "uz").map(l => `<span class="chip ${l[0] === other() ? "on" : ""}" data-l="${l[0]}">${l[2]} ${l[1]}</span>`).join("")}</div></div>
-      <button class="btn big" id="cv" style="background:#1f6f3a;color:#fff">🔁 Jonli tarjima — tugmasiz</button>
-      <p class="mut" id="cvh">Yoqing va telefonni o'rtaga qo'ying: kim gapirsa, ilova tilini o'zi aniqlaydi. Chet tildagi gap ko'zoynakda o'zbekcha eshitiladi, sizning gapingiz telefon karnayidan tarjima qilinadi. Ko'zoynakda: sensorni <b>uzoq bosish</b> — yoqish/o'chirish.</p>
+      <div class="row" id="lmode">
+        <button class="btn sec" data-m="listen">🎬 Tinglash<br><small>kino, ma'ruza</small></button>
+        <button class="btn sec" data-m="talk">🗣 Suhbat<br><small>do'kon, taksi</small></button>
+      </div>
+      <button class="btn big" id="cv" style="background:#1f6f3a;color:#fff">▶ Jonli tarjimani boshlash</button>
+      <p class="mut" id="cvh"></p>
       <div class="row">
         <button class="btn big" id="me">🇺🇿 Men gapiraman</button>
         <button class="btn big sec" id="th">${FL(other())} U gapiradi</button>
@@ -295,8 +299,30 @@ SCREENS.translate = {
         else say(t.text, to);                                             // sizga: ko'zoynakda o'zbekcha
       }, who !== "me");
     };
-    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Jonli tarjimani to'xtatish" : "🔁 Jonli tarjima — tugmasiz"; c.style.background = on ? "var(--red)" : "#1f6f3a"; };
     const liveOn = () => !!(A && A.liveOn && A.liveOn());
+    const mode = () => (A && A.liveModeGet) ? A.liveModeGet() : "talk";
+    const HELP = {
+      listen: "🎬 <b>Tinglash</b>: chet tildagi hamma gap tugmasiz, to'xtovsiz ko'zoynakda o'zbekcha eshitiladi. Telefon jim turadi. Kino, ma'ruza, ekskursiya uchun.",
+      talk: "🗣 <b>Suhbat</b>: suhbatdosh gapi tugmasiz ko'zoynakda o'zbekcha eshitiladi. <b>O'zingiz gapirish uchun</b> ko'zoynakni <b>2 marta bosing</b> (yoki «Men gapiraman») va gapiring — tarjima telefon karnayidan aytiladi.",
+    };
+    const mDraw = () => {
+      const m = mode(), on = liveOn();
+      $("#lmode").querySelectorAll("button").forEach(b => b.className = "btn " + (b.dataset.m === m ? "" : "sec"));
+      if (!on) $("#cvh").innerHTML = HELP[m] + "<br>Ko'zoynakda: <b>uzoq bosish</b> — rejimni almashtirish.";
+      $("#me").parentElement.style.display = on && m === "listen" ? "none" : "";
+      $("#th").style.display = on ? "none" : "";
+      $("#me").textContent = on ? "🎙 Men gapiraman (2 marta bosish)" : "🇺🇿 Men gapiraman";
+      $("#hint").style.display = on ? "none" : "";
+    };
+    const cvDraw = on => { const c = $("#cv"); if (!c) return; c.textContent = on ? "⏹ Jonli tarjimani to'xtatish" : "▶ Jonli tarjimani boshlash"; c.style.background = on ? "var(--red)" : "#1f6f3a"; mDraw(); };
+    $("#lmode").onclick = e => { const b = e.target.closest("button"); if (!b) return; A && A.liveMode && A.liveMode(b.dataset.m); mDraw(); };
+    window.onLiveTurn = st => {
+      const b = $("#me"); if (!b) return;
+      if (st === "listen" || st === "talk") mDraw();
+      b.classList.toggle("red", st === "me");
+      if (st === "me") b.textContent = "🎙 Gapiring... (tugatish uchun bosing)";
+      else if (liveOn()) b.textContent = "🎙 Men gapiraman (2 marta bosish)";
+    };
     cvDraw(liveOn());
     $("#cv").onclick = () => {
       if (!A) return;
@@ -309,9 +335,9 @@ SCREENS.translate = {
       const mine = who === "me";
       hist.push({ who: mine ? "me" : "th", from: mine ? "uz" : other(), to: mine ? other() : "uz", src: heard, tr: text }); ls.set("trHist", hist.slice(-60)); draw();
     };
-    $("#me").onclick = () => run("me");
+    $("#me").onclick = () => liveOn() ? A.liveTalk() : run("me");
     $("#th").onclick = () => run("th");
-    me.onButton = n => { run(n === 2 ? "me" : "th"); return true; };
+    me.onButton = n => { if (liveOn()) return false; run(n === 2 ? "me" : "th"); return true; };
     if (arg && arg.auto) setTimeout(() => run(arg.auto), 300);
   },
 };

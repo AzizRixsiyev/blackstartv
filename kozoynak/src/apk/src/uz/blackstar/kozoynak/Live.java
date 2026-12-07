@@ -37,6 +37,40 @@ public class Live {
     private final java.io.ByteArrayOutputStream[] hold = {new java.io.ByteArrayOutputStream(), new java.io.ByteArrayOutputStream()};
     private final long[] holdT = {0, 0};
     private final boolean[] segOk = {false, false};
+    private final boolean[] echo = {false, false};
+    // Rejim: Tinglash (faqat → o'zbekcha, ko'zoynakda) yoki Suhbat (o'z gapingiz — tugma bilan)
+    public static volatile Live cur;
+    private volatile boolean talkMode = true, myTurn = false, heard = false;
+    private volatile long turnStart = 0, lastVoice = 0;
+
+    public boolean talk() { return talkMode; }
+    public boolean turn() { return myTurn; }
+    private String idle() { return talkMode ? "talk" : "listen"; }
+
+    /** Rejimni almashtirish (ko'zoynakda uzoq bosish yoki ilovadan) */
+    public void setMode(boolean talk) {
+        talkMode = talk; myTurn = false;
+        Net.prefs(ctx).edit().putString("liveMode", talk ? "talk" : "listen").apply();
+        cb.state(idle());
+    }
+
+    /** «Men gapiraman»: o'zbekcha gapingiz suhbatdosh tiliga. Yana bosilsa — tugatadi. */
+    public void myTurn() {
+        if (!on) return;
+        if (!talkMode) { talkMode = true; Net.prefs(ctx).edit().putString("liveMode", "talk").apply(); }
+        if (myTurn) { myTurn = false; cb.state(idle()); return; }
+        heard = false; turnStart = System.currentTimeMillis(); myTurn = true;
+        cb.state("me");
+    }
+
+    /** Holat kodini ekranga yoziladigan matnga aylantiradi */
+    public static String label(String st) {
+        if ("listen".equals(st)) return "✅ 🎬 Tinglash: chet tildagi gap ko'zoynakda o'zbekcha eshitiladi";
+        if ("talk".equals(st)) return "✅ 🗣 Suhbat: u gapirsa — tarjima ko'zoynakda. O'zingiz gapirish uchun ko'zoynakni 2 marta bosing yoki «Men gapiraman»";
+        if ("me".equals(st)) return "✅ 🎙 Siz gapiring (o'zbekcha) — to'xtasangiz o'zi tarjima qiladi";
+        if ("speak".equals(st)) return "✅ 🔊 Tarjima telefondan aytilmoqda...";
+        return st;
+    }
 
     public Live(Context c, Cb callback) { ctx = c.getApplicationContext(); cb = callback; }
 
@@ -44,13 +78,15 @@ public class Live {
 
     public void start(String otherLang) {
         if (on) return;
-        on = true; retries = 0; other = otherLang;
+        on = true; retries = 0; other = otherLang; cur = this; myTurn = false;
+        talkMode = !"listen".equals(Net.prefs(ctx).getString("liveMode", "talk"));
         pA = new Player(false); pB = new Player("phone".equals(Net.prefs(ctx).getString("myOut", "phone")));
         connect();
     }
 
     public void stop() {
-        on = false;
+        on = false; myTurn = false;
+        if (cur == this) cur = null;
         if (wsA != null) wsA.close();
         if (wsB != null) wsB.close();
         if (pA != null) pA.release();
@@ -94,7 +130,7 @@ public class Live {
             public void text(String msg) {
                 try {
                     JSONObject m = new JSONObject(msg);
-                    if (m.has("setupComplete")) { retries = 0; if (toUz) cb.state("on"); return; }
+                    if (m.has("setupComplete")) { retries = 0; if (toUz) cb.state(myTurn ? "me" : idle()); return; }
                     if (m.has("error")) { cb.state("Xato: " + m.optJSONObject("error").optString("message")); return; }
                     JSONObject sc = m.optJSONObject("serverContent");
                     if (sc == null) return;
@@ -109,6 +145,8 @@ public class Live {
                         if (!d.isEmpty()) { lang[k] = d; langAt[k] = now; sLang = d; sLangAt = now; }
                     }
                     if (ot != null) out.append(ot.optString("text"));
+                    // Aks-sado: tarjima asl gapning o'zi bo'lsa (o'zbekcha gap o'zbekchaga) — darhol o'chiramiz
+                    if (toUz && !echo[0] && similar(in.toString(), out.toString())) { echo[0] = true; hold[0].reset(); pA.cut(); }
                     JSONObject mt = sc.optJSONObject("modelTurn");
                     JSONArray parts = mt == null ? null : mt.optJSONArray("parts");
                     for (int i = 0; parts != null && i < parts.length(); i++) {
@@ -116,14 +154,16 @@ public class Live {
                         if (d == null) continue;
                         byte[] pcm = Base64.decode(d.optString("data"), Base64.DEFAULT);
                         // tanaffusdan keyingi yangi ovoz bo'lagi — tilini yangidan aniqlaymiz
-                        if (now - lastAudio[k] > 700) { freshAfter[k] = lastAudio[k]; segOk[k] = false; hold[k].reset(); holdT[k] = now; }
+                        if (now - lastAudio[k] > 700) { freshAfter[k] = lastAudio[k]; segOk[k] = false; echo[k] = false; hold[k].reset(); holdT[k] = now; }
                         lastAudio[k] = now;
                         hold[k].write(pcm, 0, pcm.length);
                     }
                     // Qaror: shu bo'lakdan keyin kelgan til ma'lumoti bo'yicha
                     String lg = curLang(k);
                     boolean wanted;
-                    if (!lg.isEmpty()) {
+                    if (!toUz) wanted = true;   // B faqat «Men gapiraman» paytida eshitadi — hammasi kerak
+                    else if (echo[0]) wanted = false;
+                    else if (!lg.isEmpty()) {
                         boolean isUz = lg.startsWith("uz");
                         wanted = toUz ? !isUz : isUz;
                     } else {
@@ -131,14 +171,14 @@ public class Live {
                         wanted = toUz && hold[k].size() > 0 && now - holdT[k] > 2500;
                         if (!wanted) { if (toUz ? false : now - holdT[k] > 2500) hold[k].reset(); }
                     }
-                    if (hold[k].size() > 0 && (!lg.isEmpty() || wanted)) {
+                    if (hold[k].size() > 0 && (!lg.isEmpty() || wanted || echo[k])) {
                         if (wanted) { byte[] b = hold[k].toByteArray(); (toUz ? pA : pB).write(b); segOk[k] = true; }
                         hold[k].reset();
                     }
                     if (!lg.isEmpty() && !wanted) segOk[k] = false;
                     if ((sc.optBoolean("turnComplete") || sc.optBoolean("generationComplete") || out.length() > 140) && out.length() > 0) {
                         String lgt = curLang(toUz ? 0 : 1);
-                        boolean show = lgt.isEmpty() ? toUz : (toUz != lgt.startsWith("uz"));
+                        boolean show = !toUz || ((lgt.isEmpty() || !lgt.startsWith("uz")) && !similar(in.toString(), out.toString()));
                         if (show) cb.text(!toUz, in.toString().trim(), out.toString().trim());
                         in.setLength(0); out.setLength(0);
                     }
@@ -154,6 +194,19 @@ public class Live {
         });
         ref[0].connect(url);
         return ref[0];
+    }
+
+    /** Tarjima so'zlarining ko'pi asl gapda bor bo'lsa — bu aks-sado (bir tildan o'sha tilga) */
+    static boolean similar(String a, String b) {
+        String[] wb = norm(b).split(" ");
+        if (wb.length < 2) return false;
+        java.util.HashSet<String> sa = new java.util.HashSet<>(java.util.Arrays.asList(norm(a).split(" ")));
+        int hit = 0, n = 0;
+        for (String w : wb) { if (w.isEmpty()) continue; n++; if (sa.contains(w)) hit++; }
+        return n >= 2 && hit * 10 >= n * 6;
+    }
+    private static String norm(String t) {
+        return t.toLowerCase().replaceAll("[’‘ʻʼ`']", "").replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
     /** Shu ovoz bo'lagi uchun yangi (tanaffusdan keyingi) til ma'lumoti, yo'q bo'lsa "" */
@@ -183,6 +236,8 @@ public class Live {
     }
 
     /** Mikrofon: 100 ms bo'laklar ikkala sessiyaga. Telefon karnayi gapirayotganda — jimlik yuboriladi. */
+    private double noise = 300;
+
     private void micLoop() {
         int rate = 16000, chunk = 1600;
         int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -194,25 +249,36 @@ public class Live {
         short[] buf = new short[chunk];
         byte[] bytes = new byte[chunk * 2];
         byte[] silence = new byte[chunk * 2];
-        boolean wasMute = false;
         long muteSince = 0;
-        cb.state("on");
+        String lastSt = "";
         while (on) {
             int n = 0;
             while (n < chunk && on) { int r = ar.read(buf, n, chunk - n); if (r <= 0) break; n += r; }
             if (n < chunk) continue;
+            long now = System.currentTimeMillis();
             boolean mute = pB != null && pB.loudOnPhone && pB.busy();
-            if (mute) { if (muteSince == 0) muteSince = System.currentTimeMillis(); if (System.currentTimeMillis() - muteSince > 12000) mute = false; } else muteSince = 0;
-            if (mute != wasMute) { wasMute = mute; cb.state(mute ? "speak" : "on"); }
-            byte[] src = silence;
-            if (!mute) { for (int i = 0; i < chunk; i++) { bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); } src = bytes; }
-            String msg = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(src, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
-            if (wsA != null && wsA.alive()) wsA.send(msg);
-            // Ko'zoynak karnayi o'zbekcha tarjimani aytayotganda mikrofon uni yana eshitadi —
-            // B ga (o'zbekcha → chet til) jimlik yuboramiz, aks holda gap qaytariladi
-            String msgB = msg;
-            if (!mute && pA != null && pA.busy()) msgB = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(silence, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
-            if (wsB != null && wsB.alive()) wsB.send(msgB);
+            if (mute) { if (muteSince == 0) muteSince = now; if (now - muteSince > 12000) mute = false; } else muteSince = 0;
+            // ovoz balandligi — «Men gapiraman» qachon tugaganini bilish uchun
+            long sum = 0; for (int i = 0; i < chunk; i++) sum += (long) buf[i] * buf[i];
+            double rms = Math.sqrt(sum / (double) chunk);
+            double thr = Math.max(650, noise * 2.6);
+            if (rms < thr) noise = noise * 0.97 + rms * 0.03;
+            if (myTurn) {
+                if (mute) turnStart = now;
+                else {
+                    if (rms > thr) { heard = true; lastVoice = now; }
+                    if ((heard && now - lastVoice > 1300) || (!heard && now - turnStart > 7000) || now - turnStart > 30000) { myTurn = false; cb.state(idle()); }
+                }
+            }
+            String st = mute ? "speak" : myTurn ? "me" : idle();
+            if (!st.equals(lastSt)) { lastSt = st; cb.state(st); }
+            for (int i = 0; i < chunk; i++) { bytes[2 * i] = (byte) (buf[i] & 0xff); bytes[2 * i + 1] = (byte) ((buf[i] >> 8) & 0xff); }
+            String micMsg = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(bytes, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
+            String silMsg = "{\"realtimeInput\":{\"audio\":{\"data\":\"" + Base64.encodeToString(silence, Base64.NO_WRAP) + "\",\"mimeType\":\"audio/pcm;rate=16000\"}}}";
+            // A (→ o'zbekcha): sizning navbatingizda va telefon gapirayotganda — jimlik
+            // B (o'zbekcha →): faqat «Men gapiraman» paytida mikrofonni eshitadi
+            if (wsA != null && wsA.alive()) wsA.send(!mute && !myTurn ? micMsg : silMsg);
+            if (wsB != null && wsB.alive()) wsB.send(!mute && myTurn ? micMsg : silMsg);
             if ((wsA == null || !wsA.alive()) && (wsB == null || !wsB.alive())) { try { Thread.sleep(50); } catch (Exception e) { } }
         }
         try { ar.stop(); ar.release(); } catch (Exception e) { }
@@ -257,6 +323,12 @@ public class Live {
         }
 
         /** Tarjima hali aytilyaptimi (+350 ms zaxira). */
+        /** Navbatdagi (hali aytilmagan) ovozni tashlab yuboradi */
+        synchronized void cut() {
+            try { t.pause(); t.flush(); t.play(); } catch (Exception e) { }
+            playEnd = System.currentTimeMillis();
+        }
+
         boolean busy() { return System.currentTimeMillis() < playEnd + 600; }
 
         void release() { try { t.stop(); t.release(); } catch (Exception e) { } }
