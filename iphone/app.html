@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "▦ Ekranni bo'lish (S)": "▦ Разделить экран (S)", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "📺 TelecomTV — UzOnline abonentlariga bepul": "📺 TelecomTV — бесплатно для абонентов UzOnline", "▦ Ekranni bo'lish (S)": "▦ Разделить экран (S)", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -656,6 +656,8 @@ var I18N = (function () {
     [/^O'qishda xato: (.*)$/, 'Ошибка чтения: $1'],
     [/^(Bugun|Kecha|Yakshanba|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba)(\b.*)$/, function (m, d, rest) { return (d === 'Bugun' ? 'Сегодня' : d === 'Kecha' ? 'Вчера' : DAYS[d]) + rest; }],
     [/^ga yuboring$/, 'отправьте'],
+    [/^TelecomTV o'rnatilmagan — Play Market'dan o'rnating\. TelecomTV — Uztelecom xizmati\. UzOnline uy internetining (.*) tariflarida bepul; uy Wi-Fi'ida avtomatik kiradi\.$/, "TelecomTV не установлен — установите из Play Market. Сервис Uztelecom, бесплатно на тарифах UzOnline $1; на домашнем Wi-Fi вход автоматический."],
+    [/^(TelecomTV brauzerda ochildi\. )?TelecomTV — Uztelecom xizmati\. UzOnline uy internetining (.*) tariflarida bepul; uy Wi-Fi'ida avtomatik kiradi\.$/, "TelecomTV — сервис Uztelecom. Бесплатно на тарифах домашнего интернета UzOnline $2; на домашнем Wi-Fi вход автоматический."],
     [/^Ekran (\d) ga bo'lindi\. .*$/, 'Экран разделён на $1. Нажмите на экран — звук будет с него, нажмите ещё раз — выбор канала'],
     [/^(\d)-ekran: «(.*)» ochilmadi, qayta urinilmoqda\.\.\.$/, 'Экран $1: «$2» не открылся, повтор...'],
     [/^◀ (\d+) soat$/, '◀ $1 ч'], [/^◀ (\d+) kun$/, '◀ $1 дн.'],
@@ -4398,6 +4400,7 @@ var App = (function () {
       { id: 'uiScale', lbl: 'Interfeys o\'lchami', type: 'choice', opts: [100, 95, 90, 85, 80], names: { 100: '100%', 95: '95%', 90: '90%', 85: '85%', 80: '80%' } },
       { id: 'chFont', lbl: 'Shrift o\'lchami (barcha yozuvlar)', type: 'choice', opts: ['def', 80, 90, 115, 130, 150], names: { def: 'Odatiy', 80: 'Kichik (80%)', 90: '90%', 115: '115%', 130: 'Katta (130%)', 150: 'Juda katta (150%)' } },
       { id: 'grps', lbl: 'Guruhlarni yashirish', type: 'action' },
+      { id: 'ttv', lbl: '\uD83D\uDCFA TelecomTV — UzOnline abonentlariga bepul', type: 'action' },
       { id: 'panelAlpha', lbl: 'Menyu shaffofligi', type: 'choice', opts: ['def', 20, 40, 60, 80], names: { def: 'Odatiy', 20: '20%', 40: '40%', 60: '60%', 80: '80%' } },
       { id: 'aspect', lbl: 'Ekran o\'lchami', type: 'choice', opts: ASPECTS, names: ASPECT_NAMES },
       { id: 'buffer', lbl: 'Bufer (internet uzilsa)', type: 'choice', opts: BUFS, names: BUF_NAMES },
@@ -4531,6 +4534,18 @@ var App = (function () {
     view = 'none';
   }
 
+  /* ---- Uztelecom TelecomTV: UzOnline uy internetining YANGI tariflarida bepul ---- */
+  function openTelecomTv() {
+    var WEB = 'https://telecomtv.uz', r = '';
+    var info = 'TelecomTV — Uztelecom xizmati. UzOnline uy internetining YANGI-1+, YANGI-2+, YANGI-3, YANGI-4, YANGI-5 va YANGI-1000 tariflarida bepul; uy Wi-Fi\'ida avtomatik kiradi.';
+    try { if (window.BSTNative && BSTNative.openApp) r = BSTNative.openApp('uz.telecom.telecomtv'); } catch (e) {}
+    if (r === 'ok') return;
+    if (r === 'market') { toast('TelecomTV o\'rnatilmagan — Play Market\'dan o\'rnating. ' + info, 9000); return; }
+    if (window.BSTDesktop && BSTDesktop.openExternal) { BSTDesktop.openExternal(WEB); toast('TelecomTV brauzerda ochildi. ' + info, 8000); return; }
+    if (U.platform === 'browser' || U.platform === 'ios') { try { window.open(WEB, '_blank'); } catch (e) {} toast(info, 8000); return; }
+    dialog(info + '\n\nBu qurilmada Play Market yo\'q. TelecomTV ilovasini o\'rnating yoki kompyuterda telecomtv.uz saytini oching.', ['Tushunarli']);
+  }
+
   /* ---- Guruhlarni yashirish (Sozlamalar ichida) ---- */
   function openGroupSel() {
     var cnt = {}, order = [], i, g, it = [{ id: 'gdone', lbl: '\u2714 Tayyor', type: 'action' }];
@@ -4595,6 +4610,7 @@ var App = (function () {
     else if (id === 'winsize') { window.BSTDesktop.fullscreen(); }
     else if (id === 'winmin') { window.BSTDesktop.minimize(); }
     else if (id === 'grps') openGroupSel();
+    else if (id === 'ttv') openTelecomTv();
     else if (id === 'gdone') closeGroupSel();
     else openDiag();
   }
