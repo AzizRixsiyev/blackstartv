@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -710,7 +710,8 @@ SCREENS.settings = {
         <label>Ko'zoynak rasmlari saqlanadigan papka</label>
         <select id="bk"><option value="">— Barcha rasmlar —</option>${Object.keys(buckets).sort().map(b => `<option ${b === bk ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
         <button class="btn sec" id="s5">Oxirgi 5 ta rasmni hozir yuborish</button>
-        <div class="sw"><span>Ko'zoynak rasmlarini avtomatik tahlil qilish<br><span class="mut">Yangi rasm kelishi bilan ovozda aytadi</span></span><input type="checkbox" id="ad" ${g("autoDescribeOff") === "1" ? "" : "checked"}></div>
+        <div class="sw"><span>Ko'zoynak rasm/videolarini avtomatik olish<br><span class="mut">Ko'zoynakda rasm yoki video olinsa, o'zi telefonga va Telegramga tushadi</span></span><input type="checkbox" id="asy" ${g("autoSyncOff") === "1" ? "" : "checked"}></div>
+        <div class="sw"><span>Ko'zoynak rasmlarini avtomatik tahlil qilish<br><span class="mut">Yangi rasm kelishi bilan nima ko'rinayotganini ovozda aytadi (odatda o'chiq)</span></span><input type="checkbox" id="ad" ${g("autoDescribeOn") === "1" ? "checked" : ""}></div>
         <label>Avtomatik tahlil turi</label>
         <select id="pmode">${[["describe", "👁 Nima ko'ryapman"], ["photo_translate", "📄 Yozuvni tarjima"], ["price", "💱 Narx → so'm"], ["halal", "✅ Halol tekshiruv"], ["read", "📖 Matnni o'qish"]].map(([v, t]) => `<option value="${v}" ${(g("photoMode") || "describe") === v ? "selected" : ""}>${t}</option>`).join("")}</select>
       </div>
@@ -729,7 +730,8 @@ SCREENS.settings = {
     $("#tg").onclick = openBot;
     $("#as").onchange = e => { ls.set("autoSend", e.target.checked); A.setBool("autoSend", e.target.checked); if (e.target.checked) perms("media"); };
     $("#bk").onchange = e => A.set("bucket", e.target.value);
-    $("#ad").onchange = e => { A.set("autoDescribeOff", e.target.checked ? "" : "1"); A.setBool("autoDescribe", e.target.checked); if (e.target.checked) perms("media"); };
+    $("#ad").onchange = e => { A.set("autoDescribeOn", e.target.checked ? "1" : ""); A.setBool("autoDescribe2", e.target.checked); if (e.target.checked) perms("media"); };
+    $("#asy").onchange = e => { A.set("autoSyncOff", e.target.checked ? "" : "1"); if (e.target.checked) perms("sync"); };
     $("#pmode").onchange = e => A.set("photoMode", e.target.value);
     $("#s5").onclick = () => perms("media", () => { toast("Yuborilmoqda...", 20000); A.sendLatest(5); });
     window.onSendDone = (ok, n) => toast(`✅ ${ok} / ${n} ta yuborildi`);

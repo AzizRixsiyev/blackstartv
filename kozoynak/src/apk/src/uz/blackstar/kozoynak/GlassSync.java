@@ -89,6 +89,57 @@ public class GlassSync {
 
     public static boolean linked() { return connected && wr != null; }
 
+    // ---------------- Avtomatik olish: ko'zoynakda yangi rasm/video paydo bo'lsa ----------------
+    private volatile String countReply = null;
+    private static Thread watcher;
+
+    /** Har 15 soniyada ko'zoynakdan media sonini so'raydi (Bluetooth, juda yengil); o'zgarsa — o'zi olib keladi */
+    public static synchronized void startWatch(Context c) {
+        appCtx = c.getApplicationContext();
+        if (Build.VERSION.SDK_INT < 29 || (watcher != null && watcher.isAlive())) return;
+        watcher = new Thread(() -> {
+            while (GlassService.I != null) {
+                try {
+                    Thread.sleep(15000);
+                    SharedPreferences pr = Net.prefs(appCtx);
+                    if ("1".equals(pr.getString("autoSyncOff", "")) || running) continue;
+                    if (!linked()) { warmUp(appCtx); continue; }
+                    String sig = probeCount();
+                    if (sig == null) continue;
+                    String old = pr.getString("glassCountSig", "");
+                    if (sig.equals(old)) continue;
+                    if (old.isEmpty()) { pr.edit().putString("glassCountSig", sig).apply(); continue; }   // birinchi marta — faqat eslab qolamiz
+                    Thread.sleep(4000);   // ko'zoynak faylni saqlab bo'lishi uchun
+                    final String fSig = sig;
+                    new GlassSync(appCtx, new Cb() {
+                        public void status(String st) { MainActivity a = GlassService.front; if (a != null) a.js("onGlassSync", Bridge.q(st) + ",0"); }
+                        public void done(int n, String err) {
+                            if (err == null) Net.prefs(appCtx).edit().putString("glassCountSig", fSig).apply();
+                            MainActivity a = GlassService.front;
+                            if (a != null && n > 0) a.js("onGlassSync", Bridge.q("✅ Ko'zoynakdan " + n + " ta yangi fayl olindi") + ",1");
+                        }
+                    }).start();
+                } catch (Exception e) { }
+            }
+        }, "kz-glass-watch");
+        watcher.start();
+    }
+
+    /** Media soni javobining «imzosi» (o'zgarsa — yangi rasm/video bor) */
+    private static String probeCount() {
+        GlassSync p = new GlassSync(appCtx, null);
+        synchronized (linkLock) {
+            if (running || !linked()) return null;
+            active = p;
+            try {
+                p.send(0x41, new byte[]{0x02, 0x04});
+                for (int i = 0; i < 20 && p.countReply == null; i++) Thread.sleep(100);
+            } catch (Exception e) { }
+            finally { if (active == p) active = null; }
+        }
+        return p.countReply;
+    }
+
     /** Xizmat ishga tushganda: ko'zoynakka oldindan ulanib qo'yadi, uzilsa o'zi qayta ulanadi */
     public static void warmUp(Context c) {
         appCtx = c.getApplicationContext();
@@ -263,10 +314,6 @@ public class GlassSync {
                 GlassService.upload(ctx, (Uri) o[0], (String) o[1], type);
             }
         }
-        // Eng oxirgi rasm — AI tavsifi (yoqilgan bo'lsa)
-        if (pr.getBoolean("autoDescribe", true) && GlassService.I != null) {
-            for (int j = saved.size() - 1; j >= 0; j--) if ("photo".equals(saved.get(j)[2])) { GlassService.I.describePublic((Uri) saved.get(j)[0]); break; }
-        }
         return saved.size();
     }
 
@@ -371,6 +418,12 @@ public class GlassSync {
             return;
         }
         if (op != 0x41) return;
+        if (len >= 2 && pl[0] == 0x02 && pl[1] == 0x04) {   // media soni javobi
+            StringBuilder hx = new StringBuilder();
+            for (byte b : pl) hx.append(String.format("%02X", b & 0xFF));
+            countReply = hx.toString();
+            return;
+        }
         if (len == 1 && (pl[0] & 0xFF) == 0x03) { nak = "Ko'zoynak buyruqni rad etdi (aktivatsiya so'rayapti). Bir marta CyanBridge'da ulab, keyin qayta urinib ko'ring"; return; }
         acked = true;
         StringBuilder hx = new StringBuilder();

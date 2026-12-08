@@ -109,6 +109,7 @@ public class GlassService extends Service {
 
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
+        GlassSync.startWatch(this);
         GlassSync.warmUp(this);   // ko'zoynakka oldindan ulanib turadi — rasm/video tugmasi darhol ishlaydi
         if (i != null) {
             if (i.hasExtra("say")) speakAuto(i.getStringExtra("say"));
@@ -410,7 +411,7 @@ public class GlassService extends Service {
     private synchronized void scanNew() {
         SharedPreferences p = p();
         String bucket = p.getString("bucket", "");
-        if (!p.getBoolean("autoSend", false) && (bucket.isEmpty() || !p.getBoolean("autoDescribe", true))) { lastMedia = System.currentTimeMillis() / 1000; return; }
+        if (!p.getBoolean("autoSend", false) && (bucket.isEmpty() || !p.getBoolean("autoDescribe2", false))) { lastMedia = System.currentTimeMillis() / 1000; return; }
         long since = lastMedia;
         for (int kind = 0; kind < 2; kind++) {
             Uri base = kind == 0 ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
@@ -422,7 +423,7 @@ public class GlassService extends Service {
                     lastMedia = Math.max(lastMedia, added);
                     Uri u = ContentUris.withAppendedId(base, id);
                     if (GlassSync.BUCKET.equals(c.getString(4))) continue;   // bevosita olingan — o'zi yuboradi
-                    if (kind == 0 && !bucket.isEmpty() && p.getBoolean("autoDescribe", true)) describe(u);
+                    if (kind == 0 && !bucket.isEmpty() && p.getBoolean("autoDescribe2", false)) describe(u);
                     if (!p.getBoolean("autoSend", false) || size > 20L * 1024 * 1024) continue;
                     upload(u, c.getString(1), kind == 0 ? "photo" : "video");
                 }
