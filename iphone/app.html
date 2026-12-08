@@ -3987,6 +3987,7 @@ var App = (function () {
         if (nFail >= 2 && !expiredShown) { expiredShown = true; showExpired(); }
       }
       status('');
+      if (playing && playing.freeUz && retry >= 1) selfHealFreeUz(playing);
       reconnect(false);
       if (window.console) console.log('player', ev, msg);
     }
@@ -4549,7 +4550,7 @@ var App = (function () {
       } else { U.store('uzCache', { text: text }); }
       try { freeUz = M3U.parse(text).channels; } catch (e) { freeUz = []; }
       for (var i = 0; i < freeUz.length; i++) freeUz[i].freeUz = true;
-      freeUzLoaded = true; status(''); if (cb) cb(true);
+      freeUzLoaded = true; uzLastFetch = Date.now(); status(''); if (cb) cb(true);
     });
   }
   function onFreeUzToggle() {
@@ -4559,6 +4560,49 @@ var App = (function () {
   }
   // Barcha kanallar = pleylist + (yoqilgan bo'lsa) bepul O'zbek kanallari
   function allChans() { return (cfg.freeUz && freeUzLoaded) ? channels.concat(freeUz) : channels; }
+  var uzHealT = 0, uzLastFetch = 0;
+  // Kanal o'chib qolsa: GitHub'dan yangi ro'yxatni darhol olib, shu kanalning yangi manzilini qo'yamiz
+  function selfHealFreeUz(ch) {
+    if (uzHealT) return; // bir vaqtda bitta tekshiruv
+    uzHealT = setTimeout(function () { uzHealT = 0; }, 20000);
+    U.fetchText(freeUzUrl() + (freeUzUrl().indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), function (err, text) {
+      if (err || !/#EXTINF/.test(text || '')) return;
+      U.store('uzCache', { text: text, t: Date.now() });
+      var fresh; try { fresh = M3U.parse(text).channels; } catch (e) { return; }
+      for (var i = 0; i < fresh.length; i++) fresh[i].freeUz = true;
+      // shu kanalga mos yangisini topamiz (nom bo'yicha)
+      var nw = null, j;
+      for (j = 0; j < fresh.length; j++) if (fresh[j].name === ch.name) { nw = fresh[j]; break; }
+      var changed = freeUz.length !== fresh.length;
+      freeUz = fresh; freeUzLoaded = true; buildGroups();
+      if (nw && playing === ch && nw.url !== ch.url) {
+        // manzil yangilandi — darhol yangisidan ochamiz
+        retry = 0; startPlayUrl(nw);
+      } else if (changed) {
+        if (M.on) mobRender(true);
+      }
+    });
+  }
+  function startPlayUrl(nw) {
+    // playing obyektini yangi manzil bilan almashtiramiz
+    for (var k in nw) if (nw.hasOwnProperty(k)) playing[k] = nw[k];
+    gotFrame = false; Player.play(playing.url, playing.headers);
+  }
+  // Ilova ochilganda/qaytganda va har 2 soatda ro'yxatni jimgina yangilaymiz
+  function refreshFreeUz(force) {
+    if (!cfg.freeUz) return;
+    if (!force && Date.now() - uzLastFetch < 90 * 60000) return;
+    uzLastFetch = Date.now();
+    U.fetchText(freeUzUrl() + (freeUzUrl().indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), function (err, text) {
+      if (err || !/#EXTINF/.test(text || '')) return;
+      U.store('uzCache', { text: text, t: Date.now() });
+      var fresh; try { fresh = M3U.parse(text).channels; } catch (e) { return; }
+      for (var i = 0; i < fresh.length; i++) fresh[i].freeUz = true;
+      var same = fresh.length === freeUz.length && fresh.every(function (c, idx) { return freeUz[idx] && freeUz[idx].url === c.url; });
+      freeUz = fresh; freeUzLoaded = true;
+      if (!same) { buildGroups(); if (M.on) mobRender(true); }
+    });
+  }
 
   /* ---- Guruhlarni yashirish (Sozlamalar ichida) ---- */
   function openGroupSel() {
@@ -5627,6 +5671,8 @@ var App = (function () {
 
     setTimeout(function () { checkUpdate(false); }, 15000);
     setInterval(function () { checkUpdate(false); }, 12 * 3600000);
+    setInterval(function () { refreshFreeUz(false); }, 90 * 60000); // O'zbek kanallari ro'yxatini yangilab turamiz
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshFreeUz(false); });
     if (cfg.freeUz) loadFreeUz(function (ok) { if (ok) { buildGroups(); if (M.on) mobRender(true); } });
     if (!cfg.url) {
       // Pleylist yo'q, lekin bepul O'zbek kanallari yoqilgan bo'lsa — faqat shularni ko'rsatamiz

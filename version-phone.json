@@ -1,6 +1,6 @@
 {
- "versionCode": 14,
- "versionName": "2.3",
+ "versionCode": 15,
+ "versionName": "2.4",
  "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/BlackStarTV-Phone.apk",
- "notes": "O'zbek kanallari (bepul) sozlamada"
+ "notes": "O'zbek kanallari o'zi yangilanadi (kanal o'chsa darhol)"
 }

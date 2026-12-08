@@ -1,5 +1,5 @@
 {
- "version": "1.8.2",
+ "version": "1.8.3",
  "asar": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/desktop/app.asar",
- "notes": "O'zbek kanallari (bepul) sozlamada"
+ "notes": "O'zbek kanallari o'zi yangilanadi (kanal o'chsa darhol)"
 }
