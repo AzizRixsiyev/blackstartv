@@ -1,65 +1,51 @@
 #EXTM3U
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",O'zbekiston
-https://stream8.cinerama.uz/1001/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",O'zbekiston 24
-https://stream8.cinerama.uz/1011/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Yoshlar
-https://stream8.cinerama.uz/1002/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Sport
-https://stream8.cinerama.uz/1004/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Futbol TV
-http://stream3.cinerama.uz/1010/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Madaniyat va ma'rifat
-https://stream8.cinerama.uz/1005/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Toshkent
-https://stream8.cinerama.uz/1003/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Navo
-https://stream8.cinerama.uz/1008/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Dunyo bo'ylab
-https://stream8.cinerama.uz/1006/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",O'zbekiston Tarixi
-https://stream8.cinerama.uz/1209/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Bolajon
-https://stream8.cinerama.uz/1007/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Milliy
-https://stream8.cinerama.uz/1014/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Sevimli TV
-https://stream8.cinerama.uz/1017/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Zo'r TV
-https://stream8.cinerama.uz/1016/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Kinoteatr
-https://stream8.cinerama.uz/1009/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Mahalla
-https://stream8.cinerama.uz/1013/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Dasturxon TV
-https://stream8.cinerama.uz/1206/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Taraqqiyot TV
-https://stream8.cinerama.uz/1204/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Nurafshon TV
-https://stream8.cinerama.uz/1220/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Renessans TV
-https://stream8.cinerama.uz/1221/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Aqlvoy
-https://stream8.cinerama.uz/1205/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Makon TV
-https://stream8.cinerama.uz/1497/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Farg'ona MTRK
-https://stream8.cinerama.uz/1458/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Navoiy MTRK
-https://stream8.cinerama.uz/1460/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Qaraqalpaqstan
-https://stream8.cinerama.uz/1467/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",Muz TV Uzbekistan
-https://stream8.cinerama.uz/1063/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",MY5
-https://stream8.cinerama.uz/1217/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",FTV
-https://stream8.cinerama.uz/1018/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",UzReport TV
-https://stream8.cinerama.uz/1015/tracks-v1a1/playlist.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",BIZ TV
-https://stream8.cinerama.uz/1211/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",BIZ Cinema
-https://stream8.cinerama.uz/1213/tracks-v1a1/mono.m3u8
-#EXTINF:-1 group-title="🇺🇿 O'zbek kanallari",BIZ Music
-https://stream8.cinerama.uz/1212/tracks-v1a1/mono.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/%D0%A3%D0%B7%D0%B1%D0%B5%D0%BA%D0%B8%D1%81%D1%82%D0%BE%D0%BD_dAYYHVo.png" group-title="🇺🇿 O'zbek kanallari",O'zbekiston
+https://tv.mtrk.my/api/stream/1/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Uzbekistan_24.png" group-title="🇺🇿 O'zbek kanallari",O'zbekiston 24
+https://tv.mtrk.my/api/stream/12/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/logo_Yoshlar.png" group-title="🇺🇿 O'zbek kanallari",Yoshlar
+https://tv.mtrk.my/api/stream/3/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/sport.png" group-title="🇺🇿 O'zbek kanallari",Sport
+https://tv.mtrk.my/api/stream/5/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Futbol_TV.png" group-title="🇺🇿 O'zbek kanallari",Futbol TV
+https://tv.mtrk.my/api/stream/10/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Madaniyat.png" group-title="🇺🇿 O'zbek kanallari",Madaniyat va ma'rifat
+https://tv.mtrk.my/api/stream/6/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Toshkent_logo_4K_new.png" group-title="🇺🇿 O'zbek kanallari",Toshkent
+https://tv.mtrk.my/api/stream/4/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/LOGO_NAVO_COLOR_new_3.png" group-title="🇺🇿 O'zbek kanallari",Navo
+https://tv.mtrk.my/api/stream/9/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Dunyo_boylab_logo.png" group-title="🇺🇿 O'zbek kanallari",Dunyo bo'ylab
+https://tv.mtrk.my/api/stream/17/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Ozbekiston_tarixi.png" group-title="🇺🇿 O'zbek kanallari",O'zbekiston tarixi
+https://tv.mtrk.my/api/stream/81/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Kinoteatr_3.png" group-title="🇺🇿 O'zbek kanallari",Kinoteatr
+https://tv.mtrk.my/api/stream/11/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Bolajon.png" group-title="🇺🇿 O'zbek kanallari",Bolajon
+https://tv.mtrk.my/api/stream/8/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/MAHALLA_2022_new2.png" group-title="🇺🇿 O'zbek kanallari",Mahalla
+https://tv.mtrk.my/api/stream/7/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Samarqand_new.png" group-title="🇺🇿 O'zbek kanallari",Samarqand
+https://tv.mtrk.my/api/stream/254/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Andijon.png" group-title="🇺🇿 O'zbek kanallari",Andijon
+https://tv.mtrk.my/api/stream/244/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Buxoro.png" group-title="🇺🇿 O'zbek kanallari",Buxoro
+https://tv.mtrk.my/api/stream/255/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Jizzax.png" group-title="🇺🇿 O'zbek kanallari",Jizzax
+https://tv.mtrk.my/api/stream/251/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Navoiy.png" group-title="🇺🇿 O'zbek kanallari",Navoiy
+https://tv.mtrk.my/api/stream/246/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Namangan.png" group-title="🇺🇿 O'zbek kanallari",Namangan
+https://tv.mtrk.my/api/stream/252/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Fargona.png" group-title="🇺🇿 O'zbek kanallari",Farg'ona
+https://tv.mtrk.my/api/stream/245/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Qashqadaryo.png" group-title="🇺🇿 O'zbek kanallari",Qashqadaryo
+https://tv.mtrk.my/api/stream/247/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Surxondaryo.png" group-title="🇺🇿 O'zbek kanallari",Surxondaryo
+https://tv.mtrk.my/api/stream/249/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Xorazm.png" group-title="🇺🇿 O'zbek kanallari",Xorazm
+https://tv.mtrk.my/api/stream/250/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Sirdaryo.png" group-title="🇺🇿 O'zbek kanallari",Sirdaryo
+https://tv.mtrk.my/api/stream/248/master.m3u8
+#EXTINF:-1 tvg-logo="https://api.mtrk.uz/media/channel/Qoraqalpogiston_2.png" group-title="🇺🇿 O'zbek kanallari",Qoraqalpog'iston
+https://tv.mtrk.my/api/stream/253/master.m3u8
