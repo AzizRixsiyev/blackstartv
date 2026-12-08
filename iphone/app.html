@@ -610,7 +610,7 @@ var I18N = (function () {
     "Yo'riqnoma": "Инструкция", "☰ Kanallar": "☰ Каналы", "Ustunlar": "Столбцы", "Oyna o'lchami": "Размер окна", "Orqaga": "Назад",
     "Sichqoncha bilan ham bo'ladi": "Можно и мышью", "OK yoki ▶ tugmasini bosing": "Нажмите OK или ▶", "Jonli efirga qaytildi.": "Возврат в прямой эфир.",
     "Yangilash": "Обновить", "Keyinroq": "Позже", "VLC ni o'rnatish": "Установить VLC", "Telefonni yotqizing": "Поверните телефон",
-    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "📺 TelecomTV — UzOnline abonentlariga bepul": "📺 TelecomTV — бесплатно для абонентов UzOnline", "▦ Ekranni bo'lish (S)": "▦ Разделить экран (S)", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
+    "Tekshirish": "Проверка", "● Jonli": "● Эфир", "⏪ Arxiv": "⏪ Архив", "«1 soat": "«1 час", "1 soat»": "1 час»", "→ Jonli": "→ Эфир", "Ilova yopilganda o'zi yangilanadi": "Обновится при закрытии приложения", "▦ Ekranni bo'lish": "▦ Разделить экран", "▦ 2 ekran": "▦ 2 экрана", "Ekranni nechta qismga bo'lamiz?": "На сколько частей разделить экран?", "Bitta ekran": "Один экран", "🇺🇿 O'zbek kanallari (bepul)": "🇺🇿 Узбекские каналы (бесплатно)", "▦ Ekranni bo'lish (S)": "▦ Разделить экран (S)", "Avval kanal tanlang": "Сначала выберите канал", "Bu qurilmada ekranni bo'lish yo'q": "На этом устройстве нельзя разделить экран", "Guruhlarni yashirish": "Скрыть группы", "Ko'rinadi": "Показана", "Yashirin": "Скрыта", "✔ Tayyor": "✔ Готово", "Guruhlarni yashirish — OK yoki ◀ ▶ bilan almashtiring": "Скрыть группы — переключайте OK или ◀ ▶", "📺 TV ga uzatish": "📺 На телевизор", "Ekranni uzatish oynasi ochilmadi": "Не удалось открыть трансляцию экрана"
   };
 
   // O'zgaruvchan (son, nom qo'shilgan) yozuvlar
@@ -656,8 +656,9 @@ var I18N = (function () {
     [/^O'qishda xato: (.*)$/, 'Ошибка чтения: $1'],
     [/^(Bugun|Kecha|Yakshanba|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba)(\b.*)$/, function (m, d, rest) { return (d === 'Bugun' ? 'Сегодня' : d === 'Kecha' ? 'Вчера' : DAYS[d]) + rest; }],
     [/^ga yuboring$/, 'отправьте'],
-    [/^TelecomTV o'rnatilmagan — Play Market'dan o'rnating\. TelecomTV — Uztelecom xizmati\. UzOnline uy internetining (.*) tariflarida bepul; uy Wi-Fi'ida avtomatik kiradi\.$/, "TelecomTV не установлен — установите из Play Market. Сервис Uztelecom, бесплатно на тарифах UzOnline $1; на домашнем Wi-Fi вход автоматический."],
-    [/^(TelecomTV brauzerda ochildi\. )?TelecomTV — Uztelecom xizmati\. UzOnline uy internetining (.*) tariflarida bepul; uy Wi-Fi'ida avtomatik kiradi\.$/, "TelecomTV — сервис Uztelecom. Бесплатно на тарифах домашнего интернета UzOnline $2; на домашнем Wi-Fi вход автоматический."],
+    [/^(\d+) ta O'zbek kanali qo'shildi$/, '$1 узбекских каналов добавлено'],
+    [/^O'zbek kanallari yuklanmoqda\.\.\.$/, 'Загрузка узбекских каналов...'],
+    [/^O'zbek kanallari yuklanmadi: (.*)$/, 'Узбекские каналы не загрузились: $1'],
     [/^Ekran (\d) ga bo'lindi\. .*$/, 'Экран разделён на $1. Нажмите на экран — звук будет с него, нажмите ещё раз — выбор канала'],
     [/^(\d)-ekran: «(.*)» ochilmadi, qayta urinilmoqda\.\.\.$/, 'Экран $1: «$2» не открылся, повтор...'],
     [/^◀ (\d+) soat$/, '◀ $1 ч'], [/^◀ (\d+) kun$/, '◀ $1 дн.'],
@@ -3651,7 +3652,7 @@ var App = (function () {
 
   var cfg = U.store('cfg') || {};
   function def(k, v) { if (cfg[k] === undefined) cfg[k] = v; }
-  def('url', ''); def('epgUrl', ''); def('lastId', ''); def('aspect', 'fit'); def('autoLast', true); def('epgShift', 0); def('autostart', false); def('buffer', 'mid'); def('uiScale', 100); def('engine', 'auto'); def('detectAu', false); def('userId', ''); def('showSpeed', false); def('deint2', false); def('panelAlpha', 'def'); def('token', ''); def('chFont', 'def'); def('lang', 'uz'); if (!cfg.hidGrp || typeof cfg.hidGrp !== 'object') cfg.hidGrp = {};
+  def('url', ''); def('epgUrl', ''); def('lastId', ''); def('aspect', 'fit'); def('autoLast', true); def('epgShift', 0); def('autostart', false); def('buffer', 'mid'); def('uiScale', 100); def('engine', 'auto'); def('detectAu', false); def('userId', ''); def('showSpeed', false); def('deint2', false); def('panelAlpha', 'def'); def('token', ''); def('chFont', 'def'); def('lang', 'uz'); def('freeUz', false); if (!cfg.hidGrp || typeof cfg.hidGrp !== 'object') cfg.hidGrp = {};
   function grpHidden(g) { return !!cfg.hidGrp[g]; }
   function tokenTpl() { return (window.BST_CONFIG || {}).tokenUrl || ''; }
   function tokenUrl(t) { return tokenTpl().replace('{token}', encodeURIComponent(t)); }
@@ -3694,21 +3695,21 @@ var App = (function () {
 
   /* ================= Guruhlar ================= */
   function buildGroups(search) {
-    var map = {}, order = [], i, c, g;
+    var map = {}, order = [], i, c, g, ch = allChans();
     groups = [];
     if (search) {
       var q = search.toLowerCase(), res = [];
-      for (i = 0; i < channels.length; i++) if (channels[i].name.toLowerCase().indexOf(q) >= 0) res.push(channels[i]);
+      for (i = 0; i < ch.length; i++) if (ch[i].name.toLowerCase().indexOf(q) >= 0) res.push(ch[i]);
       groups.push({ name: 'Qidiruv: ' + search, list: res, special: 'search' });
     }
     var fl = [];
-    for (i = 0; i < channels.length; i++) if (isFav(channels[i])) fl.push(channels[i]);
+    for (i = 0; i < ch.length; i++) if (isFav(ch[i])) fl.push(ch[i]);
     groups.push({ name: '★ Sevimlilar', list: fl, special: 'fav' });
     var all = [];
-    for (i = 0; i < channels.length; i++) if (!grpHidden(channels[i].group)) all.push(channels[i]);
+    for (i = 0; i < ch.length; i++) if (!grpHidden(ch[i].group)) all.push(ch[i]);
     groups.push({ name: 'Barcha kanallar', list: all, special: 'all' });
-    for (i = 0; i < channels.length; i++) {
-      c = channels[i]; g = c.group;
+    for (i = 0; i < ch.length; i++) {
+      c = ch[i]; g = c.group;
       if (grpHidden(g)) continue; // Sozlamalarda yashirilgan guruh
       if (!map[g]) { map[g] = []; order.push(g); }
       map[g].push(c);
@@ -4400,7 +4401,7 @@ var App = (function () {
       { id: 'uiScale', lbl: 'Interfeys o\'lchami', type: 'choice', opts: [100, 95, 90, 85, 80], names: { 100: '100%', 95: '95%', 90: '90%', 85: '85%', 80: '80%' } },
       { id: 'chFont', lbl: 'Shrift o\'lchami (barcha yozuvlar)', type: 'choice', opts: ['def', 80, 90, 115, 130, 150], names: { def: 'Odatiy', 80: 'Kichik (80%)', 90: '90%', 115: '115%', 130: 'Katta (130%)', 150: 'Juda katta (150%)' } },
       { id: 'grps', lbl: 'Guruhlarni yashirish', type: 'action' },
-      { id: 'ttv', lbl: '\uD83D\uDCFA TelecomTV — UzOnline abonentlariga bepul', type: 'action' },
+      { id: 'freeUz', lbl: '\uD83C\uDDFA\uD83C\uDDFF O\'zbek kanallari (bepul)', type: 'bool' },
       { id: 'panelAlpha', lbl: 'Menyu shaffofligi', type: 'choice', opts: ['def', 20, 40, 60, 80], names: { def: 'Odatiy', 20: '20%', 40: '40%', 60: '60%', 80: '80%' } },
       { id: 'aspect', lbl: 'Ekran o\'lchami', type: 'choice', opts: ASPECTS, names: ASPECT_NAMES },
       { id: 'buffer', lbl: 'Bufer (internet uzilsa)', type: 'choice', opts: BUFS, names: BUF_NAMES },
@@ -4490,7 +4491,7 @@ var App = (function () {
 
   function changeSetting(it, d) {
     if (it.type === 'choice') { cfg[it.id] = it.opts[(it.opts.indexOf(cfg[it.id]) + d + it.opts.length) % it.opts.length]; if (it.id === 'aspect') Player.setAspect(cfg.aspect); if (it.id === 'uiScale') U.setUiScale(cfg.uiScale); if (it.id === 'panelAlpha') applyPanelAlpha(); if (it.id === 'chFont') applyChFont(); if (it.id === 'lang') { readInputs(); saveCfg(); setTimeout(function () { location.reload(); }, 150); return; } if (it.id === 'buffer') { Player.setBuffer(cfg.buffer); if (playing) startPlay(playing); } }
-    else if (it.type === 'bool') { cfg[it.id] = !cfg[it.id]; if (it.id === 'detectAu') { Player.setDetectAu(cfg.detectAu); if (playing) startPlay(playing); } if (it.id === 'autostart' && window.BSTNative && BSTNative.setAutostart) BSTNative.setAutostart(cfg.autostart); if (it.id === 'deint2' && window.BSTNative && BSTNative.setDeint) BSTNative.setDeint(cfg.deint2); }
+    else if (it.type === 'bool') { cfg[it.id] = !cfg[it.id]; if (it.id === 'detectAu') { Player.setDetectAu(cfg.detectAu); if (playing) startPlay(playing); } if (it.id === 'autostart' && window.BSTNative && BSTNative.setAutostart) BSTNative.setAutostart(cfg.autostart); if (it.id === 'deint2' && window.BSTNative && BSTNative.setDeint) BSTNative.setDeint(cfg.deint2); if (it.id === 'freeUz') onFreeUzToggle(); }
     else if (it.type === 'gbool') { if (grpHidden(it.g)) delete cfg.hidGrp[it.g]; else cfg.hidGrp[it.g] = 1; saveCfg(); renderSettings(); return; }
     else if (it.type === 'shift') { cfg.epgShift = Math.max(-12, Math.min(12, cfg.epgShift + d)); }
     else return;
@@ -4534,17 +4535,30 @@ var App = (function () {
     view = 'none';
   }
 
-  /* ---- Uztelecom TelecomTV: UzOnline uy internetining YANGI tariflarida bepul ---- */
-  function openTelecomTv() {
-    var WEB = 'https://telecomtv.uz', r = '';
-    var info = 'TelecomTV — Uztelecom xizmati. UzOnline uy internetining YANGI-1+, YANGI-2+, YANGI-3, YANGI-4, YANGI-5 va YANGI-1000 tariflarida bepul; uy Wi-Fi\'ida avtomatik kiradi.';
-    try { if (window.BSTNative && BSTNative.openApp) r = BSTNative.openApp('uz.telecom.telecomtv'); } catch (e) {}
-    if (r === 'ok') return;
-    if (r === 'market') { toast('TelecomTV o\'rnatilmagan — Play Market\'dan o\'rnating. ' + info, 9000); return; }
-    if (window.BSTDesktop && BSTDesktop.openExternal) { BSTDesktop.openExternal(WEB); toast('TelecomTV brauzerda ochildi. ' + info, 8000); return; }
-    if (U.platform === 'browser' || U.platform === 'ios') { try { window.open(WEB, '_blank'); } catch (e) {} toast(info, 8000); return; }
-    dialog(info + '\n\nBu qurilmada Play Market yo\'q. TelecomTV ilovasini o\'rnating yoki kompyuterda telecomtv.uz saytini oching.', ['Tushunarli']);
+  /* ---- O'zbek kanallari (bepul, ochiq efir) — o'zimizning menyu va playerda ---- */
+  var freeUz = [], freeUzLoaded = false;
+  function freeUzUrl() { return (window.BST_CONFIG || {}).freeUzUrl || 'https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/pl_uz.m3u'; }
+  function loadFreeUz(cb) {
+    if (freeUzLoaded) { if (cb) cb(true); return; }
+    var cached = U.store('uzCache');
+    status('O\'zbek kanallari yuklanmoqda...');
+    U.fetchText(freeUzUrl(), function (err, text) {
+      if (err || !/#EXTINF/.test(text || '')) {
+        if (cached && cached.text) { text = cached.text; }
+        else { status(''); toast('O\'zbek kanallari yuklanmadi: ' + (err || 'xato'), 5000); cfg.freeUz = false; saveCfg(); if (cb) cb(false); return; }
+      } else { U.store('uzCache', { text: text }); }
+      try { freeUz = M3U.parse(text).channels; } catch (e) { freeUz = []; }
+      for (var i = 0; i < freeUz.length; i++) freeUz[i].freeUz = true;
+      freeUzLoaded = true; status(''); if (cb) cb(true);
+    });
   }
+  function onFreeUzToggle() {
+    saveCfg();
+    if (cfg.freeUz) loadFreeUz(function (ok) { if (ok) { buildGroups(); if (M.on) mobRender(true); toast(freeUz.length + ' ta O\'zbek kanali qo\'shildi', 3500); } renderSettings(); });
+    else { buildGroups(); if (M.on) mobRender(true); renderSettings(); }
+  }
+  // Barcha kanallar = pleylist + (yoqilgan bo'lsa) bepul O'zbek kanallari
+  function allChans() { return (cfg.freeUz && freeUzLoaded) ? channels.concat(freeUz) : channels; }
 
   /* ---- Guruhlarni yashirish (Sozlamalar ichida) ---- */
   function openGroupSel() {
@@ -4610,7 +4624,6 @@ var App = (function () {
     else if (id === 'winsize') { window.BSTDesktop.fullscreen(); }
     else if (id === 'winmin') { window.BSTDesktop.minimize(); }
     else if (id === 'grps') openGroupSel();
-    else if (id === 'ttv') openTelecomTv();
     else if (id === 'gdone') closeGroupSel();
     else openDiag();
   }
@@ -5614,7 +5627,12 @@ var App = (function () {
 
     setTimeout(function () { checkUpdate(false); }, 15000);
     setInterval(function () { checkUpdate(false); }, 12 * 3600000);
-    if (!cfg.url) { openSettings(true); return; }
+    if (cfg.freeUz) loadFreeUz(function (ok) { if (ok) { buildGroups(); if (M.on) mobRender(true); } });
+    if (!cfg.url) {
+      // Pleylist yo'q, lekin bepul O'zbek kanallari yoqilgan bo'lsa — faqat shularni ko'rsatamiz
+      if (cfg.freeUz) { loadFreeUz(function (ok) { if (!ok) { openSettings(true); return; } buildGroups(); P.gi = groupIndex('all'); var l = allChans(); if (U.platform === 'ios') { playing = l[0]; zapList = l; openPanel(); } else if (l[0]) playChannel(l[0], l); }); return; }
+      openSettings(true); return;
+    }
     loadPlaylist(function () {
       var ch = null, i;
       if (cfg.autoLast && cfg.lastId) for (i = 0; i < channels.length; i++) if (channels[i].id === cfg.lastId) { ch = channels[i]; break; }
