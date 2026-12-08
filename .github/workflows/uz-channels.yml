@@ -1,0 +1,28 @@
+name: Update UZ channels
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # har 3 soatda
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: uz-channels
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild pl_uz.m3u
+        run: python3 tools/update_uz.py
+      - name: Commit if changed
+        run: |
+          if ! git diff --quiet -- pl_uz.m3u; then
+            git config user.name "uz-channels-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add pl_uz.m3u
+            git commit -m "auto: O'zbek kanallari ro'yxati yangilandi"
+            git push
+          else
+            echo "O'zgarish yo'q"
+          fi
