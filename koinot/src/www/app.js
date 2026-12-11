@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=14, APP_VERSION_NAME='0.14';
+const APP_VERSION=15, APP_VERSION_NAME='0.15';
 const AUDIO_BASE='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/audio/';
 const AUDIO={1:'1.mp3'};
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
@@ -54,6 +54,8 @@ function route(keep){
   else if(h==='#sozlamalar') showSettings();
   else if(h==='#manbalar') showSources();
   else if(h==='#savol') showQA();
+  else if(h==='#lugat') showGloss();
+  else if((m=h.match(/^#xarita-(\d+)/)) && SECTIONS[m[1]]) showMap(+m[1]);
   else showHome();
   if(keep!==true) window.scrollTo(0,0);
 }
@@ -72,17 +74,19 @@ function showHome(){
   <div class="homebtns"><button onclick="location.hash='ismlar'">✦ Ismlar kolleksiyasi <small>${nDone} / 30</small></button>
     <button onclick="location.hash='sozlamalar'">⚙ Sozlamalar</button>
     <button onclick="location.hash='manbalar'">📚 Manbalar</button>
+    <button onclick="location.hash='lugat'">🔤 Lug'at</button>
     <button onclick="location.hash='savol'" style="min-width:100%">💬 Ilm va iymon: savol-javob</button></div>
   <div class="progress"><span>O'qildi: ${nDone} / 30</span><span>Tayyor darslar: ${avail}</span></div>
   <div class="bar"><i style="width:${nDone/30*100}%"></i></div>`;
-  for(const s of SECTIONS){
+  SECTIONS.forEach((s,si)=>{
     h+=`<h2 class="sec">${s.t}</h2>`;
     for(const [n,t,name] of s.l){
       const ok=!!LESSONS[n];
       h+=`<button class="lesson ${ok?'':'locked'} ${done[n]?'done':''}" ${ok?`onclick="location.hash='dars-${n}'"`:''}>
         <span class="n">${done[n]?'✓':n}</span><span class="t"><b>${t}</b><small>${name}${ok?'':' · tez orada'}</small></span></button>`;
     }
-  }
+    h+=`<button class="mapbtn" onclick="location.hash='xarita-${si}'">🗺 Katta rasm: bo'lim xulosasi</button>`;
+  });
   h+=`<footer>Manbalar: Qur'oni Karim; hadislar — hadis.islom.uz; tafakkur usuli — Risola-i Nur.<br>Versiya ${APP_VERSION_NAME} · sinov uchun</footer>`;
   app.innerHTML=h; checkUpdate();
 }
@@ -110,6 +114,12 @@ function showLesson(n){
     h+=`</div>`;
     if(X.sim && X.sim.after===i){ const sm=SIMS[X.sim.id]; h+=`<div class="part simbox"><div class="lbl">🔬 Jonli tajriba</div><h3>${sm.title}</h3>${sm.html}</div>`; }
   });
+  const P=PLUS[n];
+  if(P){
+    h+=`<div class="part"><div class="lbl">Qiyos</div><h3>Bu qonun yana qayerda?</h3>${P.qiyos}</div>`;
+    h+=`<div class="part"><div class="lbl">Masalalar</div><h3>Hisoblab ko'ring</h3><p class="hint">Avval o'zingiz yechib ko'ring, keyin javobni oching.</p>`+
+      P.masala.map((m,i)=>`<div class="masala"><p><b>${i+1}.</b> ${m.q}</p><details><summary>Yechimni ko'rish</summary><p>${m.a}</p></details></div>`).join('')+`</div>`;
+  }
   h+=`<div class="part" id="quiz"><div class="lbl">Test</div><h3>O'zingizni sinang</h3>`;
   L.quiz.forEach((q,i)=>{
     h+=`<div class="q" data-i="${i}"><div class="qt">${i+1}. ${q.q}</div>`+
@@ -118,6 +128,7 @@ function showLesson(n){
   h+=`<div class="score" id="score"></div>
      <h3 style="margin-top:22px">O'ylab ko'r</h3><p>${L.think}</p>
      <textarea id="think" placeholder="Javobingizni shu yerga yozing…"></textarea>
+     ${KEY[n]?`<div class="teach"><b>🗣 Birovga tushuntir</b><p>Bugungi darsni o'n yoshli bolaga yoki bir yaqiningizga uch gap bilan aytib bering. Tayanch fikr: <i>${KEY[n]}</i></p></div>`:''}
      <button class="btn" id="finish">Darsni tugatdim ✓</button></div>`;
   app.innerHTML=h;
   if(S.colors) colorize(app);
@@ -318,3 +329,25 @@ function setupSpeak(L){
 }
 
 applyS(); route();
+
+// ---------- Katta rasm ----------
+function showMap(i){
+  const s=SECTIONS[i]; setTop('Katta rasm', true);
+  let h=`<section class="hero" style="padding-top:22px"><p class="tag">Bo'lim xulosasi</p><h1>${s.t}</h1></section>
+    <div class="part"><p>${SECSUM[i]}</p></div><div class="part"><h3>Darslar va tayanch fikrlar</h3>`;
+  for(const [n,t,name] of s.l) h+=`<div class="mapitem" onclick="location.hash='dars-${n}'"><b>${n}. ${t}</b><span class="mapname">${name}</span><p>${KEY[n]}</p></div>`;
+  h+=`</div>`;
+  if(SECTIONS[i+1]) h+=`<button class="btn" onclick="location.hash='xarita-${i+1}'">Keyingi bo'lim: ${SECTIONS[i+1].t} →</button>`;
+  app.innerHTML=h; if(S.colors) colorize(app); window.scrollTo(0,0);
+}
+// ---------- Lug'at ----------
+function showGloss(){
+  setTop("Lug'at", true);
+  let h=`<section class="hero" style="padding-top:22px"><h1>Lug'at</h1><p>Kursda uchragan asosiy atamalar</p></section>
+   <div class="part"><input id="glq" class="glq" placeholder="Atamani qidirish…"><div id="gll"></div></div>`;
+  app.innerHTML=h;
+  const draw=()=>{ const q=document.getElementById('glq').value.trim().toLowerCase();
+    document.getElementById('gll').innerHTML=GLOSS.filter(g=>!q||g[0].toLowerCase().includes(q)||g[1].toLowerCase().includes(q))
+      .map(g=>`<div class="glitem"><b>${g[0]}</b><p>${g[1]}</p></div>`).join('')||'<p class="hint">Topilmadi.</p>'; };
+  document.getElementById('glq').oninput=draw; draw(); window.scrollTo(0,0);
+}

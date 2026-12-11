@@ -1,1 +1,6 @@
-{"versionCode": 14, "versionName": "0.14", "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/KoinotKitobi.apk", "notes": "Manbalar dars oxiridan olinib, bitta umumiy sahifaga jamlandi"}
+{
+ "versionCode": 15,
+ "versionName": "0.15",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/KoinotKitobi.apk",
+ "notes": "30 dars yangi uslubda, har darsda qiyos va 3 masala, bo'lim xulosalari, lug'at"
+}
