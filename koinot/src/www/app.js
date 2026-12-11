@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=13, APP_VERSION_NAME='0.13';
+const APP_VERSION=14, APP_VERSION_NAME='0.14';
 const AUDIO_BASE='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/audio/';
 const AUDIO={1:'1.mp3'};
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
@@ -119,7 +119,6 @@ function showLesson(n){
      <h3 style="margin-top:22px">O'ylab ko'r</h3><p>${L.think}</p>
      <textarea id="think" placeholder="Javobingizni shu yerga yozing…"></textarea>
      <button class="btn" id="finish">Darsni tugatdim ✓</button></div>`;
-  h+=sourcesHtml(n);
   app.innerHTML=h;
   if(S.colors) colorize(app);
 
@@ -180,10 +179,7 @@ function showQA(){
   let h=`<section class="hero" style="padding-top:22px"><h1>Ilm va iymon</h1><p>Eng ko'p beriladigan savollar va ularga ilmiy, xolis javoblar</p></section>
     <div class="part">${QA_INTRO}</div><div class="part qa">`;
   QA.forEach((x,i)=>{ h+=`<details><summary>${i+1}. ${x.q}</summary>${x.a}</details>`; });
-  h+=`</div><div class="part srcpart"><div class="lbl">📚 Manbalar</div><ol class="srclist">
-    <li>${BIB.quran} <span class="tag">(Nahl, 125)</span></li><li>${BIB.bukhari} <span class="tag">(3276-hadis)</span></li>
-    <li>${BIB.muslim} <span class="tag">(134-hadis)</span></li><li>${BIB.gazzoliy}</li><li>${BIB.hubble}</li><li>${BIB.rees}</li></ol>
-    <p class="note">${SRC_NOTE}</p></div>`;
+  h+=`</div>`;
   app.innerHTML=h; if(S.colors) colorize(app);
 }
 
@@ -201,7 +197,10 @@ function showSources(){
   ];
   let h=`<section class="hero" style="padding-top:22px"><h1>Manbalar</h1><p>Darslar tayyorlanishida foydalanilgan kitoblar va manbalar</p></section>`;
   for(const [t,ks] of groups){ h+=`<div class="part srcpart"><h3>${t}</h3><ol class="srclist">${ks.map(k=>`<li>${BIB[k]}</li>`).join('')}</ol></div>`; }
-  h+=`<div class="part srcpart"><p class="note" style="border:0;margin:0;padding:0">${SRC_NOTE}</p></div>`;
+  h+=`<div class="part srcpart"><h3>Darslar bo'yicha</h3>`;
+  for(let n=1;n<=30;n++){ const L=LESSONS[n], list=SOURCES[n]; if(!L||!list) continue;
+    h+=`<p style="margin:14px 0 4px"><b>${n}-dars. ${L.title}</b></p><ul class="srclist">`+list.map(([k,d])=>`<li>${BIB[k].split(/[.—(]/)[0].trim()}${d?` — ${d}`:''}</li>`).join('')+`</ul>`; }
+  h+=`</div><div class="part srcpart"><p class="note" style="border:0;margin:0;padding:0">${SRC_NOTE}</p></div>`;
   app.innerHTML=h;
 }
 
