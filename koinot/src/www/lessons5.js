@@ -1,69 +1,60 @@
-// 7-dars — yangi tartib (namuna): oyat bilan boshlanadi, ilm qismi Tavhid tilida, "Buni kim qilmoqda?" bo'limi
+// 7-dars — uzluksiz hikoya shaklida: fizika asosiy mavzu, Tavhid uning ichidan kelib chiqadi
 LESSONS[7] = {
   title:"Tortishish",
   parts:[
-   {lbl:"Oyat bilan boshlaymiz", h:"Fotir, 41 · Ra'd, 2", html:`
+   {lbl:"Boshlanishi", h:"Olma tushadi, Oy esa tushmaydi", html:`
+     <p>Bog'da o'tiribsiz. Shoxdan olma uzilib, yerga tushdi. Bunda hayron qoladigan narsa yo'qdek: narsalar doim pastga tushadi.</p>
+     <p>Endi boshingizni ko'taring. Osmonda Oy turibdi. U olmadan beqiyos og'ir, uni hech narsa ushlab turgani yo'q, ostida tirgak ham yo'q. Shunday ekan, u nega tushmaydi?</p>
+     <p>Rivoyat qilishlaricha, yosh Isaak Nyuton ham aynan shu savolni bergan. Uning topgan javobi kutilmagan edi: <b>Oy ham tushyapti.</b> Faqat u olmadan boshqacha tushadi. Buni tushunish uchun avval «tushish»ning o'zi nima ekanini ko'rib chiqamiz.</p>`},
+   {lbl:"Fizika", h:"Tushishning boshqa turi", html:`
+     <p>Baland tog' cho'qqisida turib, toshni oldinga otdingiz deylik. Tosh biroz uchib, yerga tushadi. Kuchliroq otsangiz, uzoqroqqa borib tushadi. Yanada kuchliroq otsangiz, yanada uzoqroqqa.</p>
+     <p>Nyuton shu yerda to'xtamay, o'ylashda davom etgan: tosh juda katta tezlikda otilsa-chi? Yer shar shaklida, demak tosh pastga tushgani sari yer yuzasi ham uning ostidan egilib «qochadi». Shunday bir tezlik borki, unda tosh qancha tushsa, yer ham shuncha egiladi. Natijada tosh to'xtovsiz tushaveradi, lekin yerga hech qachon yetib bormaydi. U Yerni aylanib yuraveradi.</p>
+     <p>Bu tezlik Yer yuzasi yaqinida sekundiga taxminan 7,9 kilometrga teng. Oy esa ancha uzoqda, shuning uchun unga sekundiga 1 kilometrga yaqin tezlik kifoya qiladi. Oy aynan shunday tezlikda harakatlanadi. Demak, u osmonda «osilib turgani» yo'q: u har lahzada Yer tomon tushadi va har lahzada Yerni chetlab o'tadi.</p>
+     <p>Buni quyidagi tajribada o'z qo'lingiz bilan sinab ko'ring: tezlik kam bo'lsa, to'p yerga tushadi, yetarli bo'lsa, orbitaga chiqadi.</p>`},
+   {lbl:"Fizika", h:"Olma va Oy — bitta qonun", html:`
+     <p>Tajribada ko'rganingiz Nyutonni katta xulosaga olib kelgan: olmani yerga tushirgan narsa bilan Oyni orbitada yurgizgan narsa <b>bitta</b>. U buni butun olam tortishish qonuni deb atadi. Qonunning mazmuni sodda: koinotdagi har qanday ikki jism bir-biriga tortiladi. Jismlar qancha og'ir bo'lsa, tortilish shuncha kuchli bo'ladi. Ular bir-biridan uzoqlashgan sari esa tortilish tez kuchsizlanadi.</p>
+     <p>Shu bitta qoida bilan ko'p narsa tushunarli bo'ladi. Siz tarozida ko'radigan og'irligingiz — Yer bilan sizning orangizdagi shu tortilishning o'lchovi. Dengiz suvi kuniga ikki marta ko'tarilib pasayadi, chunki Oy uni o'ziga tortadi. Yer Quyosh atrofida aylanadi, chunki u ham Oy kabi Quyosh tomon «tushib», uni chetlab o'tadi. Hatto yulduzlarning o'zi ham shu qonun bilan paydo bo'ladi: koinotdagi chang va gaz bir-biriga tortilib, zichlashadi va yulduzga aylanadi.</p>
+     <p>Bog'dagi olmadan eng uzoq galaktikagacha — hamma joyda bitta qoida. Mana shu yerda fizikaning eng qiziq savoli boshlanadi.</p>`},
+   {lbl:"Fizikaning chegarasi", h:"Qonun nimani aytadi va nimani aytmaydi?", html:`
+     <p>Nyuton tortishish <b>qanday</b> ishlashini aniq hisoblab berdi. Lekin jismlar <b>nega</b> bir-biriga tortilishini u ham bilmagan va buni ochiq tan olgan. O'z kitobining oxirida u bu tortilishning sababini topa olmaganini, taxmin to'qimasligini yozgan. Eynshteyn keyinchalik tortishishni fazoning egilishi bilan tushuntirdi, ammo savol yo'qolmadi, faqat bir qadam orqaga surildi: fazo nega aynan shunday egiladi?</p>
+     <p>Gap shundaki, qonun — bu <b>tasvir</b>. U «har safar shunday bo'ladi» deydi, xolos. Yo'l harakati qoidalari kitobi mashinalarning qanday yurishini aytadi, lekin kitobning o'zi birorta mashinani yurgizmaydi. Xuddi shunday, formula Oyning qayerda bo'lishini aytadi, lekin Oyni formula yurgizmaydi.</p>
+     <p>«Yer Oyni tortadi» degan gap ham faqat qisqa aytish usuli. Yer — toshdan iborat shar. U Oyning qayerdaligini bilmaydi, oradagi masofani o'lchamaydi, kerakli kuchni hisoblamaydi. Holbuki, Oyning har lahzadagi harakati aynan shunday aniq hisobni talab qiladi.</p>
+     <p>Demak, bilmaydigan narsalar xuddi biladigandek, ko'rmaydigan narsalar xuddi ko'radigandek harakat qilmoqda. Bundan bitta xulosa chiqadi: ularni biladigan va ko'radigan Zot harakatlantirmoqda. Qur'on buni fizika hali savol berishni boshlamasidan ming yil oldin aytgan:</p>
      <p class="ar">إِنَّ اللَّهَ يُمْسِكُ السَّمَاوَاتِ وَالْأَرْضَ أَن تَزُولَا ۚ وَلَئِن زَالَتَا إِنْ أَمْسَكَهُمَا مِنْ أَحَدٍ مِّن بَعْدِهِ</p>
-     <p><b>Ma'nosi (qisqacha):</b> Albatta, Alloh osmonlar va yerni zavol topishidan (o'rnidan ketishidan) tutib turadi. Agar ular zavol topsa, Undan o'zga hech kim ularni tutib tura olmaydi. <span class="src">— Fotir, 41</span></p>
+     <p><b>Ma'nosi (qisqacha):</b> Albatta, Alloh osmonlar va yerni o'rnidan ketishidan tutib turadi. Agar ular o'rnidan ketsa, Undan o'zga hech kim ularni tutib tura olmaydi. <span class="src">— Fotir, 41</span></p>
+     <p>Oyatdagi «tutib turadi» fe'li davom etayotgan ishni bildiradi: bir marta qilib, tashlab qo'yilgan emas, har lahza qilinmoqda. Shunday qilib, fizika bilan iymon bir-biriga qarshi emas, ular bir-birini to'ldiradi. Fizika Alloh osmon jismlarini <b>qanday tartibda</b> tutib turganini o'rganadi. Oyat esa ularni <b>Kim</b> tutib turganini bildiradi. Tortishish qonuni — o'sha tartibning nomi.</p>
+     <p>Said Nursiy ham «Masnaviy-i Nuriya»da shuni yozadi: tortish va itarish kabi so'zlarni Alloh qo'ygan qonunlarning nomi sifatidagina qabul qilish mumkin, ularni ish bajaruvchi deb bo'lmaydi. Chunki qonun — qoida, qudrat emas.</p>
+     <p class="src">«Masnaviy-i Nuriya», 344–345-betlar (mazmunan)</p>`},
+   {lbl:"Chuqurroq", h:"Formula va undagi bitta sirli son", deep:true, html:`
+     <p>Yuqorida so'z bilan aytilgan qonun formulada shunday yoziladi:</p>
+     <div class="formula">F = G · m₁ · m₂ / r²</div>
+     <p>Bu yerda m₁ va m₂ — ikki jismning massasi, r — ular orasidagi masofa. Masofa maxrajda kvadrat bilan turibdi, shuning uchun masofa 2 marta oshsa, kuch 4 marta kamayadi. Oyda og'irligingiz Yerdagidan taxminan 6 barobar kam bo'lishi ham shu formuladan chiqadi: Oyning massasi ancha kichik.</p>
+     <p>Formuladagi G harfi alohida e'tiborga loyiq. Bu tortishish doimiysi bo'lib, uning qiymati 6,674 × 10⁻¹¹ ga teng. Qolgan hamma narsa matematikadan kelib chiqadi, G esa hech qayerdan kelib chiqmaydi: uni faqat o'lchash mumkin. Olimlar hisoblashicha, u sezilarli katta bo'lganida, yulduzlar juda tez yonib tugardi, sezilarli kichik bo'lganida esa, umuman yig'ilmasdi. Formulani Nyuton topgan, lekin bu sonni u tanlamagan. 2-darsda o'qiganimiz — «Biz har bir narsani o'lchov bilan yaratdik» (Qamar, 49) — shu yerda aniq bir son ko'rinishida oldimizda turibdi.</p>
+     <p>Tortishish haqida Nyutondan olti asr oldin ham o'ylashgan. Al-Xoziniy «Hikmat tarozisi» kitobida jismning og'irligi uning Yer markazidan uzoqligiga qarab o'zgarishini yozgan edi.</p>`},
+   {lbl:"Xulosa", h:"Ustunsiz osmon", html:`
+     <p>Endi bog'dagi savolga qaytamiz. Oy tushmaydi, chunki u aniq bir tezlikda yurgizilmoqda. Tezlik sal kam bo'lganida, u Yerga qulardi. Sal ko'p bo'lganida, uzoqlashib ketardi. Yer ham Quyosh atrofida xuddi shunday aniq o'lchov bilan aylanadi. Osmonda birorta ustun yo'q, lekin hech narsa o'z joyidan chiqmaydi.</p>
      <p class="ar">اللَّهُ الَّذِي رَفَعَ السَّمَاوَاتِ بِغَيْرِ عَمَدٍ تَرَوْنَهَا</p>
      <p><b>Ma'nosi (qisqacha):</b> Alloh osmonlarni siz ko'radigan ustunlarsiz ko'tarib qo'ygan Zotdir. <span class="src">— Ra'd, 2</span></p>
-     <p>Bu darsda shu ikki oyatning koinotdagi «sharhini» o'qiymiz. Osmonlar va yerni tutib turuvchi — Alloh. Olimlar «tortishish» deb atagan narsa esa Uning shu tutib turishidagi <b>tartibi, odati</b>.</p>`},
-   {lbl:"Savol", h:"Nega Oy qulab tushmaydi?", html:`
-     <p>Qo'lingizdagi olmani qo'yib yuborsangiz, u yerga tushadi. Oy ham Yerga tortiladi, lekin milliardlab yillardan beri osmonda turibdi.</p>
-     <p class="big-q">Oyni osmonda ko'rinmas ip bilan Kim ushlab turibdi?</p>`},
-   {lbl:"Ilm", h:"Alloh jismlarni qanday tartib bilan tutib turadi?", html:`
-     <p>Alloh koinotdagi jismlarni aniq bir tartib bilan boshqaradi. Isaak Nyuton bu tartibni o'lchab, formulaga solgan va unga <b>butun olam tortishish qonuni</b> deb nom bergan: har qanday ikki jism bir-biriga tortiladi. Massa katta bo'lsa, tortilish kuchliroq, masofa uzoqlashsa, kuchsizroq bo'ladi.</p>
-     <p>E'tibor bering: Nyuton bu qonunni <b>o'ylab topmagan, kashf qilgan</b>. Qonun undan milliardlab yil oldin ham ishlab turgan edi.</p>
-     <ul>
-      <li>Bizning <b>og'irligimiz</b> — Alloh bizni Yerga shu tartib bilan bog'lab qo'yganining o'lchovi. Shu sababli havoga uchib ketmaymiz.</li>
-      <li>Alloh Oyni shunday aniq tezlikda (sekundiga taxminan 1 km) yurgizadiki, u Yerga tushib ham ketmaydi, uzoqlashib ham ketmaydi. U doim Yer tomon «tushadi», lekin yon tomonga harakati tufayli Yerni aylanib o'taveradi.</li>
-      <li>Dengizlardagi suvning ko'tarilib-pasayishi (qalqish) ham shu tartib bilan, Oy va Quyosh vositasida yuz beradi.</li>
-      <li>Alloh chang va gaz zarralarini shu qonun bilan jamlab, ulardan yulduz va sayyoralar yaratadi.</li>
-     </ul>`},
-   {lbl:"Buni kim qilmoqda?", h:"Tortishish — foil emas, vosita", html:`
-     <p>Ko'p darsliklarda «Yer Oyni tortadi», «tortishish sayyoralarni ushlab turadi» deb yoziladi. Bu gap qisqalik uchun aytiladi, lekin uni so'zma-so'z qabul qilsak, katta xatoga tushamiz. Uch qadamda tekshirib ko'raylik:</p>
-     <ol>
-      <li><b>Sabab ojiz.</b> Yer — ko'r, kar, ilmsiz bir tosh. U Oyning qayerdaligini bilmaydi, masofani o'lchay olmaydi, kuchni hisoblay olmaydi. «Tortishish» esa umuman narsa emas — u faqat biz hodisaga qo'ygan <b>nom</b>.</li>
-      <li><b>Natija esa ilm, qudrat va rahmatni talab qiladi.</b> Har bir zarra koinotdagi boshqa har bir zarraga nisbatan aniq hisob bilan harakat qiladi. Natijada kun va tun, fasllar, havo, dengiz — hayot uchun kerak bo'lgan hamma narsa o'z joyida turadi.</li>
-      <li><b>Demak,</b> bu ishni ilmi har zarrani qamragan, qudrati butun koinotga yetadigan Zot qilmoqda. Qonun — Uning ish yuritish tartibi, sabablar esa parda.</li>
-     </ol>
-     <p>Bediuzzamon Said Nursiy «Masnaviy-i Nuriya»da aynan shu masalani yozgan: tortish va itarish kuchlari kabi nomlarni faqat Allohning odati bo'lgan qonunlarning <b>ismi</b> sifatida qabul qilish mumkin, ularni mustaqil sabab deyish mumkin emas. U tabiatni shunday ta'riflaydi: tabiat — bosmaxona, bosuvchi emas; naqsh, naqqosh emas; qonun, qudrat emas.</p>
-     <p class="src">Said Nursiy, «Masnaviy-i Nuriya», 344–345-betlar (mazmunan)</p>
-     <p>Qonun qog'ozda yozilgan yo'l harakati qoidasiga o'xshaydi. Qoida mashinani haydamaydi — haydovchi haydaydi. Tortishish qonuni ham Oyni yurgizmaydi — uni Alloh yurgizadi.</p>`},
-   {lbl:"Chuqurroq", h:"Formula va Al-Xoziniy", deep:true, html:`
-     <div class="formula">F = G · m₁ · m₂ / r²</div>
-     <p>Bu yerda G — tortishish doimiysi, m₁ va m₂ — jismlarning massasi, r — ular orasidagi masofa. Masofa 2 marta oshsa, kuch 4 marta kamayadi.</p>
-     <p><b>G ning qiymatini kim tanlagan?</b> G = 6,674 × 10⁻¹¹. Fizika bu sonni o'lchay oladi, lekin nega aynan shu son ekanini tushuntira olmaydi. U biroz katta bo'lganida, yulduzlar tez yonib tugardi. Biroz kichik bo'lganida, yulduzlar umuman hosil bo'lmasdi (30-dars). Bu son — Allohning «har bir narsani o'lchov bilan yaratgani»ning (Qamar, 49) bir misoli.</p>
-     <p>Yer yuzasida erkin tushish tezlanishi 9,8 m/s², Oyda esa 1,6 m/s². Shuning uchun Oyda odam taxminan 6 barobar yengil bo'ladi.</p>
-     <p><b>Al-Xoziniy</b> «Hikmat tarozisi» kitobida jismning og'irligi uning Yer markazidan uzoqligiga qarab o'zgarishini yozgan. U ham, Beruniy ham bu tartibni Allohning hikmati deb o'rgangan.</p>`},
-   {lbl:"Tafakkur", h:"Ustunsiz osmon", html:`
-     <p>Katta binoni ko'tarish uchun ustunlar, temir va beton kerak. Osmonda esa milliardlab ulkan jismlar birorta ko'rinadigan ustunsiz turibdi. Ra'd surasidagi «siz ko'radigan ustunlarsiz» iborasi aynan shu manzaraga qarashga chaqiradi.</p>
-     <p>Fotir surasidagi oyat esa yanada ochiq aytadi: osmonlar va yer o'z-o'zidan turgani yo'q, ularni Alloh <b>tutib turibdi</b>. «Yumsiku» fe'li hozirgi-kelasi zamonda: bu ish bir marta qilib qo'yilgan emas, har lahza davom etmoqda. Agar U bir lahza tutmay qo'ysa, Undan boshqa hech kim tuta olmaydi.</p>
-     <p>Biz har kecha xotirjam uxlaymiz: Oy ustimizga tushmaydi, Yer Quyoshdan uzilib ketmaydi. Bu xotirjamlik uchun «tortishish»ga emas, osmonlar va yerni tutib turgan Zotga shukr qilamiz.</p>
-     <p class="note">Eslatma: «ko'radigan ustunlarsiz» iborasini mufassirlar ikki xil izohlagan: «ustun yo'q» va «ustun bor, lekin siz ko'rmaysiz». Oyat bu yerda fizika nazariyasining «isboti» sifatida emas, tafakkur uchun keltirildi.</p>`},
-   {lbl:"Allohning ismi", h:"Al-Jome'", html:`
+     <p>Bu darsda tortishishning yana bir ishini ko'rdik: u tarqoq chang zarralarini yig'ib yulduz qiladi, yulduzlarni yig'ib galaktika qiladi. Tarqoq narsalarni shunday jamlash Allohning bir ismini eslatadi:</p>
      <div class="name"><div class="arn">الجَامِعُ</div><div class="uzn">Al-Jome'</div><div class="mn">Jamlovchi</div></div>
-     <p>Al-Jome' — tarqoq narsalarni jamlovchi, hamma narsani bir joyga to'plashga qodir Zot.</p>
-     <ul>
-      <li>U chang bulutlarini yulduzlarga, yulduzlarni galaktikalarga jamlaydi. Tortishish — bu jamlashning ko'rinadigan izi.</li>
-      <li>Zarralarni jamlab yulduz qilgan Zot uchun Qiyomat kuni insonlarni jamlash qiyin emas: «Robbimiz, albatta Sen odamlarni kelishida shubha yo'q Kunga jamlovchisan» (Oli Imron, 9 — ma'nosi).</li>
-     </ul>`},
-   {lbl:"Zikr va amal", h:"Bugun kechqurun osmonga qarang", html:`
-     <p>Abdulloh ibn Abbos roziyallohu anhumo rivoyat qiladi: Payg'ambarimiz sollallohu alayhi vasallam kechasi uyqudan turib, osmonga qaraganlar va Oli Imron surasining «Albatta, osmonlar va yerning yaratilishida...» oyatlarini (190-oyatdan boshlab) o'qiganlar.</p>
-     <p class="src">Buxoriy 4569, Muslim 763</p>
-     <p><b>Amal:</b> bugun kechqurun tashqariga chiqib, Oyga bir daqiqa qarang. Uni hozir Kim tutib turganini o'ylang va «Subhanalloh» deng. Xohlasangiz, Oli Imron 190–191-oyatlarni o'qing (1-darsda bor).</p>`}
+     <p>Zarralarni jamlab yulduz qilgan Zot uchun Qiyomat kuni insonlarni jamlash qiyin emas. Qur'onda mo'minlarning duosi shunday keladi: «Robbimiz, albatta Sen odamlarni kelishida shubha bo'lmagan Kunga jamlovchisan» (Oli Imron, 9 — ma'nosi).</p>
+     <p>Payg'ambarimiz sollallohu alayhi vasallam kechasi uyg'onganlarida osmonga qarab, «Albatta, osmonlar va yerning yaratilishida...» oyatlarini o'qir edilar (Buxoriy 4569, Muslim 763). Bugun kechqurun siz ham Oyga bir qarang. Endi siz uning nega tushmasligini fizika tilida ham bilasiz, uni Kim tutib turganini ham.</p>
+     <p class="note">Eslatma: «ko'radigan ustunlarsiz» iborasini mufassirlar ikki xil izohlagan: «ustun yo'q» va «ustun bor, lekin siz ko'rmaysiz». Oyatlar bu darsda fizika nazariyasining isboti sifatida emas, hodisaning ma'nosini tushunish uchun keltirildi.</p>`}
   ],
   quiz:[
+   {q:"Nega Oy Yerga qulab tushmaydi?", o:["Unga hech narsa ta'sir qilmaydi","U Yer tomon tushadi, lekin yon tomonga tezligi tufayli Yerni chetlab o'taveradi","U juda yengil","Uni Quyosh ushlab turadi"], a:1},
+   {q:"Yer yuzasi yaqinida jism orbitaga chiqishi uchun taxminan qanday tezlik kerak?", o:["1 km/s","7,9 km/s","30 km/s","300 000 km/s"], a:1},
    {q:"Ikki jism orasidagi masofa 2 marta oshsa, tortishish kuchi qanday o'zgaradi?", o:["2 marta oshadi","2 marta kamayadi","4 marta kamayadi","O'zgarmaydi"], a:2},
-   {q:"Nega Oy Yerga qulab tushmaydi?", o:["Unga hech narsa ta'sir qilmaydi","U yon tomonga aniq tezlikda harakatlanib, Yerni aylanib o'tadi","U juda yengil","Uni Quyosh ushlab turadi"], a:1},
-   {q:"Oyda odam Yerdagiga nisbatan taxminan necha barobar yengil?", o:["2","6","10","100"], a:1},
-   {q:"Fotir surasining 41-oyatiga ko'ra osmonlar va yerni kim tutib turadi?", o:["Tortishish kuchi","Tabiat","Alloh","O'z-o'zidan turadi"], a:2},
-   {q:"«Tortishish qonuni» to'g'risida qaysi gap to'g'ri?", o:["U Oyni o'zi yurgizadi","U Allohning ish yuritish tartibiga berilgan nom, foil emas","Uni Nyuton o'ylab topgan","U faqat Yerda ishlaydi"], a:1}
+   {q:"Tortishish qonuni nimani aytib beradi?", o:["Jismlar nega tortilishini","Jismlar qanday tortilishini, lekin buning sababini emas","Oyni kim yaratganini","Hech narsani"], a:1},
+   {q:"Fotir surasining 41-oyatiga ko'ra osmonlar va yerni kim tutib turadi?", o:["Tortishish kuchi","Tabiat","Alloh","O'z-o'zidan turadi"], a:2}
   ],
-  think:"«Yer Oyni tortadi» degan gapni Tavhid tilida qanday aytgan bo'lardingiz? O'z so'zlaringiz bilan yozing va nima uchun bu farq muhimligini 3–4 gapda tushuntiring."
+  think:"Bir do'stingiz «Oyni tortishish kuchi ushlab turadi, bunga Xudoning aloqasi yo'q» dedi. Unga qonun bilan qonunni yurituvchining farqini o'z so'zlaringiz bilan 3–4 gapda tushuntiring."
 };
-EXTRAS[7].sim = {after:2, id:'cannon'};
-SIMS.cannon.html += `<p class="tag">To'pni siz otdingiz, lekin uni har lahzada aniq hisob bilan yurgizayotgan qonunni siz qo'ymagansiz. Oyni ham xuddi shunday aniq tezlik bilan yurgizib qo'ygan Zot — Alloh.</p>`;
+EXTRAS[7].sim = {after:1, id:'cannon'};
+EXTRAS[7].share = {quote:"Fizika Oyning qanday tutib turilganini o'rganadi. Oyat esa uni Kim tutib turganini bildiradi.",
+  ar:"إِنَّ اللَّهَ يُمْسِكُ السَّمَاوَاتِ وَالْأَرْضَ أَن تَزُولَا", mean:"Albatta, Alloh osmonlar va yerni o'rnidan ketishidan tutib turadi. — Fotir, 41"};
+BIB.einsteinGR = "Albert Eynshteyn, umumiy nisbiylik nazariyasi, 1915-yil — tortishish fazo-vaqtning egilishi sifatida.";
 BIB.mesnevi = "Said Nursiy, «Masnaviy-i Nuriya» — tabiat, qonun va kuchlarning foil emasligi haqida (344–346-betlar).";
 SOURCES[7] = [["quran","Fotir, 41; Ra'd, 2; Qamar, 49; Oli Imron, 9 va 190"],["bukhari","4569-hadis"],["muslim","763-hadis"],["mesnevi"],
-  ["newton","butun olam tortishish qonuni"],["newtonS"],["xoziniy","og'irlikning Yer markazigacha masofaga bog'liqligi"],["nasa","Oy ma'lumotlari"],["codata","tortishish doimiysi"]];
+  ["newton","butun olam tortishish qonuni; «taxmin to'qimayman» (Umumiy sxoliya)"],["newtonS","tog'dan otilgan tosh fikriy tajribasi"],["einsteinGR"],
+  ["xoziniy","og'irlikning Yer markazigacha masofaga bog'liqligi"],["nasa","Oy ma'lumotlari"],["codata","tortishish doimiysi"]];
