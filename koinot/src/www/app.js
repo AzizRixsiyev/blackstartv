@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=10, APP_VERSION_NAME='0.10';
+const APP_VERSION=11, APP_VERSION_NAME='0.11';
 const AUDIO_BASE='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/audio/';
 const AUDIO={1:'1.mp3'};
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
@@ -110,7 +110,7 @@ function showLesson(n){
     h+=`</div>`;
     if(X.sim && X.sim.after===i){ const sm=SIMS[X.sim.id]; h+=`<div class="part simbox"><div class="lbl">🔬 Jonli tajriba</div><h3>${sm.title}</h3>${sm.html}</div>`; }
   });
-  h+=`<div class="part" id="quiz"><div class="lbl">7 · Test</div><h3>O'zingizni sinang</h3>`;
+  h+=`<div class="part" id="quiz"><div class="lbl">Test</div><h3>O'zingizni sinang</h3>`;
   L.quiz.forEach((q,i)=>{
     h+=`<div class="q" data-i="${i}"><div class="qt">${i+1}. ${q.q}</div>`+
       q.o.map((o,j)=>`<button class="opt" data-j="${j}">${String.fromCharCode(65+j)}) ${o}</button>`).join('')+`</div>`;
