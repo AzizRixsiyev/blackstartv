@@ -1,0 +1,20 @@
+# Router Yordamchi masofaviy serverini (router-yordam) Cloudflare'ga joylash.
+# router/server/REJIM: "oqi" — faqat o'qiydi; "joyla" — worker.js ni joylaydi va sinaydi.
+name: router-worker
+on:
+  push:
+    branches: [main]
+    paths: ["router/server/**", ".github/workflows/router-worker.yml"]
+  workflow_dispatch:
+concurrency:
+  group: router-worker
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 router/server/deploy.py
