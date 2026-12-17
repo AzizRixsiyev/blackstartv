@@ -401,3 +401,162 @@ SIMS.eco = {
     reset(); raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
   }
 };
+
+// ---------- B14: Tana qavatlari ----------
+SIMS.levels = {
+  title:"Tajriba: tanani qavatma-qavat oching",
+  html:`<div class="simbtns" id="lvP"><button data-i="0" class="on">Hujayra</button><button data-i="1">To'qima</button><button data-i="2">A'zo</button><button data-i="3">Tizim</button><button data-i="4">Tana</button></div>
+    <div id="lvV" style="font-size:64px;text-align:center;margin:14px 0;line-height:1.2"></div>
+    <div class="simread" id="lvR"></div>`,
+  init(){
+    const D=[["🔬","<b>Hujayra</b> — yurak mushagi hujayrasi. Uzunligi ≈ 0,1 mm. Ichida minglab mitoxondriya: u to'xtamay ishlashi uchun ko'p energiya kerak."],
+      ["🧶","<b>To'qima</b> — yurak mushak to'qimasi. Hujayralar bir-biriga maxsus «tugmalar» bilan ulangan va elektr signali ulardan bir zumda o'tadi, shuning uchun hammasi birga qisqaradi."],
+      ["🫀","<b>A'zo</b> — yurak. Unda mushak, nerv, biriktiruvchi va qoplovchi to'qimalar birga ishlaydi."],
+      ["🩸","<b>Tizim</b> — qon aylanish tizimi: yurak, arteriyalar, venalar, kapillyarlar va qon. Uzunligi o'n minglab kilometr bo'lgan tomirlar tarmog'i."],
+      ["🧍","<b>Tana</b> — o'nga yaqin tizim birgalikda: qon aylanish nafas bilan, nafas mushak bilan, mushak nerv bilan bog'liq. Birortasi to'xtasa, boshqalari ham ishlay olmaydi."]];
+    const show=i=>{ document.getElementById('lvV').textContent=D[i][0]; document.getElementById('lvR').innerHTML=D[i][1]; };
+    document.querySelectorAll('#lvP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#lvP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(+b.dataset.i); });
+    show(0);
+  }
+};
+
+// ---------- B15: Teri termostati ----------
+SIMS.skin = {
+  title:"Tajriba: tashqi harorat o'zgarganda teri qanday javob beradi?",
+  html:`<canvas class="simcv" id="skCv" style="height:200px"></canvas>
+    <label class="simlbl">Tashqi harorat: <b id="skT">22 °C</b></label><input type="range" id="skS" min="-10" max="45" value="22" style="width:100%">
+    <div class="simread" id="skR"></div>`,
+  init(){
+    const cv=document.getElementById('skCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('skS'); let raf=0,t=0,last=performance.now();
+    const loop=ts=>{ t+=(ts-last)/1000; last=ts; const T=+S.value; c.clearRect(0,0,w,h);
+      const hot=Math.max(0,(T-26)/19), cold=Math.max(0,(18-T)/28);
+      c.fillStyle='#e8b89a'; c.fillRect(0,40,w,40); c.fillStyle='#d9907a'; c.fillRect(0,80,w,70); c.fillStyle='#f2dba0'; c.fillRect(0,150,w,h-150);
+      c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('epidermis',6,56); c.fillText('derma',6,96); c.fillText("yog' qavati",6,166);
+      const vw=4+hot*10-cold*3; c.strokeStyle='#c0392b'; c.lineWidth=Math.max(1.5,vw); c.beginPath(); c.moveTo(0,118); for(let x=0;x<=w;x+=10) c.lineTo(x,118+Math.sin(x/30)*6); c.stroke(); c.lineWidth=1;
+      for(let i=0;i<5;i++){ const x=w*(i+0.5)/5; c.strokeStyle='#6a8ec9'; c.beginPath(); c.moveTo(x,140); c.lineTo(x,40); c.stroke();
+        if(hot>0.05){ const ph=(t*1.5+i*0.37)%1; c.fillStyle='rgba(120,180,255,'+(1-ph)+')'; c.beginPath(); c.arc(x,40-ph*30*hot-2,3+hot*2,0,7); c.fill(); } }
+      if(cold>0.3){ for(let i=0;i<14;i++){ const x=(i+0.5)*w/14; c.fillStyle='#e8b89a'; c.beginPath(); c.arc(x,40,3,0,7); c.fill(); } }
+      document.getElementById('skT').textContent=T+' °C';
+      document.getElementById('skR').innerHTML = T>=30 ? "Issiq! Teri tomirlari kengaydi (qon yuzaga yaqinlashib, issiqlikni chiqaradi) va ter bezlari ishladi: bug'langan ter tanani sovitadi." :
+        T<=10 ? "Sovuq! Tomirlar toraydi — issiqlik ichkarida saqlanmoqda. Teri «g'oz terisi» bo'ldi, mushaklar titrashi mumkin." :
+        "Qulay harorat: teri tomirlari o'rtacha, ter deyarli yo'q.";
+      raf=requestAnimationFrame(loop); };
+    S.oninput=()=>{}; raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B16: Naycha va tayoq ----------
+SIMS.tube = {
+  title:"Tajriba: bir xil materialdan yaxlit tayoq va naycha — qaysi biri mustahkam?",
+  html:`<canvas class="simcv" id="tbCv" style="height:200px"></canvas>
+    <label class="simlbl">Naycha ichining kengligi: <b id="tbL">0%</b></label><input type="range" id="tbS" min="0" max="90" value="0" step="5" style="width:100%">
+    <div class="simread" id="tbR"></div>`,
+  init(){
+    const cv=document.getElementById('tbCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('tbS');
+    const draw=()=>{ const k=+S.value/100, R0=40; // material maydoni bir xil: R^2 - r^2 = R0^2, r = k*R
+      const R=R0/Math.sqrt(1-k*k), r=k*R, I=(Math.pow(R,4)-Math.pow(r,4))/Math.pow(R0,4);
+      c.clearRect(0,0,w,h); const sc=Math.min(1,70/R);
+      const cx1=w*0.25, cx2=w*0.7, cy=h/2;
+      c.fillStyle='#e8dcc0'; c.beginPath(); c.arc(cx1,cy,R0*sc,0,7); c.fill();
+      c.beginPath(); c.arc(cx2,cy,R*sc,0,7); c.fill(); c.fillStyle=cssVar('--card2'); c.beginPath(); c.arc(cx2,cy,r*sc,0,7); c.fill();
+      c.fillStyle=cssVar('--muted'); c.font='12px sans-serif'; c.fillText('Yaxlit tayoq',cx1-34,h-8); c.fillText('Naycha (suyak)',cx2-40,h-8);
+      document.getElementById('tbL').textContent=Math.round(k*100)+'%';
+      document.getElementById('tbR').innerHTML=`Material miqdori ikkalasida bir xil. Naychaning egilishga chidamliligi yaxlit tayoqnikidan <b>${I.toFixed(1).replace('.',',')} barobar</b> ko'p. `+(k>0.8?"Lekin juda yupqa devor yon zarbada ezilishi mumkin — suyak devori shuning uchun o'rtacha qalinlikda.":"Material markazdan chetga surilgani sari mustahkamlik oshadi.");
+    };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B17: Bitseps richagi ----------
+SIMS.lever = {
+  title:"Tajriba: qo'lda yuk — bitseps qancha kuch sarflaydi?",
+  html:`<canvas class="simcv" id="lvCv" style="height:200px"></canvas>
+    <label class="simlbl">Qo'ldagi yuk: <b id="lvW">5 kg</b></label><input type="range" id="lvS" min="0" max="20" value="5" style="width:100%">
+    <div class="simread" id="lvR2"></div>`,
+  init(){
+    const cv=document.getElementById('lvCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('lvS');
+    const draw=()=>{ const m=+S.value, Fy=m*9.8, Fm=Fy*34/4; c.clearRect(0,0,w,h);
+      const ex=60, ey=h*0.6, len=w-120;
+      c.strokeStyle='#e8dcc0'; c.lineWidth=12; c.lineCap='round'; c.beginPath(); c.moveTo(ex,ey); c.lineTo(ex+len,ey); c.stroke();
+      c.beginPath(); c.moveTo(ex,ey); c.lineTo(ex,ey-110); c.stroke(); c.lineWidth=1;
+      c.fillStyle=cssVar('--gold'); c.beginPath(); c.arc(ex,ey,9,0,7); c.fill(); c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('tirsak',ex-16,ey+24);
+      const mx=ex+len*4/34; c.strokeStyle='#e0605a'; c.lineWidth=Math.min(14,2+Fm/150); c.beginPath(); c.moveTo(mx,ey-6); c.lineTo(ex+6,ey-105); c.stroke(); c.lineWidth=1;
+      c.fillStyle='#e0605a'; c.fillText('bitseps',mx+6,ey-50);
+      c.fillStyle='#6a7590'; const bw=18+m*1.5; c.fillRect(ex+len-bw/2,ey+8,bw,bw*0.8); c.fillStyle='#fff'; c.fillText(m+' kg',ex+len-12,ey+8+bw*0.5);
+      c.fillStyle=cssVar('--muted'); c.fillText('4 sm',ex+10,ey+40); c.fillText('34 sm',ex+len/2,ey+40);
+      document.getElementById('lvW').textContent=m+' kg';
+      document.getElementById('lvR2').innerHTML=`Yuk og'irligi: <b>${Math.round(Fy)} N</b>. Bitseps kuchi: <b>${Math.round(Fm)} N</b> — bu ${Math.round(Fm/9.8)} kg yukning og'irligiga teng (${(34/4).toFixed(1).replace('.',',')} barobar ko'p). Evaziga qo'l uchi mushakdan 8,5 barobar tez harakatlanadi.`; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B18: Yurak ----------
+SIMS.heart = {
+  title:"Tajriba: yurak qancha ish qiladi?",
+  html:`<canvas class="simcv" id="htCv" style="height:180px"></canvas>
+    <label class="simlbl">Yurak urishi: <b id="htB">70</b> marta/daqiqa</label><input type="range" id="htS" min="40" max="180" value="70" style="width:100%">
+    <div class="simread" id="htR"></div>`,
+  init(){
+    const cv=document.getElementById('htCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('htS'); let raf=0,t=0,last=performance.now(),trace=[];
+    const loop=ts=>{ const dt=(ts-last)/1000; last=ts; const bpm=+S.value; t+=dt*bpm/60; c.clearRect(0,0,w,h);
+      const ph=t%1, beat=ph<0.12?Math.sin(ph/0.12*Math.PI):0, sc=1+0.12*beat;
+      c.save(); c.translate(70,h/2); c.scale(sc,sc); c.font='64px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('❤️',0,0); c.restore();
+      let v=0; if(ph<0.04) v=-0.15; else if(ph<0.07) v=1; else if(ph<0.1) v=-0.35; else if(ph>0.3&&ph<0.45) v=0.25*Math.sin((ph-0.3)/0.15*Math.PI);
+      trace.push(v); if(trace.length>w-150) trace.shift();
+      c.strokeStyle='#3fb67a'; c.lineWidth=2; c.beginPath(); trace.forEach((y,i)=>{ const x=140+i, yy=h/2-y*55; i?c.lineTo(x,yy):c.moveTo(x,yy); }); c.stroke(); c.lineWidth=1;
+      c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.textAlign='left'; c.fillText('EKG (sxema)',146,16);
+      raf=requestAnimationFrame(loop); };
+    const txt=()=>{ const b=+S.value, sv=b>120?0.1:0.07, perMin=b*sv, day=b*1440;
+      document.getElementById('htB').textContent=b;
+      document.getElementById('htR').innerHTML=`Daqiqasiga <b>${perMin.toFixed(1).replace('.',',')} litr</b> qon. Bir kunda <b>${day.toLocaleString('ru-RU')}</b> urish va <b>${Math.round(perMin*1440).toLocaleString('ru-RU')} litr</b> qon (shu tezlikda bo'lsa). `+(b<60?"Sportchilarda tinch holatda shunday sekin urish uchraydi.":b<=100?"Tinch holat uchun me'yor oralig'i.":"Jismoniy zo'riqishda yurak tezlashadi va har urishda ko'proq qon haydaydi."); };
+    S.oninput=txt; txt(); raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B19: Sentrifuga ----------
+SIMS.centrifuge = {
+  title:"Tajriba: qonni sentrifugada aylantiring",
+  html:`<canvas class="simcv" id="cfCv" style="height:240px"></canvas>
+    <div class="simbtns"><button id="cfGo">⟳ Aylantirish</button><button id="cfR">↺ Qaytadan</button></div>
+    <div class="simread" id="cfT">Probirkada yangi olingan qon. «Aylantirish»ni bosing.</div>`,
+  init(){
+    const cv=document.getElementById('cfCv'); let {c,w,h}=setupCanvas(cv); let p=0, run=false, raf=0, last=performance.now();
+    const draw=()=>{ c.clearRect(0,0,w,h); const tx=w/2-20, ty=20, tw=40, th=h-50;
+      const s=Math.min(1,p);
+      const plasma=0.55*s, buffy=0.01*s;
+      c.fillStyle='#9e1b1b'; c.fillRect(tx,ty,tw,th);
+      if(s>0){ c.fillStyle='#f2d27a'; c.fillRect(tx,ty,tw,th*plasma); c.fillStyle='#f4f1ea'; c.fillRect(tx,ty+th*plasma,tw,Math.max(2,th*buffy)); c.fillStyle='#8b0f0f'; c.fillRect(tx,ty+th*(plasma+buffy),tw,th*(1-plasma-buffy)); }
+      c.strokeStyle=cssVar('--muted'); c.strokeRect(tx,ty,tw,th);
+      if(s>=1){ c.fillStyle=cssVar('--text'); c.font='12px sans-serif';
+        c.fillText('Plazma ≈ 55%',tx+tw+12,ty+th*0.27); c.fillText('Oq qatlam <1%',tx+tw+12,ty+th*0.56+4); c.fillText('Eritrotsitlar ≈ 45%',tx+tw+12,ty+th*0.8); } };
+    const loop=ts=>{ const dt=(ts-last)/1000; last=ts; if(run){ p+=dt*0.5; if(p>=1){ p=1; run=false;
+        document.getElementById('cfT').innerHTML="Qon uch qavatga ajraldi. Eng og'ir — eritrotsitlar pastga cho'kdi. Ularning ulushi <b>gematokrit</b> deyiladi (erkaklarda ≈ 40–50%, ayollarda ≈ 36–46%). Yupqa oq qatlam — leykotsit va trombotsitlar."; } }
+      draw(); raf=requestAnimationFrame(loop); };
+    document.getElementById('cfGo').onclick=()=>{ if(p<1){ run=true; document.getElementById('cfT').textContent='Aylanmoqda…'; } };
+    document.getElementById('cfR').onclick=()=>{ p=0; run=false; document.getElementById('cfT').textContent="Probirkada yangi olingan qon. «Aylantirish»ni bosing."; };
+    raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B20: Nafas ----------
+SIMS.breath = {
+  title:"Tajriba: tinch holat va yugurishda nafas",
+  html:`<div class="simbtns" id="brP"><button data-m="0" class="on">🧘 Tinch</button><button data-m="1">🚶 Yurish</button><button data-m="2">🏃 Yugurish</button></div>
+    <canvas class="simcv" id="brCv" style="height:180px"></canvas>
+    <div class="simread" id="brR"></div>`,
+  init(){
+    const M=[[15,0.5,"Tinch holat"],[22,1.0,"Tez yurish"],[40,2.0,"Yugurish"]];
+    const cv=document.getElementById('brCv'); let {c,w,h}=setupCanvas(cv); let m=0,raf=0,t=0,last=performance.now();
+    const loop=ts=>{ const dt=(ts-last)/1000; last=ts; const [f,vt]=M[m]; t+=dt*f/60; c.clearRect(0,0,w,h);
+      const s=0.5-0.5*Math.cos(t*2*Math.PI), sc=0.75+0.25*s*Math.min(1,vt/1.2+0.4);
+      for(const sd of [-1,1]){ c.save(); c.translate(w/2+sd*42,h/2+10); c.scale(sc,sc); c.fillStyle='#e58a9a'; c.beginPath(); c.ellipse(0,0,36,58,sd*0.15,0,7); c.fill(); c.restore(); }
+      c.strokeStyle='#e8dcc0'; c.lineWidth=6; c.beginPath(); c.moveTo(w/2,8); c.lineTo(w/2,h/2-30); c.stroke(); c.lineWidth=1;
+      c.strokeStyle='#d9a05b'; c.lineWidth=4; c.beginPath(); c.moveTo(w/2-90,h-14+(-s*10)); c.quadraticCurveTo(w/2,h-40-s*0,w/2+90,h-14+(-s*10)); c.stroke(); c.lineWidth=1;
+      c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('diafragma',w/2+96,h-12);
+      raf=requestAnimationFrame(loop); };
+    const txt=()=>{ const [f,vt,nm]=M[m], V=f*vt, O2=V*0.05;
+      document.getElementById('brR').innerHTML=`<b>${nm}:</b> daqiqasiga ${f} marta × ${vt.toString().replace('.',',')} litr = <b>${V} litr</b> havo. Undan taxminan <b>${O2.toFixed(2).replace('.',',')} litr</b> kislorod qonga o'tadi (kirishda 21%, chiqishda ≈ 16%). `+(m==2?"Mushaklar ko'p kislorod so'raydi, qondagi CO₂ ortadi va nafas markazi nafasni keskin tezlashtiradi.":""); };
+    document.querySelectorAll('#brP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#brP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); m=+b.dataset.m; txt(); });
+    txt(); raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
