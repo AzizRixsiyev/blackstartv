@@ -963,3 +963,126 @@ SIMS.aging = {
     S.oninput=draw; draw();
   }
 };
+
+// ---------- B40: Tibbiyot tarixi ----------
+SIMS.medhist = {
+  title:"Xronologiya: tibbiyot tarixining asosiy bosqichlari",
+  html:`<div class="simbtns" id="mhP"></div><div class="simread" id="mhR" style="margin-top:12px"></div>`,
+  init(){
+    const D=[["Mil. avv. V asr","Gippokrat","Kasallikni xudolar g'azabi emas, tabiiy sabablar bilan izohlashga urindi; shifokor qasamyodi."],
+      ["IX–X asr","Ar-Roziy","Chechak va qizamiqni farqladi; Bag'dod kasalxonasi uchun joyni go'sht bo'laklari eng sekin chirigan joyga qarab tanlagani rivoyat qilinadi."],
+      ["XI asr","Ibn Sino","«Tib qonunlari»: yuqumli kasalliklar, karantin, dori sinash qoidalari. 600 yil Yevropada darslik."],
+      ["XIII asr","Ibn an-Nafis","Qonning o'pka orqali kichik aylanishini tasvirladi."],
+      ["1628","Garvey","Qon aylanishining to'liq tavsifi."],
+      ["1796","Jenner","Birinchi vaksina — chechakka qarshi (30-dars)."],
+      ["1846–1867","Morton, Lister","Og'riqsizlantirish va antiseptika — zamonaviy jarrohlik (45-dars)."],
+      ["1880-yillar","Paster, Kox","Mikroblar nazariyasi isbotlandi (29-dars)."],
+      ["1895","Rentgen","Tanaga ichidan qarash (42-dars)."],
+      ["1928","Fleming","Penitsillin — antibiotiklar davri (44-dars)."],
+      ["1953","Uotson, Krik, Franklin","DNK tuzilishi (3-dars)."],
+      ["2003","Inson genomi","DNK matni o'qib chiqildi."]];
+    const P=document.getElementById('mhP'); P.innerHTML=D.map((d,i)=>`<button data-i="${i}" class="${i==2?'on':''}">${d[0]}</button>`).join('');
+    const show=i=>document.getElementById('mhR').innerHTML=`<b>${D[i][0]} — ${D[i][1]}.</b> ${D[i][2]}`;
+    P.querySelectorAll('button').forEach(b=>b.onclick=()=>{ P.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(+b.dataset.i); });
+    show(2);
+  }
+};
+
+// ---------- B41: Tahlil qog'ozi ----------
+SIMS.labsheet = {
+  title:"Tajriba: namunaviy tahlil qog'ozi — qatorni bosing",
+  html:`<table class="tbl" id="lbT" style="cursor:pointer"></table><div class="simread" id="lbR">Har bir qatorni bosib, ko'rsatkich nimani bildirishini o'qing. (Namuna — haqiqiy bemor emas.)</div>`,
+  init(){
+    const D=[["Gemoglobin","142 g/l","130–170",0,"Eritrotsitlardagi kislorod tashuvchi oqsil (19-dars). Kam bo'lsa — kamqonlik bo'lishi mumkin."],
+      ["Leykotsitlar","11,2 ×10⁹/l","4,0–9,0",1,"Oq qon hujayralari (28-dars). Biroz ko'p — ko'pincha infeksiya yoki yallig'lanish belgisi; shifokor belgilar bilan birga baholaydi."],
+      ["Trombotsitlar","250 ×10⁹/l","150–400",0,"Qon ivishida qatnashadi (19-dars)."],
+      ["Glyukoza (och qoringa)","5,9 mmol/l","3,9–5,5",1,"Qon qandi (34-dars). 5,6–6,9 oraliq — oldingi holat bo'lishi mumkin; takroriy tekshiruv va shifokor kerak."],
+      ["ALT","28 U/l","< 41",0,"Jigar fermenti (22-dars). Jigar hujayralari shikastlanganda oshadi."],
+      ["Kreatinin","88 mkmol/l","62–106",0,"Buyrak filtrlash ishining ko'rsatkichi (22-dars)."],
+      ["Umumiy xolesterin","5,6 mmol/l","< 5,2",1,"Yurak-qon tomir xavfi bilan bog'liq (33-dars). Fraksiyalari (LDL, HDL) bilan birga baholanadi."]];
+    const T=document.getElementById('lbT');
+    T.innerHTML=`<tr><th>Ko'rsatkich</th><th>Natija</th><th>Me'yor</th></tr>`+D.map((d,i)=>`<tr data-i="${i}"><td>${d[0]}</td><td style="${d[3]?'color:#e0605a;font-weight:700':''}">${d[1]}${d[3]?' *':''}</td><td>${d[2]}</td></tr>`).join('');
+    T.querySelectorAll('tr[data-i]').forEach(r=>r.onclick=()=>{ T.querySelectorAll('tr').forEach(x=>x.style.background=''); r.style.background='var(--card2)'; const d=D[+r.dataset.i];
+      document.getElementById('lbR').innerHTML=`<b>${d[0]}:</b> ${d[4]} <span style="opacity:.7">Me'yorlar laboratoriyaga qarab farq qiladi; natijani faqat shifokor baholaydi.</span>`; });
+  }
+};
+
+// ---------- B42: Tibbiy tasvir usullari ----------
+SIMS.imaging = {
+  title:"Tajriba: usulni tanlang — nimaga asoslangan va nimani yaxshi ko'radi?",
+  html:`<div class="simbtns" id="igP"><button data-k="0" class="on">Rentgen</button><button data-k="1">KT</button><button data-k="2">UZI</button><button data-k="3">MRT</button></div>
+    <canvas class="simcv" id="igCv" style="height:120px"></canvas><div class="simread" id="igR"></div>`,
+  init(){
+    const D=[["Rentgen nurlari (elektromagnit to'lqin)","suyaklar, o'pka, tishlar",0.1,"bor"],["Ko'p rentgen suratidan kompyuter quradigan kesimlar","jarohat, insult, ichki qon ketish, o'smalar — tez",8,"bor"],["Yuqori chastotali tovush aks-sadosi","yurak, qorin a'zolari, homila, tomirlar",0,"yo'q"],["Kuchli magnit maydon va radio to'lqinlar","miya, orqa miya, bo'g'im, mushak, yumshoq to'qimalar",0,"yo'q"]];
+    const cv=document.getElementById('igCv'); let {c,w,h}=setupCanvas(cv);
+    const show=k=>{ const [ph,good,dose,ion]=D[k]; c.clearRect(0,0,w,h);
+      const items=[["Ko'krak rentgeni",0.1],["Qorin KT",8],["Yillik tabiiy fon",2.4]]; const mx=10, x0=120;
+      items.forEach(([n,v],i)=>{ const y=16+i*34; c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText(n,6,y+12); c.fillStyle=i==2?'#9aa3c0':'#e0a03a'; c.fillRect(x0,y,Math.max(2,(w-x0-40)*v/mx),16); c.fillStyle=cssVar('--text'); c.fillText(v.toString().replace('.',',')+' mZv',x0+Math.max(2,(w-x0-40)*v/mx)+4,y+12); });
+      document.getElementById('igR').innerHTML=`<b>Asosi:</b> ${ph}.<br><b>Yaxshi ko'radi:</b> ${good}.<br><b>Ionlashtiruvchi nurlanish:</b> ${ion}${dose?` (≈ ${dose.toString().replace('.',',')} mZv)`:''}.`; };
+    document.querySelectorAll('#igP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#igP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(+b.dataset.k); });
+    show(0);
+  }
+};
+
+// ---------- B43: Dori miqdori ----------
+SIMS.dose = {
+  title:"Tajriba: dorini qanday ichish qondagi miqdoriga ta'sir qiladi?",
+  html:`<div class="simbtns" id="dsP"><button data-m="0" class="on">Har 8 soatda</button><button data-m="1">Dozani unutish</button><button data-m="2">Ikki dozani birdan</button></div>
+    <canvas class="simcv" id="dsCv" style="height:220px"></canvas><div class="simread" id="dsR"></div>`,
+  init(){
+    const cv=document.getElementById('dsCv'); let {c,w,h}=setupCanvas(cv);
+    const sim=m=>{ const doses=m==0?[0,8,16,24,32,40]:m==1?[0,8,24,32,40]:[0,8,16,16,24,32,40]; const out=[]; const k=Math.log(2)/6;
+      for(let t=0;t<=48;t+=0.25){ let C=0; for(const d of doses) if(t>=d){ const dt=t-d; C+=10*(Math.exp(-k*dt)-Math.exp(-1.5*dt)); } out.push([t,C]); } return out; };
+    const draw=m=>{ const D=sim(m); c.clearRect(0,0,w,h); const x0=30,x1=w-8,y0=h-20,y1=10, X=t=>x0+t/48*(x1-x0), Y=v=>y0-Math.min(v,26)/26*(y0-y1);
+      c.fillStyle='rgba(63,182,122,.15)'; c.fillRect(x0,Y(16),x1-x0,Y(7)-Y(16)); c.fillStyle='rgba(224,96,90,.12)'; c.fillRect(x0,y1,x1-x0,Y(16)-y1);
+      c.fillStyle=cssVar('--muted'); c.font='10px sans-serif'; for(let t=0;t<=48;t+=8) c.fillText(t+'s',X(t)-6,h-6);
+      c.fillStyle='#3fb67a'; c.fillText('davolovchi oraliq',x0+4,Y(16)+12); c.fillStyle='#e0605a'; c.fillText('zararli',x0+4,y1+10);
+      c.strokeStyle=cssVar('--gold'); c.lineWidth=2.5; c.beginPath(); D.forEach((p,i)=>{ i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])); }); c.stroke(); c.lineWidth=1;
+      document.getElementById('dsR').innerHTML=["Muntazam ichilganda qondagi miqdor bir necha dozadan keyin davolovchi oraliqqa kirib, shu yerda saqlanadi.","Doza unutilganda miqdor oraliqdan pastga tushadi — dori bir muddat ishlamaydi. Unutilgan dozani keyingisi bilan qo'shib ichish ham xavfli; yo'riqnomaga yoki shifokorga qarang.","Ikki dozani birdan ichganda miqdor zararli zonaga chiqadi. Paratsetamol kabi dorilarda bu jigarga jiddiy zarar berishi mumkin."][m]+` <span style="opacity:.7">Grafik namunaviy (yarim yemirilish davri 6 soat).</span>`; };
+    document.querySelectorAll('#dsP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#dsP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); draw(+b.dataset.m); });
+    draw(0);
+  }
+};
+
+// ---------- B44: Qarshilik ----------
+SIMS.resist = {
+  title:"Tajriba: kursni oxirigacha olib borish va erta to'xtatish",
+  html:`<div class="simbtns" id="rsP"><button data-m="0" class="on">To'liq kurs</button><button data-m="1">Erta to'xtatish</button></div>
+    <canvas class="simcv" id="rsCv" style="height:220px"></canvas>
+    <label class="simlbl">Kun: <b id="rsD">0</b></label><input type="range" id="rsS" min="0" max="14" value="0" style="width:100%">
+    <div class="simread" id="rsR"></div>`,
+  init(){
+    const cv=document.getElementById('rsCv'); let {c,w,h}=setupCanvas(cv); let m=0; const S=document.getElementById('rsS');
+    const model=(m,day)=>{ let s=1e6, r=1000; for(let d=0;d<day;d++){ const on=m==0?d<7:d<3;
+        if(on){ s*=0.1; r*=0.7; } else if(m==0){ s*=0.3; r*=0.3; } else { s*=2.5; r*=2.5; const t=s+r; if(t>1e6){ s*=1e6/t; r*=1e6/t; } }
+        if(s<1) s=0; if(r<1) r=0; } return [s,r]; };
+    const draw=()=>{ const d=+S.value; const [s,r]=model(m,d); c.clearRect(0,0,w,h);
+      const tot=s+r, n=Math.min(300,Math.round(Math.log10(tot+1)*45)), fr=tot?r/tot:0;
+      for(let i=0;i<n;i++){ const rx=Math.sin(i*12.9898)*43758.5453, ry=Math.sin(i*78.233)*12543.17; const x=10+(rx-Math.floor(rx))*(w-20), y=10+(ry-Math.floor(ry))*(h-20); c.fillStyle=i<n*fr?'#e0605a':'#7fd3a8'; c.beginPath(); c.arc(x,y,4,0,7); c.fill(); }
+      document.getElementById('rsD').textContent=d;
+      const fmt=v=>v<1?'0':v<1000?Math.round(v):v<1e6?(v/1000).toFixed(0)+' ming':(v/1e6).toFixed(1).replace('.',',')+' mln';
+      document.getElementById('rsR').innerHTML=`Sezgir (yashil): <b>${fmt(s)}</b>, chidamli (qizil): <b>${fmt(r)}</b>. `+(d==0?"Boshida chidamlilar juda kam — mingdan bittasi.":m==0?(d>=7?"To'liq kurs va immunitet birgalikda bakteriyalarni, chidamlilarini ham, yengdi.":"Antibiotik sezgirlarni tez, chidamlilarni sekin o'ldirmoqda."):(d>=4?"Kurs erta to'xtatildi: qolgan bakteriyalar orasida chidamlilar ulushi oshdi va ular qayta ko'paymoqda.":"Dastlabki kunlarda ahvol yaxshilanadi — shuning uchun ko'pchilik dorini erta to'xtatadi."))+` <span style="opacity:.7">Model soddalashtirilgan; kurs davomiyligini faqat shifokor belgilaydi.</span>`; };
+    document.querySelectorAll('#rsP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#rsP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); m=+b.dataset.m; draw(); });
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B45: Jarohat bitishi ----------
+SIMS.wound = {
+  title:"Tajriba: jarohat kunma-kun qanday bitadi?",
+  html:`<canvas class="simcv" id="wdCv" style="height:180px"></canvas>
+    <label class="simlbl">Vaqt: <b id="wdD">0</b></label><input type="range" id="wdS" min="0" max="12" value="0" style="width:100%">
+    <div class="simread" id="wdR"></div>`,
+  init(){
+    const cv=document.getElementById('wdCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('wdS');
+    const T=[["Daqiqalar",0,"Qon to'xtashi: tomirlar torayadi, trombotsitlar tiqin hosil qiladi, fibrin to'ri uni mustahkamlaydi."],["1-kun",1,"Yallig'lanish: qizarish va shish; neytrofillar mikroblarni yutmoqda."],["3-kun",3,"Makrofaglar o'lik to'qimani tozalamoqda va qurilish signallarini bermoqda."],["1-hafta",5,"Qurilish: yangi kapillyarlar o'smoqda, kollagen to'qilmoqda, chetlar tortilmoqda."],["2-hafta",10,"Teri qavati yopildi. Chandiq hali bo'sh — asl mustahkamlikning kichik qismi."],["1-oy",20,"Chandiq kuchaymoqda (taxminan 40–50%)."],["3-oy",50,"Qayta shakllanish: kollagen tartibga solinmoqda (≈ 70%)."],["1 yil",80,"Chandiq oqardi va mustahkamlandi — eng ko'pi asl terining ≈ 80%."]];
+    const steps=[0,0,1,1,2,3,3,4,5,6,6,7,7];
+    const draw=()=>{ const v=+S.value, k=steps[v], [lbl,str,txt]=T[k]; c.clearRect(0,0,w,h);
+      c.fillStyle='#e8b89a'; c.fillRect(0,40,w,50); c.fillStyle='#d9907a'; c.fillRect(0,90,w,60);
+      const gap=Math.max(0,24*(1-k/4)); c.fillStyle=k<1?'#8b0f0f':k<3?'#b8404a':'#e8a090'; c.fillRect(w/2-gap/2-2,40,gap+4,k<4?90:0);
+      if(k>=4){ c.fillStyle=k>=7?'#f1dcd0':'#e8a5a0'; c.fillRect(w/2-3,40,6,k>=6?20:40); }
+      c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('Mustahkamlik:',8,h-14); c.fillStyle='#3fb67a'; c.fillRect(100,h-24,(w-120)*str/100,12); c.strokeStyle=cssVar('--line'); c.strokeRect(100,h-24,w-120,12);
+      document.getElementById('wdD').textContent=lbl; document.getElementById('wdR').innerHTML=`<b>${lbl}:</b> ${txt}`; };
+    S.oninput=draw; draw();
+  }
+};
