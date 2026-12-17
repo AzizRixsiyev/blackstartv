@@ -264,3 +264,140 @@ SIMS.beeview = {
     draw(0);
   }
 };
+
+// ---------- B10: Ari raqsi ----------
+SIMS.waggle = {
+  title:"Tajriba: gulzorni tanlang — ari qanday raqs tushadi?",
+  html:`<canvas class="simcv" id="wgCv" style="height:260px"></canvas>
+    <label class="simlbl">Gulzorning Quyoshga nisbatan burchagi: <b id="wgA">0°</b></label><input type="range" id="wgS" min="-150" max="150" value="40" step="10" style="width:100%">
+    <label class="simlbl">Masofa: <b id="wgD">1 km</b></label><input type="range" id="wgM" min="0.2" max="4" value="1" step="0.2" style="width:100%">
+    <div class="simread" id="wgR"></div>`,
+  init(){
+    const cv=document.getElementById('wgCv'); let {c,w,h}=setupCanvas(cv); let raf=0, t0=performance.now();
+    const A=document.getElementById('wgS'), M=document.getElementById('wgM');
+    const loop=ts=>{ const ang=+A.value*Math.PI/180, dist=+M.value, t=(ts-t0)/1000;
+      c.clearRect(0,0,w,h); const mid=w/2;
+      // chap: dala
+      const fx=w*0.25, fy=h*0.72;
+      c.fillStyle=cssVar('--muted'); c.font='12px sans-serif'; c.fillText('Dala (yuqoridan)',8,16); c.fillText('Uya devori',mid+8,16);
+      c.fillStyle='#f2c731'; c.beginPath(); c.arc(fx,30,12,0,7); c.fill(); c.fillText('Quyosh',fx+16,34);
+      c.fillStyle='#8a6a3a'; c.fillRect(fx-8,fy-8,16,16);
+      const r=Math.min(h*0.55, 30+dist*28), gx=fx+Math.sin(ang)*r, gy=fy-Math.cos(ang)*r;
+      c.strokeStyle=cssVar('--line'); c.setLineDash([4,4]); c.beginPath(); c.moveTo(fx,fy); c.lineTo(fx,30); c.stroke(); c.setLineDash([]);
+      c.strokeStyle=cssVar('--gold'); c.beginPath(); c.moveTo(fx,fy); c.lineTo(gx,gy); c.stroke();
+      c.fillStyle='#e05a9a'; for(let i=0;i<5;i++){ c.beginPath(); c.arc(gx+Math.cos(i*1.26)*7,gy+Math.sin(i*1.26)*7,4,0,7); c.fill(); }
+      // o'ng: raqs
+      c.strokeStyle=cssVar('--line'); c.strokeRect(mid+6,24,w-mid-12,h-32);
+      const cx=mid+(w-mid)/2, cy=h/2+8, L=50;
+      c.fillStyle=cssVar('--muted'); c.fillText('↑ yuqori = Quyosh',cx-50,40);
+      const dx=Math.sin(ang), dy=-Math.cos(ang), per=1.2+dist*0.8, ph=(t%(per*2))/(per*2);
+      c.strokeStyle='rgba(217,179,91,.5)'; c.lineWidth=2; c.beginPath(); c.moveTo(cx-dx*L,cy-dy*L); c.lineTo(cx+dx*L,cy+dy*L); c.stroke();
+      const nx=-dy, ny=dx;
+      for(const sd of [1,-1]){ c.beginPath(); for(let i=0;i<=30;i++){ const q=i/30, x=cx+dx*L*Math.cos(Math.PI*q)+nx*sd*L*0.7*Math.sin(Math.PI*q), y=cy+dy*L*Math.cos(Math.PI*q)+ny*sd*L*0.7*Math.sin(Math.PI*q); i?c.lineTo(x,y):c.moveTo(x,y);} c.stroke(); }
+      let bx,by; const side=ph<0.5?1:-1, p=(ph%0.5)*2;
+      if(p<0.5){ const q=p*2, wig=Math.sin(q*70)*4; bx=cx-dx*L+dx*2*L*q+nx*wig; by=cy-dy*L+dy*2*L*q+ny*wig; }
+      else { const q=(p-0.5)*2; bx=cx+dx*L*Math.cos(Math.PI*q)+nx*side*L*0.7*Math.sin(Math.PI*q); by=cy+dy*L*Math.cos(Math.PI*q)+ny*side*L*0.7*Math.sin(Math.PI*q); }
+      c.fillStyle='#f2c731'; c.beginPath(); c.ellipse(bx,by,7,5,Math.atan2(dy,dx),0,7); c.fill(); c.fillStyle='#222'; c.fillRect(bx-2,by-2,4,4);
+      c.lineWidth=1;
+      document.getElementById('wgA').textContent=(+A.value>0?'o\'ngga ':+A.value<0?'chapga ':'')+Math.abs(+A.value)+'°';
+      document.getElementById('wgD').textContent=dist.toFixed(1).replace('.',',')+' km';
+      document.getElementById('wgR').innerHTML=`Ari devorda tik yuqoriga nisbatan <b>${Math.abs(+A.value)}°</b> ${+A.value>0?'o\'ngga':+A.value<0?'chapga':''} og'ib raqs tushadi. Silkinish taxminan <b>${dist.toFixed(1).replace('.',',')} soniya</b> davom etadi (sxema soddalashtirilgan).`;
+      raf=requestAnimationFrame(loop); };
+    raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B11: Magnit kompas ----------
+SIMS.magcompass = {
+  title:"Tajriba: qush magnit maydonga qarab kenglikni qanday biladi?",
+  html:`<canvas class="simcv" id="mcCv" style="height:250px"></canvas>
+    <label class="simlbl">Kenglik: <b id="mcL">41° shimol (Toshkent)</b></label><input type="range" id="mcS" min="-80" max="80" value="41" step="1" style="width:100%">
+    <div class="simread" id="mcR"></div>`,
+  init(){
+    const cv=document.getElementById('mcCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('mcS');
+    const draw=()=>{ const lat=+S.value, inc=Math.atan(2*Math.tan(lat*Math.PI/180)); c.clearRect(0,0,w,h);
+      const ex=w*0.3, ey=h/2, R=Math.min(w*0.22,h*0.38);
+      c.fillStyle='#1f4f7a'; c.beginPath(); c.arc(ex,ey,R,0,7); c.fill();
+      c.strokeStyle='rgba(255,255,255,.25)'; for(let k=1;k<=3;k++){ c.beginPath(); c.ellipse(ex+R*0.9*k/3*0,ey,R*0.35*k,R*1.05,0,0,7); }
+      for(const s of [1,-1]) for(const k of [1.3,1.7,2.2]){ c.beginPath(); c.ellipse(ex+s*R*k*0.55,ey,R*k*0.55,R*k*0.75,0,0,7); c.stroke(); }
+      const a=lat*Math.PI/180, bx=ex+Math.cos(a)*R, by=ey-Math.sin(a)*R;
+      c.fillStyle='#f2c731'; c.beginPath(); c.arc(bx,by,5,0,7); c.fill();
+      // zoom
+      const zx=w*0.75, zy=h/2, zr=Math.min(w*0.2,h*0.38);
+      c.strokeStyle=cssVar('--line'); c.beginPath(); c.arc(zx,zy,zr,0,7); c.stroke();
+      c.fillStyle='#6b4a2b'; c.fillRect(zx-zr,zy+8,zr*2,4); c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('yer sathi',zx-zr+4,zy+26);
+      c.fillText('shimol →',zx+zr-50,zy-zr+14);
+      const d=lat>=0?1:-1, ang=-inc; c.strokeStyle='#e0605a'; c.lineWidth=3; c.beginPath();
+      c.moveTo(zx-Math.cos(inc)*zr*0.8, zy-Math.sin(inc)*zr*0.8*-1*-1); c.lineTo(zx+Math.cos(inc)*zr*0.8, zy+Math.sin(inc)*zr*0.8); c.stroke(); c.lineWidth=1;
+      c.fillStyle='#f2c731'; c.beginPath(); c.arc(zx,zy,6,0,7); c.fill();
+      const deg=Math.round(Math.abs(inc*180/Math.PI));
+      const nm = lat===41?' (Toshkent)':Math.abs(lat)<3?' (ekvator)':'';
+      document.getElementById('mcL').textContent=Math.abs(lat)+'° '+(lat>0?'shimol':lat<0?'janub':'')+nm;
+      document.getElementById('mcR').innerHTML=`Maydon chizig'i yer sathiga <b>${deg}°</b> burchak ostida ${lat>0?'pastga':lat<0?'yuqoriga':'parallel'} kiradi. `+
+        (Math.abs(lat)<5?"Ekvatorda chiziq deyarli yotiq.":Math.abs(lat)>65?"Qutbga yaqin: chiziq deyarli tik. Qush «qutbga yaqinman» deb biladi.":"Qush shu burchakni sezib, qaysi kenglikda ekanini biladi.");
+    };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B12: Tuya va odam ----------
+SIMS.camel = {
+  title:"Tajriba: issiq cho'lda suvsiz — tuya va odam (soddalashtirilgan model)",
+  html:`<canvas class="simcv" id="cmCv" style="height:220px"></canvas>
+    <label class="simlbl">Suvsiz kunlar: <b id="cmD">0</b></label><input type="range" id="cmS" min="0" max="10" value="0" step="0.5" style="width:100%">
+    <div class="simread" id="cmR"></div>`,
+  init(){
+    const cv=document.getElementById('cmCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('cmS');
+    const draw=()=>{ const d=+S.value, hu=Math.min(30,d*7), ca=Math.min(30,d*3);
+      c.clearRect(0,0,w,h); const x0=110, x1=w-20, y=[60,140], max=30;
+      c.fillStyle=cssVar('--muted'); c.font='12px sans-serif';
+      for(const [i,nm,v,lim] of [[0,'🧍 Odam',hu,12],[1,'🐪 Tuya',ca,27]]){
+        c.fillStyle=cssVar('--text'); c.font='15px sans-serif'; c.fillText(nm,10,y[i]+6);
+        c.fillStyle=cssVar('--card'); c.fillRect(x0,y[i]-14,x1-x0,28);
+        const col = v>=lim ? '#e0605a' : v>=lim*0.7 ? '#e0a03a' : '#3fb67a';
+        c.fillStyle=col; c.fillRect(x0,y[i]-14,(x1-x0)*v/max,28);
+        const lx=x0+(x1-x0)*lim/max; c.strokeStyle='#e0605a'; c.setLineDash([4,3]); c.beginPath(); c.moveTo(lx,y[i]-20); c.lineTo(lx,y[i]+20); c.stroke(); c.setLineDash([]);
+        c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('xavfli chegara',lx-30,y[i]+32);
+        c.fillStyle='#fff'; c.font='bold 12px sans-serif'; c.fillText(Math.round(v)+'%',x0+6,y[i]+5);
+      }
+      c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; c.fillText('Yo\'qotilgan tana suvi',x0,h-10);
+      document.getElementById('cmD').textContent=d.toString().replace('.',',');
+      document.getElementById('cmR').innerHTML = hu<12 ? "Ikkalasi ham chidamoqda." :
+        ca<27 ? `Odam xavfli chegaradan o'tdi (≈12%). Tuya esa atigi <b>${Math.round(ca)}%</b> suv yo'qotdi: u terlamaydi, harorati ko'tarilishiga yo'l qo'yadi, buyragi va ichagi suvni tejaydi.` :
+        "Tuya ham chegaraga yetdi, lekin bunga odamdan bir necha barobar ko'p vaqt ketdi. (Raqamlar issiq yoz sharoiti uchun taxminiy.)"; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B13: Ekotizim ----------
+SIMS.eco = {
+  title:"Tajriba: o't, bug'u va bo'ri — muvozanatni kuzating",
+  html:`<canvas class="simcv" id="ecCv" style="height:240px"></canvas>
+    <div class="simbtns"><button id="ecW" class="on">🐺 Bo'rilar bor</button><button id="ecR">↺ Qaytadan</button></div>
+    <div class="simread" id="ecT"></div>`,
+  init(){
+    const cv=document.getElementById('ecCv'); let {c,w,h}=setupCanvas(cv);
+    let G,Dr,W,wolves,hist,raf=0,acc=0,last=performance.now();
+    let off=0;
+    const reset=()=>{ G=0.7; Dr=0.25; W=0.2; wolves=true; off=0; hist=[]; const b=document.getElementById('ecW'); b.classList.add('on'); b.textContent="🐺 Bo'rilar bor"; };
+    const step=()=>{ const dt=0.05;
+      const dG=0.5*G*(1-G)-G*Dr, dD=G*Dr-0.3*Dr-(wolves?2*Dr*W:0), dW=wolves?(Dr*W-0.2*W):-0.5*W;
+      G=Math.max(0.01,G+dG*dt); Dr=Math.max(0.005,Dr+dD*dt); W=Math.max(0,W+dW*dt); if(!wolves) off++;
+      hist.push([G,Dr,W]); if(hist.length>w-40) hist.shift(); };
+    const draw=()=>{ c.clearRect(0,0,w,h); const x0=30,y0=h-20,y1=24;
+      const cols=['#5ad16a','#d9a05b','#9aa3c0'], names=["O't","Bug'u","Bo'ri"], k2=[1,2,4];
+      for(let k=0;k<3;k++){ c.strokeStyle=cols[k]; c.lineWidth=2; c.beginPath();
+        hist.forEach((v,i)=>{ const x=x0+i, y=y0-Math.min(1,v[k]*k2[k])*(y0-y1); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+        c.fillStyle=cols[k]; c.font='12px sans-serif'; c.fillText(names[k],x0+6+k*60,16); }
+      c.lineWidth=1; };
+    const loop=ts=>{ acc+=Math.min(.1,(ts-last)/1000); last=ts; while(acc>0.02){ acc-=0.02; step(); }
+      draw(); const T=document.getElementById('ecT');
+      T.innerHTML = wolves ? "Bo'rilar bor: uch tur ham o'z o'lchovida turibdi, o't yeb bitirilmaydi." :
+        off<250 ? "Bo'rilar yo'q: bug'ular tez ko'paymoqda, o't keskin kamaymoqda…" :
+        "Yangi holat: bug'ular ko'p, o't esa avvalgidan ikki barobar kam. Daraxt nihollari ham yeb bitiriladi — tizim kambag'allashdi. Bo'rilarni qaytarib ko'ring.";
+      raf=requestAnimationFrame(loop); };
+    document.getElementById('ecW').onclick=e=>{ wolves=!wolves; e.target.classList.toggle('on',wolves); e.target.textContent=wolves?"🐺 Bo'rilar bor":"🚫 Bo'rilar olib tashlandi"; if(wolves&&W<0.05) W=0.08; };
+    document.getElementById('ecR').onclick=reset;
+    reset(); raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};

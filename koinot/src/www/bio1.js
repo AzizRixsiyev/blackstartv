@@ -1,14 +1,15 @@
 // Biologiya va tibbiyot kitobi — 1-bo'lim (1–5-darslar)
 const BIO = {
-  id:'bio', title:'Biologiya va tibbiyot', short:'Biologiya', sub:'Hayot, tana va shifo', icon:'🌿', total:30,
+  id:'bio', title:'Biologiya va tibbiyot', short:'Biologiya', sub:'Hayot, tana va shifo', icon:'🌿', total:50,
   c1:'#1d5a3a', c2:'#0b2a1a', done:'done-bio', pre:'bio-',
   ayah:["وَفِي أَنفُسِكُمْ ۚ أَفَلَا تُبْصِرُونَ","«O'zlaringizda ham (oyatlar bor). Ko'rmaysizlarmi?» — Zoriyot, 21 (ma'nosi)"],
   SECTIONS:[
     {t:"I. Hayot sirri", l:[[1,"Hayot nima?","Al-Hayy"],[2,"Hujayra — hayot g'ishti","Al-Mubdi'"],[3,"DNK — hayot kitobi","Al-Muhsiy"],[4,"Oqsillar — hujayra ishchilari","Al-Vakil"],[5,"Bo'linish va o'sish","Al-Bosit"]]},
     {t:"II. O'simliklar olami", l:[[6,"Fotosintez — nurdan non","Al-Vahhob"],[7,"Urug' va unish","Al-Fattoh"],[8,"Ildiz, poya va barg","Al-Mug'niy"],[9,"Gul, meva va changlatish","Al-Vadud"]]},
-    {t:"III. Hayvonlar olami", l:[[10,"Ari va chumoli","Al-Hodiy"],[11,"Yo'l topuvchilar","Ar-Rashid"],[12,"Himoya va moslashish","Al-Muhaymin"],[13,"Muvozanat — ekotizim","Al-Muqsit"]]},
-    {t:"IV. Inson tanasi", l:[[14,"Tana — hujayralar shahri","Al-Karim"],[15,"Yurak va qon","Al-Hamid"],[16,"Nafas","Al-Muhyi"],[17,"Hazm va oziqlanish","Al-Muqit"],[18,"Suyak va mushak","Al-Matin"],[19,"Tozalovchilar: jigar va buyrak","Al-Quddus"],[20,"Miya va xotira","Al-Muhit"],[21,"Uyqu","As-Salom"],[22,"Ona qornidagi mo''jiza","Al-Musavvir"]]},
-    {t:"V. Shifo", l:[[23,"Immunitet — ichki qo'riqchi","Al-Hafiz"],[24,"Mikroblar: do'st va dushman","Al-Hakim"],[25,"Jarohatning bitishi","Al-Jabbor"],[26,"Og'riq va isitma — xabarchilar","Al-Latif"],[27,"Ibn Sino va tibbiyot","Al-Alim"],[28,"Dori va sabab","Ash-Shofiy"],[29,"Sog'lom turmush","Ar-Rauf"],[30,"Hayot va o'lim","Al-Boqiy"]]}
+    {t:"III. Hayvonlar olami", l:[[10,"Ari va chumoli","Al-Hodiy"],[11,"Yo'l topuvchilar","Ar-Rashid"],[12,"Tuya va moslashish","Al-Muhaymin"],[13,"Muvozanat — ekotizim","Al-Muqsit"]]},
+    {t:"IV. Inson tanasi", l:[[14,"Tana — hujayralar shahri","Al-Karim"],[15,"Teri — tirik libos","As-Sattor"],[16,"Suyak — tirik tayanch","Al-Matin"],[17,"Mushak va harakat","Al-Qaviy"],[18,"Yurak","Al-Qayyum"],[19,"Qon va tomirlar","Al-Hamid"],[20,"Nafas","Al-Muhyi"],[21,"Hazm","Al-Muqit"],[22,"Tozalovchilar: jigar va buyrak","Al-Quddus"],[23,"Gormonlar — kimyoviy xabarchilar","Al-Hakim"],[24,"Miya va asab","Al-Muhit"],[25,"Sezgilar","Ash-Shahid"],[26,"Ona qornidagi mo''jiza","Al-Musavvir"],[27,"Uyqu","Al-Mumit"]]},
+    {t:"V. Kasallik qanday paydo bo'ladi", l:[[28,"Immunitet — ichki qo'riqchi","Al-Hafiz"],[29,"Mikroblar: do'st va dushman","Al-Adl"],[30,"Yuqumli kasalliklar va vaksina","Al-Mu'min"],[31,"Yallig'lanish va isitma","Al-Latif"],[32,"Og'riq — xabarchi","Ar-Rahim"],[33,"Yurak-qon tomir kasalliklari","Al-Hasib"],[34,"Qandli diabet","Ar-Raqib"],[35,"Saraton","Al-Qohir"],[36,"Allergiya va autoimmun kasalliklar","Al-Hakam"],[37,"Irsiy kasalliklar","As-Sabur"],[38,"Ruhiy salomatlik","As-Salom"],[39,"Qarish","Al-Boqiy"]]},
+    {t:"VI. Shifo va tibbiyot", l:[[40,"Ibn Sino va tibbiyot tarixi","Al-Alim"],[41,"Tashxis: tahlillarni o'qish","Al-Xabir"],[42,"Tanaga ichidan qarash: rentgen, UZI, MRT","Al-Basir"],[43,"Dorilar qanday ishlaydi","Ash-Shofiy"],[44,"Antibiotiklar va qarshilik","Al-Muqtadir"],[45,"Jarrohlik va jarohatning bitishi","Al-Jabbor"],[46,"Birinchi yordam","Al-Mujib"],[47,"Ovqatlanish","Ar-Razzoq"],[48,"Harakat va ro'za","Ar-Rauf"],[49,"Haqiqiy davo va xurofot","Al-Haqq"],[50,"Hayot va o'lim","Al-Bois"]]}
   ],
   NAMES:{
     1:["الْحَيُّ","Al-Hayy","Abadiy Tirik: hayoti hech kimdan olinmagan, hech qachon tugamaydi va har bir tirikka hayot beruvchi"],
