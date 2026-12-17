@@ -687,7 +687,7 @@ async function grabNow() {
 function prefillFromOld() {
   var o = oldRouter(); if (!o || Date.now() - o.time > 30 * 86400000) return false;
   $('zSn').value = snToLabel(o.sn); snPreview(); $('zReg').value = o.reg || '';
-  if (o.user) $('zUser').value = o.user; $('zPass').value = o.pass || PPP_DEFAULT;
+  if (o.user) $('zUser').value = o.user; $('zPass').value = realVal(o.pass) || PPP_DEFAULT; $('zPass').type = 'text';
   if (o.vlan) $('zVlan').value = o.vlan; if (o.mru) $('zMru').value = o.mru; if (/^[0-7]$/.test(o.pri)) $('zPri').value = o.pri;
   if (o.bind && /SSID/.test(o.bind)) BINDS.forEach(function (b) { $('zB_' + b).checked = o.bind.split(',').indexOf(b) >= 0; });
   $('zSsid').value = o.pass24 ? (o.ssid24 || '') : ''; $('zWpass').value = o.pass24 || ''; $('zSsid5').value = o.pass5 ? (o.ssid5 || '') : ''; $('zWpass5').value = o.pass5 || '';
@@ -997,6 +997,7 @@ function wizReview() {
   if (wan.err) return msg('mWiz1', 'e', wan.err);
   if (ssid || wpass) { var e = wifiValid(ssid, wpass); if (e) return msg('mWiz1', 'e', '2.4 GHz: ' + e); }
   if (ssid5 || ($('zWpass5').value && !$('zSame').checked)) { var e5 = wifiValid(ssid5, wpass5); if (e5) return msg('mWiz1', 'e', '5 GHz: ' + e5); }
+  if (!realVal(wan.pass)) { wan.pass = PPP_DEFAULT; $('zPass').value = PPP_DEFAULT; }
   wiz = { sameSn: sameSn, sn: sn, reg: $('zReg').value.trim(), wan: wan, ssid: ssid, wpass: wpass, ssid5: ssid5, wpass5: wpass5 };
   $('wizSum').innerHTML =
     '<div>SN: <b>' + snToLabel(sn) + '</b> (' + sn + ')' + (sameSn ? ' — <span style="color:var(--ok,#5c5)">bu routerda allaqachon shu SN, o\'zgarmaydi</span>' : (window.__noSn ? ' — <span style="color:#e55">bu routerda SN yozilmaydi (buziladi). Provayderga ' + snToLabel(snInfo) + ' ni ro\'yxatdan o\'tkazishni so\'rang</span>' : '')) + '</div>' +
@@ -1038,7 +1039,7 @@ async function openInet() {
 
 function inetFromOld() {
   var o = oldRouter(); if (!o) return;
-  if (o.user) $('iUser').value = o.user; $('iPass').value = o.pass || PPP_DEFAULT;
+  if (o.user) $('iUser').value = o.user; $('iPass').value = realVal(o.pass) || PPP_DEFAULT; $('iPass').type = 'text';
   if (o.vlan) $('iVlan').value = o.vlan; if (o.mru) $('iMru').value = o.mru; if (/^[0-7]$/.test(o.pri || '')) $('iPri').value = o.pri;
   if (o.bind && /SSID/.test(o.bind)) BINDS.forEach(function (b) { $('iB_' + b).checked = o.bind.split(',').indexOf(b) >= 0; });
   msg('mInet', 's', '✓ Eski router' + (o.model ? ' (Huawei ' + esc(o.model) + ')' : '') + " ma'lumotlari qo'yildi. Tekshirib, «Saqlash»ni bosing." + (o.pass ? '' : "<br>Internet paroli odatdagidek <b>12345678</b> qo'yildi — boshqacha bo'lsa, o'zgartiring."));
@@ -1060,7 +1061,7 @@ async function createWan(c) {
   var tok = pageToken(page.text || '') || await randToken();
   var b = 'GROUP_a_y.Enable=1&GROUP_a_y.X_HW_IPv4Enable=1&GROUP_a_y.X_HW_IPv6Enable=0&GROUP_a_y.X_HW_IPv6MultiCastVLAN=-1&GROUP_a_y.X_HW_SERVICELIST=INTERNET&GROUP_a_y.X_HW_ExServiceList=' +
     '&GROUP_a_y.X_HW_VLAN=' + c.vlan + '&GROUP_a_y.X_HW_PRI=' + c.pri + '&GROUP_a_y.X_HW_PriPolicy=Specified&GROUP_a_y.X_HW_DefaultPri=0&GROUP_a_y.ConnectionType=IP_Routed' +
-    '&GROUP_a_y.X_HW_MultiCastVLAN=4294967295&GROUP_a_y.NATEnabled=1&GROUP_a_y.X_HW_NatType=0&GROUP_a_y.Username=' + enc(c.user) + '&GROUP_a_y.Password=' + enc(c.pass) +
+    '&GROUP_a_y.X_HW_MultiCastVLAN=4294967295&GROUP_a_y.NATEnabled=1&GROUP_a_y.X_HW_NatType=0&GROUP_a_y.Username=' + enc(c.user) + '&GROUP_a_y.Password=' + enc(realVal(c.pass) || PPP_DEFAULT) +
     '&GROUP_a_y.X_HW_LcpEchoReqCheck=0&GROUP_a_y.ConnectionTrigger=AlwaysOn&GROUP_a_y.DNSEnabled=1&GROUP_a_y.MaxMRUSize=' + c.mru + '&GROUP_a_y.DNSOverrideAllowed=0&GROUP_a_y.DNSServers=' +
     '&GROUP_a_y.X_HW_BindPhyPortInfo=' + enc(c.bind) + '&x.X_HW_Token=' + tok;
   // Zavod holatidagi routerda birinchi sozlash ustasi tugatilmagan bo'lsa (ConfigFlag 0#…), WAN qo'shish rad etiladi — ustani o'tkazib yuboramiz
@@ -1637,6 +1638,7 @@ async function runCheck() {
     if (w && w.bind) { if (/SSID/.test(w.bind)) put('ok', "Wi‑Fi'ga internet", 'berilgan'); else put('bad', "Wi‑Fi'ga internet", "Internet faqat kabelga berilgan — «Internet sozlamalari»da Wi‑Fi 2.4G va 5G ni belgilang."); }
     var n = await netCheckJ();
     if (n.ok) put('ok', 'Internetga chiqish', 'ishlayapti (' + n.ms + ' ms)');
+    else if (w && w.status === 'Connected' && /^10\./.test(w.ip || '')) put('bad', 'Internetga chiqish', "Provayder cheklagan (IP " + esc(w.ip) + "). Sabab: internet paroli noto'g'ri yoki eski router hali yoqilgan. Eski routerni tokdan uzing, «Internet sozlamalari»da parolni tekshiring (odatda 12345678), bo'lmasa 1084.");
     else if (w && w.status === 'Connected') put('bad', 'Internetga chiqish', n.dns === false ? 'Saytlar ochilmayapti (DNS ishlamayapti). Routerni qayta yoqib ko\'ring; bo\'lmasa provayderga qo\'ng\'iroq qiling.' : "Internet ulangan, lekin saytlar ochilmayapti — provayder tomonida muammo bo'lishi mumkin.");
     else put('warn', 'Internetga chiqish', "yo'q");
   } catch (e) {}

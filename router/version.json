@@ -1,6 +1,6 @@
 {
- "versionCode": 46,
- "versionName": "0.46",
- "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.46.apk",
- "notes": "SN yozish taqiqi olib tashlandi"
+ "versionCode": 47,
+ "versionName": "0.47",
+ "apk": "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/router/RouterYordamchi-0.47.apk",
+ "notes": "Ko'chirishda internet paroli ko'rinmasa — 12345678 yoziladi; IP 10.x bo'lsa sababi ko'rsatiladi"
 }
