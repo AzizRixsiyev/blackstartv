@@ -717,3 +717,146 @@ SIMS.sleep = {
     S.oninput=draw; draw();
   }
 };
+
+// ---------- B28: Immun javob ----------
+SIMS.immune = {
+  title:"Tajriba: birinchi va ikkinchi yuqtirish",
+  html:`<canvas class="simcv" id="imCv" style="height:220px"></canvas>
+    <div class="simbtns" id="imP"><button data-m="1" class="on">1-marta yuqtirish</button><button data-m="2">2-marta (xotira bor)</button></div>
+    <div class="simread" id="imR"></div>`,
+  init(){
+    const cv=document.getElementById('imCv'); let {c,w,h}=setupCanvas(cv);
+    const run=m=>{ const delay=m==1?6:1.5, out=[]; let B=1, A=0;
+      for(let d=0;d<=14;d+=0.05){ A = d<delay?0:Math.min(1,(d-delay)/(m==1?3:1)); const g=1.4-4*A; B=Math.max(0.0001,B*Math.exp(g*0.05)); out.push([d,B,A]); } return out; };
+    const draw=m=>{ const D=run(m); c.clearRect(0,0,w,h); const x0=36,x1=w-10,y0=h-24,y1=14, X=d=>x0+d/14*(x1-x0), Y=b=>y0-Math.min(1,Math.log10(b+1)/5)*(y0-y1);
+      c.fillStyle='rgba(224,96,90,.12)'; c.fillRect(x0,Y(1000),x1-x0,Y(1)-Y(1000)<0?0:y0-Y(1000)); 
+      c.strokeStyle='#e0605a'; c.setLineDash([4,4]); c.beginPath(); c.moveTo(x0,Y(1000)); c.lineTo(x1,Y(1000)); c.stroke(); c.setLineDash([]);
+      c.fillStyle=cssVar('--muted'); c.font='10px sans-serif'; c.fillText('kasallik belgilari chegarasi',x0+4,Y(1000)-4);
+      for(let d=0;d<=14;d+=2) c.fillText(d+'-kun',X(d)-12,h-8);
+      c.strokeStyle='#e0a03a'; c.lineWidth=2; c.beginPath(); D.forEach((p,i)=>{ i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])); }); c.stroke();
+      c.strokeStyle='#4a8cff'; c.beginPath(); D.forEach((p,i)=>{ const y=y0-p[2]*(y0-y1)*0.9; i?c.lineTo(X(p[0]),y):c.moveTo(X(p[0]),y); }); c.stroke(); c.lineWidth=1;
+      c.fillStyle='#e0a03a'; c.fillText('mikroblar soni',x0+4,y1+8); c.fillStyle='#4a8cff'; c.fillText('immun javob',x0+90,y1+8);
+      const peak=Math.max(...D.map(p=>p[1]));
+      document.getElementById('imR').innerHTML = m==1 ? `Birinchi uchrashuv: immun tizimi bir haftacha «o'rganadi». Mikroblar shu vaqtda ko'payib, belgilar chegarasidan oshadi — odam kasal bo'ladi. Keyin antitelalar ularni yengadi va xotira qoladi.` :
+        `Ikkinchi uchrashuv: xotira hujayralari bir-ikki kunda javob beradi. Mikroblar chegaraga yetmaydi — odam ko'pincha kasal bo'lganini sezmaydi ham. Vaksina aynan shu holatni yaratadi.`; };
+    document.querySelectorAll('#imP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#imP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); draw(+b.dataset.m); });
+    draw(1);
+  }
+};
+
+// ---------- B29: Zemmelveys ----------
+SIMS.semmel = {
+  title:"Tajriba: Vena shifoxonasi, 1846–1848",
+  html:`<canvas class="simcv" id="smCv" style="height:220px"></canvas>
+    <div class="simbtns" id="smP"><button data-y="0" class="on">1846 (qo'l yuvishdan oldin)</button><button data-y="1">1848 (qo'l yuvishdan keyin)</button></div>
+    <div class="simread" id="smR"></div>`,
+  init(){
+    const cv=document.getElementById('smCv'); let {c,w,h}=setupCanvas(cv);
+    const V=[[11.4,2.7],[1.3,1.3]];
+    const draw=y=>{ c.clearRect(0,0,w,h); const base=h-30, sc=(h-60)/12, bw=Math.min(90,w*0.22);
+      [['Shifokorlar bo\'limi',V[y][0],'#e0605a'],['Doyalar bo\'limi',V[y][1],'#4a8cff']].forEach(([n,v,col],i)=>{ const x=w*(0.3+i*0.4)-bw/2;
+        c.fillStyle=col; c.fillRect(x,base-v*sc,bw,v*sc); c.fillStyle=cssVar('--text'); c.font='bold 14px sans-serif'; c.textAlign='center'; c.fillText(v.toString().replace('.',',')+'%',x+bw/2,base-v*sc-6);
+        c.font='11px sans-serif'; c.fillStyle=cssVar('--muted'); c.fillText(n,x+bw/2,base+16); });
+      c.textAlign='left';
+      document.getElementById('smR').innerHTML = y==0 ? "Shifokorlar murda yorishdan to'g'ri tug'ruqqa kelardi. Ularning bo'limida onalarning <b>11,4%</b> i (har to'qqiz onadan biri) tug'ruq isitmasidan vafot etgan, doyalar bo'limida esa 2,7%." :
+        "1847-yil mayidan qo'llar xlorli suvda yuvila boshlandi. 1848-yilga kelib shifokorlar bo'limida o'lim <b>1,3%</b> ga tushdi. (Raqamlar Zemmelveys ma'lumotlari asosida, yaxlitlangan.)"; };
+    document.querySelectorAll('#smP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#smP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); draw(+b.dataset.y); });
+    draw(0);
+  }
+};
+
+// ---------- B30: Jamoa immuniteti ----------
+SIMS.herd = {
+  title:"Tajriba: emlanganlar ulushi va kasallik tarqalishi",
+  html:`<canvas class="simcv" id="hdCv" style="height:260px"></canvas>
+    <label class="simlbl">Emlanganlar: <b id="hdL">50%</b></label><input type="range" id="hdS" min="0" max="98" value="50" step="2" style="width:100%">
+    <div class="simbtns"><button id="hdGo">▶ Kasallikni boshlash</button></div>
+    <div class="simread" id="hdR">Kulrang — himoyasiz, ko'k — emlangan. Bitta bemor (qizil) jamoaga kiradi.</div>`,
+  init(){
+    const cv=document.getElementById('hdCv'); let {c,w,h}=setupCanvas(cv); const N=20, M=12, S=document.getElementById('hdS');
+    let g=[], raf=0, t=0, run=false, last=0;
+    const setup=()=>{ g=[]; const v=+S.value/100; for(let i=0;i<N*M;i++) g.push(Math.random()<v?'v':'s'); g[Math.floor(N*M/2)+N/2]='i'; draw(); document.getElementById('hdL').textContent=S.value+'%'; };
+    const draw=()=>{ c.clearRect(0,0,w,h); const cw=w/N, ch=h/M, r=Math.min(cw,ch)*0.32;
+      g.forEach((s,i)=>{ const x=(i%N+0.5)*cw, y=(Math.floor(i/N)+0.5)*ch; c.fillStyle={s:'#7d8597',v:'#4a8cff',i:'#e0605a',r:'#e8c547'}[s]; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }); };
+    const step=()=>{ const nx=g.slice(); let any=false;
+      g.forEach((s,i)=>{ if(s!=='i') return; any=true; const x=i%N, y=Math.floor(i/N);
+        for(let k=0;k<4;k++){ const nxp=x+Math.floor(Math.random()*5)-2, nyp=y+Math.floor(Math.random()*5)-2; if(nxp<0||nyp<0||nxp>=N||nyp>=M) continue; const j=nyp*N+nxp; if(g[j]==='s') nx[j]='i'; }
+        nx[i]='r'; });
+      g=nx; return any; };
+    const loop=ts=>{ if(!run) return; if(ts-last>350){ last=ts; const any=step(); draw();
+        const sick=g.filter(s=>s==='r'||s==='i').length, sus=g.filter(s=>s!=='v').length;
+        if(!any){ run=false; document.getElementById('hdR').innerHTML=`Tarqalish to'xtadi. Kasal bo'lganlar: <b>${sick}</b> ta (himoyasizlarning ${Math.round(sick/Math.max(1,sus)*100)}%). `+(+S.value>=85?"Emlanganlar ko'p — mikrob yangi «uy» topa olmadi: jamoa immuniteti ishladi.":+S.value>=60?"Tarqalish qisman to'xtadi. Ulushni yana oshirib ko'ring.":"Emlanganlar kam — kasallik jamoa bo'ylab tarqaldi."); return; } }
+      raf=requestAnimationFrame(loop); };
+    S.oninput=()=>{ run=false; setup(); };
+    document.getElementById('hdGo').onclick=()=>{ setup(); run=true; last=0; document.getElementById('hdR').textContent="Kasallik tarqalmoqda… (sariq — kasal bo'lib tuzalganlar)"; raf=requestAnimationFrame(loop); };
+    setup(); simStop=()=>{ run=false; cancelAnimationFrame(raf); };
+  }
+};
+
+// ---------- B31: Isitma termostati ----------
+SIMS.fever = {
+  title:"Tajriba: isitma qanday boshlanib, qanday tugaydi?",
+  html:`<canvas class="simcv" id="fvCv" style="height:220px"></canvas>
+    <div class="simbtns"><button id="fvI">🦠 Infeksiya</button><button id="fvC">✅ Kasallik yengildi</button><button id="fvR">↺</button></div>
+    <div class="simread" id="fvT"></div>`,
+  init(){
+    const cv=document.getElementById('fvCv'); let {c,w,h}=setupCanvas(cv);
+    let T=37, SP=37, hist=[], raf=0, acc=0, last=performance.now();
+    const step=()=>{ const dt=0.05; T+=(SP-T)*0.6*dt; hist.push([T,SP]); if(hist.length>w-50) hist.shift(); };
+    const draw=()=>{ c.clearRect(0,0,w,h); const x0=40,y0=h-20,y1=14, Y=v=>y0-(v-36)/(41-36)*(y0-y1);
+      c.fillStyle=cssVar('--muted'); c.font='10px sans-serif'; for(const v of [36,37,38,39,40,41]) c.fillText(v+'°',8,Y(v)+3);
+      c.strokeStyle='#4a8cff'; c.setLineDash([5,4]); c.beginPath(); hist.forEach((p,i)=>{ i?c.lineTo(x0+i,Y(p[1])):c.moveTo(x0+i,Y(p[1])); }); c.stroke(); c.setLineDash([]);
+      c.strokeStyle='#e0605a'; c.lineWidth=2.5; c.beginPath(); hist.forEach((p,i)=>{ i?c.lineTo(x0+i,Y(p[0])):c.moveTo(x0+i,Y(p[0])); }); c.stroke(); c.lineWidth=1;
+      c.fillStyle='#e0605a'; c.fillText('tana harorati',x0+6,y1+6); c.fillStyle='#4a8cff'; c.fillText('miyadagi «belgilangan» harorat',x0+86,y1+6); };
+    const loop=ts=>{ acc+=Math.min(.1,(ts-last)/1000); last=ts; while(acc>0.03){ acc-=0.03; step(); } draw();
+      const d=SP-T, tx = Math.abs(d)<0.15 ? (SP>37.5?"Harorat yangi darajaga yetdi: titroq to'xtadi. Isitmada ko'p mikroblar sekin ko'payadi, immunitet tez ishlaydi.":"Harorat me'yorda.") :
+        d>0 ? "<b>Titroq!</b> Miya termostatni yuqoriga surdi va tana o'zini «sovqotgan» deb hisoblaydi: mushaklar titrab issiqlik chiqaradi, teri tomirlari torayadi." :
+        "<b>Ter!</b> Kasallik yengildi, termostat joyiga qaytdi. Tana endi «issiq»: ter chiqib, harorat pasaymoqda.";
+      document.getElementById('fvT').innerHTML=tx; raf=requestAnimationFrame(loop); };
+    document.getElementById('fvI').onclick=()=>{ SP=39.2; };
+    document.getElementById('fvC').onclick=()=>{ SP=37; };
+    document.getElementById('fvR').onclick=()=>{ T=37; SP=37; hist=[]; };
+    raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B32: Ko'chma og'riq ----------
+SIMS.referred = {
+  title:"Tajriba: a'zoni tanlang — og'rig'i qayerda sezilishi mumkin?",
+  html:`<div class="simbtns" id="rfP"><button data-k="heart" class="on">Yurak</button><button data-k="app">Ko'richak</button><button data-k="gall">O't pufagi</button><button data-k="kid">Buyrak</button></div>
+    <svg id="rfSvg" viewBox="0 0 200 300" style="width:100%;max-width:260px;display:block;margin:10px auto;background:var(--card2);border-radius:12px"></svg>
+    <div class="simread" id="rfR"></div>`,
+  init(){
+    const D={heart:{o:[[105,105,10]],p:[[118,92,16],[150,130,12],[160,160,10],[95,62,10]],t:"Yurak xuruji og'rig'i ko'krak o'rtasida siquvchi bo'lib, ko'pincha <b>chap qo'l, chap yelka, jag' yoki orqaga</b> tarqaladi. Bunday og'riqda darhol tez yordam chaqiring!"},
+      app:{o:[[84,192,8]],p:[[100,160,12],[84,195,12]],t:"Ko'richak yallig'lanishi ko'pincha <b>kindik atrofida</b> boshlanib, bir necha soatda <b>qorinning o'ng pastki qismiga</b> ko'chadi."},
+      gall:{o:[[84,140,8]],p:[[84,140,12],[62,92,12]],t:"O't pufagi og'rig'i qorinning o'ng yuqori qismida va ko'pincha <b>o'ng kurak yoki yelka</b>da sezilishi mumkin."},
+      kid:{o:[[125,160,9]],p:[[132,150,13],[118,215,12]],t:"Buyrak (masalan, tosh) og'rig'i <b>bel yon tomonida</b> boshlanib, <b>qorinning pastki qismi va chovga</b> tarqalishi mumkin."}};
+    const S=document.getElementById('rfSvg');
+    const body=`<circle cx="100" cy="38" r="22" fill="#c9a48a"/><rect x="70" y="62" width="60" height="110" rx="20" fill="#c9a48a"/><rect x="40" y="66" width="22" height="100" rx="11" fill="#c9a48a" transform="rotate(8 51 66)"/><rect x="138" y="66" width="22" height="100" rx="11" fill="#c9a48a" transform="rotate(-8 149 66)"/><rect x="74" y="168" width="22" height="110" rx="11" fill="#c9a48a"/><rect x="104" y="168" width="22" height="110" rx="11" fill="#c9a48a"/>`;
+    const show=k=>{ const d=D[k]; S.innerHTML=body+d.p.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e0605a" fill-opacity=".55"/>`).join('')+d.o.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#4a8cff" stroke-width="3"/>`).join('');
+      document.getElementById('rfR').innerHTML=`<span style="color:#4a8cff">● a'zo</span> · <span style="color:#e0605a">● og'riq sezilishi mumkin bo'lgan joy</span><br>${d.t} <span style="opacity:.7">Sxema soddalashtirilgan; tashxisni faqat shifokor qo'yadi.</span>`; };
+    document.querySelectorAll('#rfP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#rfP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(b.dataset.k); });
+    show('heart');
+  }
+};
+
+// ---------- B33: Tomir va xavf omillari ----------
+SIMS.artery = {
+  title:"Tajriba: xavf omillari tomirga qanday ta'sir qiladi? (soddalashtirilgan ko'rgazma)",
+  html:`<div class="simbtns" id="arP"><button data-k="smoke">🚬 Chekish</button><button data-k="salt">🧂 Ko'p tuz</button><button data-k="sit">🛋 Harakatsizlik</button><button data-k="sugar">🍰 Ko'p shakar, ortiqcha vazn</button><button data-k="bp">⬆ Yuqori bosim</button></div>
+    <canvas class="simcv" id="arCv" style="height:170px"></canvas>
+    <label class="simlbl">Yillar: <b id="arY">20</b></label><input type="range" id="arS" min="20" max="70" value="20" style="width:100%">
+    <div class="simread" id="arR"></div>`,
+  init(){
+    const cv=document.getElementById('arCv'); let {c,w,h}=setupCanvas(cv); const on={}; const S=document.getElementById('arS');
+    const draw=()=>{ const n=Object.values(on).filter(Boolean).length, age=+S.value; const narrow=Math.min(0.85,((age-20)/50)*(0.12+n*0.16));
+      c.clearRect(0,0,w,h); const cy=h/2, R=55;
+      c.fillStyle='#b8404a'; c.fillRect(10,cy-R,w-20,2*R); c.fillStyle='#7a1f28'; c.fillRect(10,cy-R,w-20,10); c.fillRect(10,cy+R-10,w-20,10);
+      c.fillStyle='#e8c547'; const pw=w*0.4; c.beginPath(); c.ellipse(w/2,cy-R+10,pw/2,R*narrow,0,0,Math.PI); c.fill(); c.beginPath(); c.ellipse(w/2,cy+R-10,pw/2,R*narrow*0.8,0,Math.PI,2*Math.PI); c.fill();
+      const lvl=narrow<0.2?'past':narrow<0.45?'o\'rtacha':narrow<0.7?'yuqori':'juda yuqori';
+      document.getElementById('arY').textContent=age;
+      document.getElementById('arR').innerHTML=`Tomir ${Math.round(narrow*100)}% ga toraygan, xavf darajasi: <b>${lvl}</b>. `+(n===0?"Xavf omillari yo'q bo'lsa ham, yosh bilan tomirlar biroz o'zgaradi, lekin sekin.":`Tanlangan omillar: ${n} ta. Ular bir-birini kuchaytiradi.`)+` <span style="opacity:.7">Bu haqiqiy xavf hisoblagichi emas.</span>`; };
+    document.querySelectorAll('#arP button').forEach(b=>b.onclick=()=>{ on[b.dataset.k]=!on[b.dataset.k]; b.classList.toggle('on',on[b.dataset.k]); draw(); });
+    S.oninput=draw; draw();
+  }
+};
