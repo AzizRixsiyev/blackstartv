@@ -560,3 +560,160 @@ SIMS.breath = {
     txt(); raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
   }
 };
+
+// ---------- B21: Ovqat safari ----------
+SIMS.digest = {
+  title:"Tajriba: ovqatning tanadagi safari",
+  html:`<canvas class="simcv" id="dgCv" style="height:230px"></canvas>
+    <label class="simlbl">Ovqatdan keyin o'tgan vaqt: <b id="dgT">0 soat</b></label><input type="range" id="dgS" min="0" max="48" value="0" step="0.5" style="width:100%">
+    <div class="simread" id="dgR"></div>`,
+  init(){
+    const cv=document.getElementById('dgCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('dgS');
+    const ST=[[0,0.05,"Og'iz","Tishlar maydalaydi, so'lak kraxmalni parchalay boshlaydi."],[0.05,3,"Oshqozon","Kislota mikroblarni o'ldiradi, oqsillar parchalanmoqda. Ovqat bo'tqaga aylandi."],[3,8,"Ingichka ichak","Jigar o't suyuqligini, oshqozon osti bezi fermentlarini quydi. Oziq moddalar qonga so'rilmoqda."],[8,40,"Yo'g'on ichak","Suv qayta so'rilmoqda, bakteriyalar tolalarni qayta ishlamoqda."],[40,99,"Chiqish","Hazm bo'lmagan qoldiq tanadan chiqdi. Safar tugadi."]];
+    const draw=()=>{ const t=+S.value; c.clearRect(0,0,w,h);
+      const pts=[[w*0.5,10],[w*0.5,50],[w*0.62,70],[w*0.55,95],[w*0.35,105],[w*0.65,120],[w*0.35,135],[w*0.65,150],[w*0.4,165],[w*0.2,165],[w*0.2,110],[w*0.8,110],[w*0.8,190],[w*0.5,215]];
+      c.strokeStyle='#d98a7a'; c.lineWidth=10; c.lineJoin='round'; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.stroke(); c.lineWidth=1;
+      let k=ST.findIndex(s=>t>=s[0]&&t<s[1]); if(k<0) k=4; const [a,b,nm,txt]=ST[k];
+      const frac=[0,0.08,0.3,0.65,1][k]+Math.min(1,(t-a)/(b-a||1))*([0.08,0.3,0.65,1,1][k]-[0,0.08,0.3,0.65,1][k]);
+      let L=0; const seg=[]; for(let i=1;i<pts.length;i++){ const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); seg.push(d); L+=d; }
+      let r=frac*L, i=0; while(i<seg.length-1&&r>seg[i]){ r-=seg[i]; i++; } const q=Math.min(1,r/seg[i]);
+      const x=pts[i][0]+(pts[i+1][0]-pts[i][0])*q, y=pts[i][1]+(pts[i+1][1]-pts[i][1])*q;
+      c.fillStyle='#f2c731'; c.beginPath(); c.arc(x,y,7,0,7); c.fill();
+      document.getElementById('dgT').textContent=t.toString().replace('.',',')+' soat';
+      document.getElementById('dgR').innerHTML=`<b>${nm}.</b> ${txt}`; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B22: Buyrak ----------
+SIMS.kidney = {
+  title:"Tajriba: ichgan suv va buyrak javobi",
+  html:`<div id="kdBox" style="display:flex;gap:14px;align-items:center;margin:12px 0"><div id="kdCup" style="width:70px;height:110px;border-radius:0 0 14px 14px;border:2px solid var(--line);position:relative;overflow:hidden"><div id="kdFill" style="position:absolute;bottom:0;left:0;right:0"></div></div><div id="kdTxt" style="flex:1"></div></div>
+    <label class="simlbl">Bir kunda ichilgan suyuqlik: <b id="kdL">2 litr</b></label><input type="range" id="kdS" min="0.5" max="4" value="2" step="0.25" style="width:100%">
+    <div class="simread" id="kdR"></div>`,
+  init(){
+    const S=document.getElementById('kdS');
+    const draw=()=>{ const v=+S.value, urine=Math.max(0.4,v-0.9), col = urine<0.8?'#c98a1a':urine<1.3?'#e3b23c':urine<2?'#efd77a':'#f4eec2';
+      const f=document.getElementById('kdFill'); f.style.height=Math.min(100,urine/3.2*100)+'%'; f.style.background=col;
+      document.getElementById('kdL').textContent=v.toString().replace('.',',')+' litr';
+      document.getElementById('kdTxt').innerHTML=`Filtrlangan: <b>≈ 180 l</b><br>Qayta so'rilgan: <b>≈ ${(180-urine).toFixed(1).replace('.',',')} l</b><br>Siydik: <b>≈ ${urine.toFixed(1).replace('.',',')} l</b>`;
+      document.getElementById('kdR').innerHTML = urine<0.8 ? "Suv kam: buyrak suvni tejayapti, siydik quyuq va to'q rangli. Tana chanqoq signalini bermoqda." :
+        urine<2 ? "Me'yor: siydik och sariq rangda. Buyrak suv va tuz muvozanatini ushlab turibdi." :
+        "Ko'p suv: buyrak ortiqchasini chiqarib, siydikni suyultirdi. (Raqamlar soddalashtirilgan; ter va nafas bilan ham suv chiqadi.)"; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B23: Qon qandi ----------
+SIMS.glucose = {
+  title:"Tajriba: ovqatdan keyin qon qandi va insulin",
+  html:`<canvas class="simcv" id="glCv" style="height:220px"></canvas>
+    <div class="simbtns"><button id="glEat">🍞 Ovqat yeyish</button><button id="glDb">💉 Insulin ishlaydi</button><button id="glR">↺</button></div>
+    <div class="simread" id="glT"></div>`,
+  init(){
+    const cv=document.getElementById('glCv'); let {c,w,h}=setupCanvas(cv);
+    let G,I,gut,ok,hist,raf=0,acc=0,last=performance.now();
+    const reset=()=>{ G=5; I=1; gut=0; hist=[]; };
+    ok=true; reset();
+    const step=()=>{ const dt=0.05; const absorb=gut*0.25; gut-=absorb*dt*1.0;
+      const target=ok?1+Math.max(0,(G-5))*1.6:0.15; I+=(target-I)*dt*0.9;
+      G+= (absorb*dt*1.2) - (G>3?(I*0.09*(G-3.5))*dt:0) - (ok?0:0.004*dt*G) + (G<4.2? (4.6-G)*0.2*dt:0);
+      hist.push([G,I]); if(hist.length>w-50) hist.shift(); };
+    const draw=()=>{ c.clearRect(0,0,w,h); const x0=36,y0=h-20,y1=12, gy=v=>y0-(v/16)*(y0-y1);
+      c.fillStyle='rgba(63,182,122,.15)'; c.fillRect(x0,gy(5.5),w-x0,gy(3.9)-gy(5.5));
+      c.fillStyle=cssVar('--muted'); c.font='10px sans-serif'; for(const v of [4,8,12,16]) c.fillText(v,8,gy(v)+3);
+      c.fillText('mmol/l',4,y1+2);
+      c.strokeStyle='#e0605a'; c.lineWidth=2; c.beginPath(); hist.forEach((v,i)=>{ const y=gy(v[0]); i?c.lineTo(x0+i,y):c.moveTo(x0+i,y); }); c.stroke();
+      c.strokeStyle='#4a8cff'; c.beginPath(); hist.forEach((v,i)=>{ const y=y0-(v[1]/10)*(y0-y1); i?c.lineTo(x0+i,y):c.moveTo(x0+i,y); }); c.stroke(); c.lineWidth=1;
+      c.fillStyle='#e0605a'; c.fillText('qon qandi',x0+8,y1+12); c.fillStyle='#4a8cff'; c.fillText('insulin',x0+70,y1+12); c.fillStyle='#3fb67a'; c.fillText('me\'yor oralig\'i',x0+120,y1+12); };
+    const loop=ts=>{ acc+=Math.min(.1,(ts-last)/1000); last=ts; while(acc>0.03){ acc-=0.03; step(); } draw();
+      document.getElementById('glT').innerHTML = !ok ? (G>9?"<b>Insulin ishlamayapti:</b> qand hujayralarga kira olmayapti va qonda to'planmoqda — qandli diabetning mohiyati shu.":"Insulin o'chirildi. Endi ovqat yeb ko'ring.") :
+        (G>7?"Ovqatdan keyin qand ko'tarildi — oshqozon osti bezi insulin chiqarmoqda (ko'k chiziq).":"Qand me'yor oralig'ida. Insulin uni hujayralarga joylab, muvozanatni tikladi.");
+      raf=requestAnimationFrame(loop); };
+    document.getElementById('glEat').onclick=()=>{ gut+=12; };
+    document.getElementById('glDb').onclick=e=>{ ok=!ok; e.target.textContent=ok?'💉 Insulin ishlaydi':'⛔ Insulin ishlamaydi'; e.target.classList.toggle('on',!ok); };
+    document.getElementById('glR').onclick=()=>{ reset(); };
+    raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B24: Xotira ----------
+SIMS.memory = {
+  title:"Tajriba: qisqa muddatli xotirangizni sinang",
+  html:`<div id="mmShow" style="font-size:2rem;letter-spacing:6px;text-align:center;min-height:56px;margin:12px 0;font-family:monospace"></div>
+    <input id="mmIn" inputmode="numeric" autocomplete="off" placeholder="Raqamlarni shu yerga yozing" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:1.1rem;display:none">
+    <div class="simbtns" style="margin-top:8px"><button id="mmGo">▶ Boshlash</button><button id="mmOk" style="display:none">✓ Tekshirish</button></div>
+    <div class="simread" id="mmR">Ekranda raqamlar 3 soniya ko'rinadi. Keyin ularni yozing. Har to'g'ri javobda raqam bittaga ko'payadi.</div>`,
+  init(){
+    let n=4, cur='', tm=null; const Sh=document.getElementById('mmShow'), In=document.getElementById('mmIn'), Go=document.getElementById('mmGo'), Ok=document.getElementById('mmOk'), R=document.getElementById('mmR');
+    const start=()=>{ cur=Array.from({length:n},()=>Math.floor(Math.random()*10)).join(''); Sh.textContent=cur; In.style.display='none'; Ok.style.display='none'; Go.style.display='none';
+      tm=setTimeout(()=>{ Sh.textContent='• '.repeat(n).trim(); In.value=''; In.style.display='block'; Ok.style.display='block'; In.focus(); }, 3000); };
+    Go.onclick=start;
+    Ok.onclick=()=>{ const good=In.value.replace(/\D/g,'')===cur; Sh.textContent=cur;
+      if(good){ R.innerHTML=`✅ To'g'ri! <b>${n}</b> ta raqamni esladingiz. Endi ${n+1} ta.`; n++; } else { R.innerHTML=`Natija: <b>${n-1}</b> ta raqam. Ko'pchilik odamlar bir qarashda 5–9 ta raqamni eslab qoladi. Raqamlarni guruhlab (masalan, 3-3-2) eslab ko'ring — miya guruhlarni osonroq saqlaydi.`; n=4; }
+      In.style.display='none'; Ok.style.display='none'; Go.style.display='block'; Go.textContent='▶ Keyingisi'; };
+    simStop=()=>clearTimeout(tm);
+  }
+};
+
+// ---------- B25: Illyuziya ----------
+SIMS.illusion = {
+  title:"Tajriba: qaysi chiziq uzunroq?",
+  html:`<svg id="ilSvg" viewBox="0 0 320 180" style="width:100%;display:block;background:var(--card2);border-radius:12px;margin:10px 0"></svg>
+    <div class="simbtns"><button id="ilA">Yuqoridagi uzun</button><button id="ilB">Pastdagi uzun</button><button id="ilC">Teng</button></div>
+    <div class="simread" id="ilR">Ikki gorizontal chiziqni solishtiring va javob bering.</div>`,
+  init(){
+    const S=document.getElementById('ilSvg'); let show=false;
+    const draw=()=>{ const L=60,Rr=260, st='stroke="#f1d48c" stroke-width="4" stroke-linecap="round"';
+      let s=`<line x1="${L}" y1="55" x2="${Rr}" y2="55" ${st}/><line x1="${L}" y1="55" x2="${L+22}" y2="35" ${st}/><line x1="${L}" y1="55" x2="${L+22}" y2="75" ${st}/><line x1="${Rr}" y1="55" x2="${Rr-22}" y2="35" ${st}/><line x1="${Rr}" y1="55" x2="${Rr-22}" y2="75" ${st}/>`;
+      s+=`<line x1="${L}" y1="135" x2="${Rr}" y2="135" ${st}/><line x1="${L}" y1="135" x2="${L-22}" y2="115" ${st}/><line x1="${L}" y1="135" x2="${L-22}" y2="155" ${st}/><line x1="${Rr}" y1="135" x2="${Rr+22}" y2="115" ${st}/><line x1="${Rr}" y1="135" x2="${Rr+22}" y2="155" ${st}/>`;
+      if(show) s+=`<line x1="${L}" y1="20" x2="${L}" y2="170" stroke="#e0605a" stroke-dasharray="4 4"/><line x1="${Rr}" y1="20" x2="${Rr}" y2="170" stroke="#e0605a" stroke-dasharray="4 4"/>`;
+      S.innerHTML=s; };
+    const ans=k=>{ show=true; draw(); document.getElementById('ilR').innerHTML=(k==='C'?"✅ To'g'ri! ":"Ko'pchilik shunday deydi, lekin… ")+"Ikkala chiziq <b>aynan bir xil</b> uzunlikda (qizil chiziqlar bilan tekshiring). Uchlaridagi «qanotlar» miyani chalg'itadi: u chiziqlarni uzoq-yaqinlik belgisi deb talqin qiladi. Bu Myuller-Layer illyuziyasi (1889)."; };
+    document.getElementById('ilA').onclick=()=>ans('A'); document.getElementById('ilB').onclick=()=>ans('B'); document.getElementById('ilC').onclick=()=>ans('C');
+    draw();
+  }
+};
+
+// ---------- B26: Homila ----------
+SIMS.fetus = {
+  title:"Tajriba: haftama-hafta o'sish",
+  html:`<div id="ftV" style="text-align:center;margin:12px 0"><div id="ftC" style="display:inline-block;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd6c9,#e8a08f);transition:all .3s"></div></div>
+    <label class="simlbl">Hafta: <b id="ftW">8</b></label><input type="range" id="ftS" min="4" max="40" value="8" style="width:100%">
+    <div class="simread" id="ftR"></div>`,
+  init(){
+    const D=[[4,"≈ 2 mm (ko'knor donidek)","","Embrion bachadon devoriga joylashdi, nerv naychasi shakllanmoqda."],[6,"≈ 5 mm (guruch donidek)","","Yurak ura boshladi — UZIda ko'rish mumkin."],[8,"≈ 1,6 sm (malinadek)","≈ 1 g","Barcha asosiy a'zolarning asosi tayyor bo'lmoqda, qo'l-oyoq kurtaklari bor."],[10,"≈ 3 sm (uzum donasidek)","≈ 4 g","Embrion davri tugadi — endi u homila. Barmoqlar ajraldi."],[12,"≈ 5–6 sm (limondek)","≈ 15 g","Reflekslar paydo bo'ldi: barmoqlarini qisadi."],[16,"≈ 11–12 sm (avokadodek)","≈ 100 g","Barmoq izlari shakllanmoqda."],[20,"≈ 25 sm (bananday, boshdan tovongacha)","≈ 300 g","Ona harakatlarini seza boshlaydi. Bola tovushlarni eshita boshlaydi."],[24,"≈ 30 sm","≈ 600 g","O'pka yetila boshladi, lekin hali o'zi nafas ololmaydi."],[28,"≈ 37 sm","≈ 1 kg","Ko'zini ochib-yumadi, uyqu va uyg'oqlik davrlari bor."],[32,"≈ 42 sm","≈ 1,7 kg","Miya juda tez o'smoqda, teri ostida yog' to'planmoqda."],[36,"≈ 47 sm","≈ 2,6 kg","O'pka deyarli tayyor."],[40,"≈ 50 sm","≈ 3,3 kg","Tug'ilishga tayyor!"]];
+    const S=document.getElementById('ftS');
+    const draw=()=>{ const wk=+S.value; let d=D[0]; for(const x of D) if(wk>=x[0]) d=x; const sz=Math.round(8+wk*4);
+      const C=document.getElementById('ftC'); C.style.width=sz+'px'; C.style.height=(sz*1.15)+'px';
+      document.getElementById('ftW').textContent=wk;
+      document.getElementById('ftR').innerHTML=`<b>${d[0]}-hafta atrofi:</b> bo'yi ${d[1]}${d[2]?', vazni '+d[2]:''}. ${d[3]}<br><span style="opacity:.7;font-size:.85em">Doira o'lchami sxematik; raqamlar o'rtacha.</span>`; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B27: Uyqu sikllari ----------
+SIMS.sleep = {
+  title:"Tajriba: tun bo'yi uyqu bosqichlari",
+  html:`<canvas class="simcv" id="slCv" style="height:200px"></canvas>
+    <label class="simlbl">Uyqu davomiyligi: <b id="slH">7,5 soat</b></label><input type="range" id="slS" min="3" max="10" value="7.5" step="0.5" style="width:100%">
+    <div class="simread" id="slR"></div>`,
+  init(){
+    const cv=document.getElementById('slCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('slS');
+    const stage=t=>{ const cyc=Math.floor(t/1.5), p=(t%1.5)/1.5, deepW=Math.max(0.05,0.45-cyc*0.1), remW=Math.min(0.4,0.1+cyc*0.07);
+      if(p<0.15) return 1; if(p<0.15+deepW) return 3; if(p<1-remW-0.08) return 2; if(p<1-remW) return 1; return 0; };
+    const draw=()=>{ const H=+S.value; c.clearRect(0,0,w,h); const x0=60,x1=w-10,y=[30,70,110,150], nm=['REM','Yengil','O\'rta','Chuqur'];
+      c.fillStyle=cssVar('--muted'); c.font='11px sans-serif'; nm.forEach((n,i)=>c.fillText(n,4,y[i]+4));
+      c.strokeStyle=cssVar('--line'); for(const yy of y){ c.beginPath(); c.moveTo(x0,yy); c.lineTo(x1,yy); c.stroke(); }
+      let rem=0, deep=0; c.lineWidth=2.5; c.beginPath();
+      for(let i=0;i<=400;i++){ const t=H*i/400, s=stage(t), xx=x0+(x1-x0)*i/400, yy=[y[0],y[1],y[2],y[3]][s]; if(s==0) rem++; if(s==3) deep++;
+        c.strokeStyle=cssVar('--gold'); i?c.lineTo(xx,yy):c.moveTo(xx,yy); }
+      c.stroke(); c.lineWidth=1;
+      for(let k=1;k<=Math.floor(H/1.5);k++){ const xx=x0+(x1-x0)*(k*1.5/H); c.strokeStyle='rgba(224,96,90,.5)'; c.setLineDash([3,3]); c.beginPath(); c.moveTo(xx,18); c.lineTo(xx,h-30); c.stroke(); c.setLineDash([]); }
+      for(let hr=0;hr<=H;hr++){ c.fillStyle=cssVar('--muted'); c.fillText(hr+'s',x0+(x1-x0)*hr/H-6,h-10); }
+      const cyc=H/1.5, full=Math.floor(cyc);
+      document.getElementById('slH').textContent=H.toString().replace('.',',')+' soat';
+      document.getElementById('slR').innerHTML=`<b>${full}</b> ta to'liq sikl${cyc%1>0.01?' va to\'liq bo\'lmagan sikl':''}. REM ≈ <b>${Math.round(rem/4)}%</b>, chuqur uyqu ≈ <b>${Math.round(deep/4)}%</b>. `+(H<7?"Kattalar uchun kam: tunning oxiridagi REM qismi ayniqsa qisqardi.":"Chuqur uyqu tunning boshida, REM oxirida ko'proq. (Sxema soddalashtirilgan.)"); };
+    S.oninput=draw; draw();
+  }
+};
