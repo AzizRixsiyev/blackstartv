@@ -142,3 +142,125 @@ SIMS.divide = {
     draw();
   }
 };
+
+// ---------- B6: Fotosintez ----------
+SIMS.photo = {
+  title:"Tajriba: nur rangi va kuchi bargga qanday ta'sir qiladi?",
+  html:`<div class="simbtns" id="phC"><button data-c="red" class="on">Qizil nur</button><button data-c="blue">Ko'k nur</button><button data-c="green">Yashil nur</button><button data-c="white">Quyosh (oq)</button></div>
+    <canvas class="simcv" id="phCv" style="height:220px"></canvas>
+    <label class="simlbl">Nur kuchi: <b id="phL">50%</b></label><input type="range" id="phS" min="0" max="100" value="50" style="width:100%">
+    <label class="simlbl">Havodagi CO₂: <b id="phK">odatdagi</b></label><input type="range" id="phCO" min="1" max="3" value="1" step="1" style="width:100%">
+    <div class="simread" id="phR"></div>`,
+  init(){
+    const cv=document.getElementById('phCv'); let {c,w,h}=setupCanvas(cv);
+    const EFF={red:1,blue:0.9,green:0.25,white:0.85}, COL={red:'#ff5a4a',blue:'#4a8cff',green:'#5ad16a',white:'#fff4c8'};
+    let col='red', bub=[], raf=0, acc=0, last=performance.now();
+    const S=document.getElementById('phS'), K=document.getElementById('phCO');
+    const rate=()=>{ const I=+S.value/100, co=+K.value; const sat=0.35*co; return EFF[col]*Math.min(I, sat)/Math.min(1,0.35*3)*1; };
+    const txt=()=>{ document.getElementById('phL').textContent=S.value+'%'; document.getElementById('phK').textContent=['','odatdagi','2 barobar','3 barobar'][+K.value];
+      const r=rate(), I=+S.value/100, lim = I>0.35*(+K.value) ? " Nur yetarli, endi <b>CO₂ yetishmayapti</b> — CO₂ ni oshirib ko'ring." : "";
+      document.getElementById('phR').innerHTML=`Kislorod chiqishi: <b>${Math.round(r*100)}</b> birlik.`+(col==='green'?" Yashil nurni barg deyarli qaytaradi, shuning uchun ish sekin.":"")+lim; };
+    const loop=ts=>{ const dt=Math.min(.05,(ts-last)/1000); last=ts; c.clearRect(0,0,w,h);
+      const I=+S.value/100; c.globalAlpha=0.15+0.5*I; c.fillStyle=COL[col];
+      for(let i=0;i<6;i++){ c.beginPath(); c.moveTo(20+i*w/6,0); c.lineTo(50+i*w/6,0); c.lineTo(w/2+10,h/2); c.lineTo(w/2-10,h/2); c.fill(); }
+      c.globalAlpha=1; c.fillStyle='#2f8f4e'; c.beginPath(); c.ellipse(w/2,h*0.62,w*0.28,h*0.2,-0.2,0,7); c.fill();
+      c.strokeStyle='#1d5a33'; c.lineWidth=2; c.beginPath(); c.moveTo(w/2-w*0.26,h*0.68); c.lineTo(w/2+w*0.26,h*0.56); c.stroke();
+      acc+=rate()*dt*12; while(acc>1){ acc--; bub.push({x:w/2+(Math.random()-.5)*w*0.4,y:h*0.6,v:30+Math.random()*30}); }
+      c.fillStyle='rgba(200,230,255,.85)'; bub=bub.filter(b=>{ b.y-=b.v*dt; c.beginPath(); c.arc(b.x,b.y,3.5,0,7); c.fill(); return b.y>-5; });
+      c.fillStyle=cssVar('--muted'); c.font='12px sans-serif'; c.fillText('O₂ pufakchalari',10,h-10);
+      raf=requestAnimationFrame(loop); };
+    document.querySelectorAll('#phC button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#phC button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); col=b.dataset.c; txt(); });
+    S.oninput=txt; K.oninput=txt; txt(); raf=requestAnimationFrame(loop);
+    simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B7: Unish ----------
+SIMS.sprout = {
+  title:"Tajriba: urug'ni undiring",
+  html:`<div class="simbtns" id="spT"><button data-k="w">💧 Suv</button><button data-k="t">🌡 Iliqlik</button><button data-k="a">💨 Havo</button></div>
+    <canvas class="simcv" id="spCv" style="height:240px"></canvas>
+    <label class="simlbl">Kun: <b id="spD">0</b></label><input type="range" id="spS" min="0" max="14" value="0" style="width:100%">
+    <div class="simbtns"><button id="spR">↻ Tuvakni yonboshlatish</button></div>
+    <div class="simread" id="spM"></div>`,
+  init(){
+    const cv=document.getElementById('spCv'); let {c,w,h}=setupCanvas(cv);
+    const on={w:false,t:false,a:true}; let tilt=false;
+    const S=document.getElementById('spS');
+    const draw=()=>{ const d=+S.value, ok=on.w&&on.t&&on.a, g=ok?Math.max(0,d-2)/12:0;
+      document.getElementById('spD').textContent=d;
+      c.clearRect(0,0,w,h); const soil=h*0.45;
+      c.fillStyle='#6b4a2b'; c.fillRect(0,soil,w,h-soil); if(on.w){ c.fillStyle='rgba(80,140,255,.18)'; c.fillRect(0,soil,w,h-soil); }
+      const sx=w/2, sy=soil+40;
+      c.fillStyle='#d9b35b'; c.beginPath(); c.ellipse(sx,sy,14,9,tilt?1.2:0,0,7); c.fill();
+      if(g>0){ c.lineCap='round';
+        const rootLen=g*(h-soil-50), shootLen=Math.min(1,g*1.2)*(soil+20);
+        c.strokeStyle='#f3ead7'; c.lineWidth=3; c.beginPath(); c.moveTo(sx,sy);
+        if(tilt){ c.quadraticCurveTo(sx+30,sy,sx+30,sy+Math.max(10,rootLen)); } else c.lineTo(sx,sy+rootLen); c.stroke();
+        c.strokeStyle='#5ad16a'; c.lineWidth=4; c.beginPath(); c.moveTo(sx,sy);
+        if(tilt){ c.quadraticCurveTo(sx-30,sy,sx-30,sy-shootLen); } else c.lineTo(sx,sy-shootLen); c.stroke();
+        if(sy-shootLen<soil-10){ const tx=tilt?sx-30:sx, ty=sy-shootLen; c.fillStyle='#5ad16a';
+          c.beginPath(); c.ellipse(tx-12,ty+4,12,5,-0.5,0,7); c.fill(); c.beginPath(); c.ellipse(tx+12,ty+4,12,5,0.5,0,7); c.fill(); } }
+      const miss=[!on.w&&'suv',!on.t&&'iliqlik',!on.a&&'havo'].filter(Boolean);
+      document.getElementById('spM').innerHTML = !ok ? `Urug' uyg'onmayapti: <b>${miss.join(', ')}</b> yetishmayapti. U kutishda davom etadi.` :
+        d<=2 ? "Urug' suv ichib bo'rtmoqda, ichida fermentlar uyg'onmoqda." :
+        g<0.4 ? "Birinchi bo'lib ildizcha chiqdi va pastga yo'l oldi."+(tilt?" Urug' yonboshlagan bo'lsa ham, ildiz pastga, poya yuqoriga buriladi.":"") :
+        "Poya yorug'likka chiqib, birinchi barglarini yozdi. Endi o'simlik o'zini fotosintez bilan boqadi."; };
+    document.querySelectorAll('#spT button').forEach(b=>{ b.classList.toggle('on',on[b.dataset.k]); b.onclick=()=>{ on[b.dataset.k]=!on[b.dataset.k]; b.classList.toggle('on',on[b.dataset.k]); draw(); }; });
+    document.getElementById('spR').onclick=()=>{ tilt=!tilt; draw(); };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B8: Nasos va daraxt ----------
+SIMS.xylem = {
+  title:"Tajriba: so'ruvchi nasos va daraxt — suvni qancha baland ko'tarish mumkin?",
+  html:`<canvas class="simcv" id="xyCv" style="height:260px"></canvas>
+    <label class="simlbl">Balandlik: <b id="xyH">5 m</b></label><input type="range" id="xyS" min="1" max="130" value="5" style="width:100%">
+    <div class="simread" id="xyR"></div>`,
+  init(){
+    const cv=document.getElementById('xyCv'); let {c,w,h}=setupCanvas(cv);
+    const S=document.getElementById('xyS');
+    const draw=()=>{ const H=+S.value, top=16, bot=h-24, sc=(bot-top)/130, y=v=>bot-v*sc;
+      c.clearRect(0,0,w,h); c.fillStyle=cssVar('--muted'); c.font='11px sans-serif';
+      for(let m=0;m<=130;m+=20){ c.fillText(m+' m',4,y(m)+4); c.strokeStyle=cssVar('--line'); c.beginPath(); c.moveTo(36,y(m)); c.lineTo(w-6,y(m)); c.stroke(); }
+      // nasos
+      const px=w*0.35, pw=14, pump=Math.min(H,10.3);
+      c.strokeStyle='#9aa3c0'; c.strokeRect(px-pw/2,y(H),pw,y(0)-y(H));
+      c.fillStyle='#4a8cff'; c.fillRect(px-pw/2+2,y(pump),pw-4,y(0)-y(pump));
+      c.fillStyle=cssVar('--text'); c.fillText('Nasos',px-16,h-6);
+      // daraxt
+      const tx=w*0.72, tree=Math.min(H,120);
+      c.fillStyle='#6b4a2b'; c.fillRect(tx-6,y(H),12,y(0)-y(H));
+      c.fillStyle='#4a8cff'; c.fillRect(tx-2,y(tree),4,y(0)-y(tree));
+      c.fillStyle='#2f8f4e'; c.beginPath(); c.arc(tx,y(H),16,0,7); c.fill();
+      c.fillStyle=cssVar('--text'); c.fillText('Daraxt',tx-18,h-6);
+      c.strokeStyle='#e0605a'; c.setLineDash([4,4]); c.beginPath(); c.moveTo(36,y(10.3)); c.lineTo(w-6,y(10.3)); c.stroke(); c.setLineDash([]);
+      document.getElementById('xyH').textContent=H+' m';
+      document.getElementById('xyR').innerHTML = H<=10 ? "Ikkalasi ham suvni yetkazdi." :
+        H<=120 ? `Nasos <b>10,3 m</b> da to'xtadi: havo bosimi bundan yuqoriga itara olmaydi (qizil chiziq). Daraxt esa suvni tepadan tortadi va <b>${H} m</b> ga yetkazdi.` :
+        "Bu balandlikda daraxt ham qiynaladi: olimlar hisobicha, eng baland daraxt chegarasi 120–130 m atrofida."; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B9: Ari ko'zi ----------
+SIMS.beeview = {
+  title:"Tajriba: gulga inson va ari ko'zi bilan qarang",
+  html:`<div class="simbtns" id="bvP"><button data-v="0" class="on">👁 Inson ko'zi</button><button data-v="1">🐝 Ari ko'zi (UB)</button></div>
+    <svg id="bvSvg" viewBox="0 0 300 300" style="width:100%;max-width:340px;display:block;margin:10px auto;background:var(--card2);border-radius:12px"></svg>
+    <div class="simread" id="bvR"></div>`,
+  init(){
+    const svg=document.getElementById('bvSvg'), R=document.getElementById('bvR');
+    const draw=v=>{ let s=`<defs><radialGradient id="uvg"><stop offset="0" stop-color="#2a1a4a"/><stop offset=".45" stop-color="#3b2a6a"/><stop offset=".46" stop-color="#d8c8ff"/><stop offset="1" stop-color="#efe6ff"/></radialGradient></defs>`;
+      for(let i=0;i<8;i++){ const a=i*45; s+=`<ellipse cx="150" cy="80" rx="32" ry="68" fill="${v?'url(#uvg)':'#f2c731'}" transform="rotate(${a} 150 150)" ${v?'':'stroke="#d9a81e"'}/>`;
+        if(v) s+=`<line x1="150" y1="40" x2="150" y2="110" stroke="#2a1a4a" stroke-width="3" transform="rotate(${a} 150 150)"/>`; }
+      s+=`<circle cx="150" cy="150" r="26" fill="${v?'#1a0f33':'#7a4a12'}"/>`;
+      if(v) s+=`<text x="150" y="292" text-anchor="middle" font-size="12" fill="#d8c8ff">markazga qarab yo'l ko'rsatkichi — shira shu yerda</text>`;
+      svg.innerHTML=s;
+      R.innerHTML = v ? "Ari ultrabinafsha nurni ko'radi. Gulbarglar ichki qismi UB nurni yutadi va ari uchun qorong'i «nishon» hosil bo'ladi: chiziqlar shirani ko'rsatadi. Bu naqsh shaklda tasvirlandi: haqiqiy naqsh har bir gulda boshqacha." :
+        "Inson ko'zi uchun gul bir tekis sariq. Hech qanday naqsh ko'rinmaydi."; };
+    document.querySelectorAll('#bvP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#bvP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); draw(+b.dataset.v); });
+    draw(0);
+  }
+};
