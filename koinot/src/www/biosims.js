@@ -860,3 +860,106 @@ SIMS.artery = {
     S.oninput=draw; draw();
   }
 };
+
+// ---------- B34: Ichimliklardagi qand ----------
+SIMS.sugar = {
+  title:"Tajriba: ichimlikdagi qand — necha choy qoshiq?",
+  html:`<div class="simbtns" id="sgP"><button data-i="0" class="on">Shirin gazli ichimlik 0,33 l</button><button data-i="1">Meva sharbati 0,25 l</button><button data-i="2">Choy, 2 qoshiq shakar</button><button data-i="3">Energetik 0,5 l</button><button data-i="4">Suv</button></div>
+    <div id="sgV" style="display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;min-height:44px"></div>
+    <div class="simread" id="sgR"></div>`,
+  init(){
+    const D=[["Shirin gazli ichimlik (0,33 l)",35],["Meva sharbati (0,25 l)",24],["Choy, 2 qoshiq shakar bilan",8],["Energetik ichimlik (0,5 l)",55],["Suv",0]];
+    const show=i=>{ const [n,g]=D[i], tsp=Math.round(g/4); document.getElementById('sgV').innerHTML=tsp?Array.from({length:tsp},()=>'<span style="font-size:28px">🥄</span>').join(''):'<span style="font-size:28px">💧</span>';
+      document.getElementById('sgR').innerHTML=`<b>${n}:</b> ≈ ${g} g qand ≈ <b>${tsp} choy qoshiq</b>. JSST tavsiyasi — kuniga 25 g (≈ 6 qoshiq) dan kam erkin qand. `+(g>25?`Bitta ichimlik tavsiyadan <b>${Math.round(g/25*100)}%</b> ni tashkil qiladi.`:g>0?"Bu chegaradan kam, lekin kun davomida boshqa shirinliklar ham qo'shiladi.":"Eng yaxshi tanlov."); };
+    document.querySelectorAll('#sgP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#sgP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(+b.dataset.i); });
+    show(0);
+  }
+};
+
+// ---------- B35: Mutatsiyalar to'planishi ----------
+SIMS.mutation = {
+  title:"Tajriba: yillar davomida mutatsiyalar to'planishi (soddalashtirilgan model)",
+  html:`<div class="simbtns" id="mtP"><button data-s="0" class="on">🚭 Chekmaydi</button><button data-s="1">🚬 Chekadi</button></div>
+    <div id="mtV" style="display:flex;gap:8px;margin:14px 0;justify-content:center"></div>
+    <label class="simlbl">Yosh: <b id="mtY">20</b></label><input type="range" id="mtS" min="20" max="80" value="20" style="width:100%">
+    <div class="simread" id="mtR"></div>`,
+  init(){ let sm=0; const S=document.getElementById('mtS');
+    const draw=()=>{ const age=+S.value, rate=sm?0.11:0.055, n=Math.min(6,Math.floor((age-20)*rate+0.5));
+      document.getElementById('mtV').innerHTML=Array.from({length:6},(_,i)=>`<div style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:${i<n?'#e0605a':'var(--card2)'};border:1px solid var(--line)">${i<n?'✗':'✓'}</div>`).join('');
+      document.getElementById('mtY').textContent=age;
+      document.getElementById('mtR').innerHTML=`Hujayra naslida himoya genlaridan <b>${n} tasi</b> buzilgan. `+(n<3?"Hujayra hali nazorat ostida.":n<5?"Xavf ortmoqda: tormozlar zaiflashdi.":"Ko'p himoya buzildi — saraton boshlanish ehtimoli yuqori.")+` ${sm?"Chekish mutatsiyalarni taxminan ikki barobar tez to'playdi (modelda).":""} <span style="opacity:.7">Haqiqatda bu tasodifiy jarayon; ko'pchilik hujayralarni immunitet yo'q qiladi.</span>`; };
+    document.querySelectorAll('#mtP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#mtP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); sm=+b.dataset.s; draw(); });
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B36: Allergik reaksiya ----------
+SIMS.allergy = {
+  title:"Tajriba: allergik reaksiya qanday kechadi va qachon xavfli?",
+  html:`<div class="simbtns" id="alP"><button data-k="0" class="on">🌼 Gul changi</button><button data-k="1">🥜 Yeryong'oq (og'ir allergiya)</button><button data-k="2">🐝 Ari chaqishi</button></div>
+    <div id="alT" style="margin:12px 0"></div>`,
+  init(){
+    const D=[[["0 daq","Chang burunga tushdi, IgE antitelalar uni tanidi."],["1–5 daq","Semiz hujayralar gistamin chiqardi: aksirish, burun oqishi, ko'z qichishi."],["Soatlar","Belgilar chang bilan aloqa davom etguncha saqlanadi."],["✅","Odatda xavfli emas. Shifokor buyurgan antigistamin dorilar yordam beradi."]],
+      [["0 daq","Bir bo'lak yeryong'oq yeyildi."],["2–10 daq","Lab va tomoq qichishi, shish, toshma."],["10–30 daq","⚠ Nafas qisilishi, tovush xirillashi, bosh aylanishi — bu ANAFILAKSIYA."],["🚑","Zudlik bilan adrenalin (agar shifokor buyurgan bo'lsa) va TEZ YORDAM — 103!"]],
+      [["0 daq","Ari chaqdi."],["Daqiqalar","Ko'pchilikda faqat joyida og'riq va shish — bu odatiy."],["⚠","Agar butun tanada toshma, nafas qisilishi yoki yuz shishsa — bu og'ir allergiya."],["🚑","Bunday holatda darhol tez yordam — 103."]]];
+    const show=k=>{ document.getElementById('alT').innerHTML=D[k].map(([t,x])=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><b style="min-width:72px;color:var(--gold)">${t}</b><span>${x}</span></div>`).join('')+`<p class="tag" style="margin-top:8px">Sxema umumiy; har bir holatni shifokor baholaydi.</p>`; };
+    document.querySelectorAll('#alP button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#alP button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(+b.dataset.k); });
+    show(0);
+  }
+};
+
+// ---------- B37: Punnet kvadrati ----------
+SIMS.punnett = {
+  title:"Tajriba: ota-ona holatiga qarab farzandlar ehtimoli",
+  html:`<div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1">Ota:<div class="simbtns" id="pnF"><button data-v="AA">Sog'lom</button><button data-v="Aa" class="on">Tashuvchi</button><button data-v="aa">Kasal</button></div></div>
+    <div style="flex:1">Ona:<div class="simbtns" id="pnM"><button data-v="AA">Sog'lom</button><button data-v="Aa" class="on">Tashuvchi</button><button data-v="aa">Kasal</button></div></div></div>
+    <div id="pnG" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0;text-align:center"></div>
+    <div class="simread" id="pnR"></div>`,
+  init(){ let F='Aa', M='Aa';
+    const lab=g=>g==='AA'?['🟢','sog\'lom']:g==='aa'?['🔴','kasal']:['🟡','tashuvchi'];
+    const draw=()=>{ const kids=[]; let h=`<div></div><div><b>${M[0]}</b></div><div><b>${M[1]}</b></div>`;
+      for(const f of F){ h+=`<div><b>${f}</b></div>`; for(const m of M){ const g=[f,m].sort().join(''); kids.push(g); const [e,t]=lab(g); h+=`<div style="padding:10px;border-radius:10px;background:var(--card2)">${e}<br><small>${g} · ${t}</small></div>`; } }
+      document.getElementById('pnG').innerHTML=h;
+      const c=k=>kids.filter(x=>x===k).length*25;
+      document.getElementById('pnR').innerHTML=`Har bir farzand uchun: sog'lom <b>${c('AA')}%</b>, tashuvchi <b>${c('Aa')}%</b>, kasal <b>${c('aa')}%</b>. <span style="opacity:.75">A — sog'lom gen, a — buzilgan gen (retsessiv). Ehtimol har bir homiladorlik uchun alohida.</span>`; };
+    const bind=(id,set)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); set(b.dataset.v); draw(); });
+    bind('pnF',v=>F=v); bind('pnM',v=>M=v); draw();
+  }
+};
+
+// ---------- B38: Nafas mashqi ----------
+SIMS.breathe = {
+  title:"Mashq: sekin nafas (2–3 daqiqa)",
+  html:`<div style="display:grid;place-items:center;height:240px"><div id="brC" style="width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#7fd3a8,#2f8f4e);transition:all 1s linear;display:grid;place-items:center;color:#fff;font-weight:700"></div></div>
+    <div class="simbtns"><button id="brGo">▶ Boshlash</button><button id="brSt">■ To'xtatish</button></div>
+    <div class="simread" id="brT">Doira kattalashganda burun orqali sekin nafas oling (4 soniya), kichraygada og'iz orqali sekin chiqaring (6 soniya).</div>`,
+  init(){ const C=document.getElementById('brC'); let tm=null, ph=0, n=0;
+    const tick=()=>{ if(ph===0){ C.style.transition='all 4s ease-in-out'; C.style.width=C.style.height='200px'; C.textContent='Nafas oling'; tm=setTimeout(()=>{ph=1;tick();},4000); }
+      else { C.style.transition='all 6s ease-in-out'; C.style.width=C.style.height='90px'; C.textContent='Chiqaring'; tm=setTimeout(()=>{ph=0;n++; document.getElementById('brT').innerHTML=`Nafaslar: <b>${n}</b>. Daqiqasiga 6 nafas — yurak urishi sekinlashib, tana tinchlanadi.`; tick();},6000); } };
+    document.getElementById('brGo').onclick=()=>{ clearTimeout(tm); ph=0; tick(); };
+    document.getElementById('brSt').onclick=()=>{ clearTimeout(tm); C.style.transition='all .5s'; C.style.width=C.style.height='90px'; C.textContent=''; };
+    simStop=()=>clearTimeout(tm);
+  }
+};
+
+// ---------- B39: Qarish va harakat ----------
+SIMS.aging = {
+  title:"Tajriba: yosh bo'yicha mushak kuchi (soddalashtirilgan egri chiziq)",
+  html:`<canvas class="simcv" id="agCv" style="height:220px"></canvas>
+    <label class="simlbl">Yosh: <b id="agY">40</b></label><input type="range" id="agS" min="0" max="90" value="40" style="width:100%">
+    <div class="simread" id="agR"></div>`,
+  init(){
+    const cv=document.getElementById('agCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('agS');
+    const f=(a,act)=>{ if(a<25) return 100*Math.pow(a/25,0.8); const d=act?0.006:0.013; return 100*Math.exp(-d*(a-25)*(1+(a>60?(a-60)/60:0))); };
+    const draw=()=>{ const A=+S.value; c.clearRect(0,0,w,h); const x0=36,x1=w-10,y0=h-22,y1=12, X=a=>x0+a/90*(x1-x0), Y=v=>y0-v/100*(y0-y1);
+      c.fillStyle=cssVar('--muted'); c.font='10px sans-serif'; for(let a=0;a<=90;a+=15) c.fillText(a,X(a)-6,h-6);
+      for(const [act,col] of [[1,'#3fb67a'],[0,'#e0605a']]){ c.strokeStyle=col; c.lineWidth=2.5; c.beginPath(); for(let a=1;a<=90;a++){ const y=Y(f(a,act)); a>1?c.lineTo(X(a),y):c.moveTo(X(a),y); } c.stroke(); }
+      c.lineWidth=1; c.strokeStyle=cssVar('--gold'); c.setLineDash([4,4]); c.beginPath(); c.moveTo(X(A),y1); c.lineTo(X(A),y0); c.stroke(); c.setLineDash([]);
+      c.fillStyle='#3fb67a'; c.fillText('muntazam harakat',x0+6,y1+10); c.fillStyle='#e0605a'; c.fillText('harakatsiz',x0+120,y1+10);
+      const a=Math.round(f(A,1)), b=Math.round(f(A,0)); let eq=0; for(let x=25;x<=90;x++) if(f(x,0)<=a){ eq=x; break; }
+      document.getElementById('agY').textContent=A;
+      document.getElementById('agR').innerHTML = A<25 ? "O'sish davri: kuch yildan-yilga ortadi — «zaiflikdan kuchga»." :
+        `Harakat qiluvchi: <b>${a}%</b>, harakatsiz: <b>${b}%</b> (eng yuqori kuchga nisbatan). `+(eq&&eq<A?`Harakat qiluvchi ${A} yoshli odamning kuchi harakatsiz odamning taxminan ${eq} yoshidagi kuchiga teng.`:"")+` <span style="opacity:.7">Egri chiziqlar tushuntirish uchun soddalashtirilgan.</span>`; };
+    S.oninput=draw; draw();
+  }
+};
