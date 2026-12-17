@@ -1086,3 +1086,101 @@ SIMS.wound = {
     S.oninput=draw; draw();
   }
 };
+
+// ---------- B46: YO'R sur'ati ----------
+SIMS.cpr = {
+  title:"Tajriba: ko'krakni bosish sur'atini his qiling — tugmani ritm bilan bosing",
+  html:`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="cpB" style="flex:1;min-width:150px;height:110px;border-radius:18px;font-size:20px;font-weight:700;background:var(--card2);color:var(--text);border:2px solid var(--gold)">BOSING</button>
+    <div style="flex:1;min-width:140px;text-align:center"><div style="font-size:42px;font-weight:800" id="cpN">—</div><div style="opacity:.7">bosish/daqiqa</div></div></div>
+    <div class="simbtns" style="margin-top:10px"><button id="cpM">Metronom (110): yoqish</button></div>
+    <canvas class="simcv" id="cpCv" style="height:40px;margin-top:6px"></canvas><div class="simread" id="cpR">Ko'krakni bosish kabi tugmani tez-tez bosing (kamida 10 marta). To'g'ri sur'at: daqiqasiga 100–120.</div>`,
+  init(){
+    const T=[]; const B=document.getElementById('cpB'), N=document.getElementById('cpN'), R=document.getElementById('cpR'), M=document.getElementById('cpM');
+    const cv=document.getElementById('cpCv'); let {c,w,h}=setupCanvas(cv); let met=false, last=0, raf;
+    const tap=()=>{ const t=performance.now(); T.push(t); while(T.length>10) T.shift(); B.style.transform='scale(.94)'; setTimeout(()=>B.style.transform='',90);
+      if(T.length>=4){ const r=Math.round(60000*(T.length-1)/(T[T.length-1]-T[0])); N.textContent=r; N.style.color=r<100?'#e0a03a':r>120?'#e0605a':'#3fb67a';
+        R.innerHTML=r<100?"<b>Sekin.</b> Qon miyaga yetarli bosim bilan yetib bormaydi — tezroq bosing.":r>120?"<b>Juda tez.</b> Yurak orasida qonga to'lishga ulgurmaydi — biroz sekinroq.":"<b>To'g'ri sur'at!</b> Endi shu ritmni daqiqalab, charchamasdan ushlab turish kerak — har 2 daqiqada bosuvchini almashtiring."; } };
+    B.addEventListener('pointerdown',e=>{e.preventDefault();tap();});
+    M.onclick=()=>{ met=!met; M.textContent='Metronom (110): '+(met?"o'chirish":'yoqish'); M.classList.toggle('on',met); last=performance.now(); };
+    const loop=t=>{ c.clearRect(0,0,w,h); if(met){ const ph=((t-last)%545)/545; c.fillStyle=cssVar('--gold'); c.globalAlpha=1-ph; c.beginPath(); c.arc(w/2,h/2,6+14*(1-ph),0,7); c.fill(); c.globalAlpha=1; } raf=requestAnimationFrame(loop); };
+    raf=requestAnimationFrame(loop); simStop=()=>cancelAnimationFrame(raf);
+  }
+};
+
+// ---------- B47: Ichimliklardagi qand ----------
+SIMS.sugar = {
+  title:"Tajriba: ichimlikda qancha qand bor?",
+  html:`<div class="simbtns" id="sgP"></div><canvas class="simcv" id="sgCv" style="height:170px"></canvas><div class="simread" id="sgR"></div>`,
+  init(){
+    const D=[["Gazli ichimlik 0,5 l",53],["Energetik 0,45 l",49],["Qadoqli sharbat 0,33 l",33],["Shirin choy (2 qoshiq)",8],["Ayron / kefir",0],["Suv",0]];
+    const P=document.getElementById('sgP'); P.innerHTML=D.map((d,i)=>`<button data-i="${i}" class="${i?'':'on'}">${d[0]}</button>`).join('');
+    const cv=document.getElementById('sgCv'); let {c,w,h}=setupCanvas(cv);
+    const show=i=>{ const g=D[i][1], sp=Math.round(g/4); c.clearRect(0,0,w,h); const x0=10,x1=w-10, X=v=>x0+v/60*(x1-x0);
+      c.fillStyle='#e0a03a'; c.fillRect(x0,30,Math.max(2,X(g)-x0),36);
+      [[25,'#3fb67a',"25 g — yaxshi chegara"],[50,'#e0605a',"50 g — eng ko'pi"]].forEach(([v,col,t])=>{ c.strokeStyle=col; c.setLineDash([4,3]); c.beginPath(); c.moveTo(X(v),18); c.lineTo(X(v),80); c.stroke(); c.setLineDash([]); c.fillStyle=col; c.font='10px sans-serif'; c.fillText(t,Math.min(X(v)-40,w-110),v==25?14:94); });
+      for(let k=0;k<sp;k++){ const cx=16+(k%13)*Math.min(24,(w-20)/13), cy=118+Math.floor(k/13)*24; c.fillStyle='#f4f1e8'; c.fillRect(cx-7,cy-7,14,14); c.strokeStyle='#bbb'; c.strokeRect(cx-7,cy-7,14,14); }
+      document.getElementById('sgR').innerHTML=`<b>${D[i][0]}:</b> ≈ ${g} g qand — ${sp} choy qoshiq (kubiklar). `+(g>=50?"Bitta ichimlik kunlik eng ko'p me'yordan oshdi.":g>=25?"Bitta ichimlik kunlik yaxshi chegaradan oshdi.":g>0?"Me'yor ichida, lekin kun davomida qo'shilib boradi.":"Qo'shilgan qand yo'q.")+` <span style="opacity:.7">Raqamlar taxminiy, brendga qarab farq qiladi — yorliqqa qarang.</span>`; };
+    P.querySelectorAll('button').forEach(b=>b.onclick=()=>{ P.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); show(+b.dataset.i); });
+    show(0);
+  }
+};
+
+// ---------- B48: Ro'za va yoqilg'i ----------
+SIMS.fasting = {
+  title:"Tajriba: ovqatdan keyin soat sayin tana qaysi yoqilg'iga o'tadi?",
+  html:`<canvas class="simcv" id="fsCv" style="height:172px"></canvas><label class="simlbl">Oxirgi ovqatdan beri: <b id="fsD">0</b> soat</label><input type="range" id="fsS" min="0" max="24" value="0" style="width:100%"><div class="simread" id="fsR"></div>`,
+  init(){
+    const cv=document.getElementById('fsCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('fsS');
+    const mix=t=>{ const food=Math.max(0,1-t/4); const gly=t<2?0.1:Math.max(0.05,Math.min(0.6,0.6-(t-10)*0.04))*(t<4?t/4:1); const fat=Math.max(0.05,Math.min(0.75,0.05+t*0.035)); const ket=t<12?0:Math.min(0.25,(t-12)*0.025); const s=food+gly+fat+ket; return [food/s,gly/s,fat/s,ket/s]; };
+    const col=['#e0a03a','#d97ab0','#7fd3a8','#7ab0e0'], nm=['Ovqatdan glyukoza','Jigar glikogeni','Yog\'','Ketonlar'];
+    const draw=()=>{ const t=+S.value; c.clearRect(0,0,w,h);
+      for(let x=0;x<w-10;x++){ const tt=x/(w-10)*24, m=mix(tt); let y=120; m.forEach((v,i)=>{ c.fillStyle=col[i]; c.fillRect(5+x,y-v*110,1,v*110); y-=v*110; }); }
+      const X=5+t/24*(w-10); c.strokeStyle=cssVar('--text'); c.lineWidth=2; c.beginPath(); c.moveTo(X,6); c.lineTo(X,124); c.stroke(); c.lineWidth=1;
+      c.font='10px sans-serif'; nm.forEach((n,i)=>{ const lx=6+(i%2)*(w/2), ly=138+Math.floor(i/2)*14; c.fillStyle=col[i]; c.fillRect(lx,ly,10,10); c.fillStyle=cssVar('--muted'); c.fillText(n,lx+14,ly+9); });
+      c.fillStyle=cssVar('--muted'); [0,6,12,18,24].forEach(v=>c.fillText(v+'s',5+v/24*(w-24),132));
+      document.getElementById('fsD').textContent=t;
+      document.getElementById('fsR').innerHTML=t<4?"Ovqat hazm bo'lmoqda: asosiy yoqilg'i — ovqatdan kelgan glyukoza; ortig'i glikogen va yog' bo'lib saqlanmoqda.":t<12?"Jigar glikogeni qon qandini bir me'yorda ushlab turibdi, yog' ulushi asta oshmoqda. Ramazonda kunning katta qismi shu bosqichda.":t<18?"Glikogen kamaydi, tana ko'proq yog' yoqmoqda, jigar keton hosil qila boshladi. Hujayralarda «ichki tozalash» kuchayishi mumkin.":"Yog' va ketonlar asosiy yoqilg'iga aylanmoqda. Bunday uzoq ochlik hamma uchun ham mos emas — ayniqsa dori ichadiganlar uchun."; 
+      document.getElementById('fsR').innerHTML+=` <span style="opacity:.7">Grafik sxematik; vaqtlar odamga qarab farq qiladi.</span>`; };
+    S.oninput=draw; draw();
+  }
+};
+
+// ---------- B49: Da'voni tekshirish ----------
+SIMS.claimcheck = {
+  title:"Tajriba: da'voni baholang — ishonchlimi yoki shubhali?",
+  html:`<div id="ccQ" class="simread" style="font-size:16px;min-height:70px"></div>
+    <div class="simbtns"><button id="ccY">✅ Ishonchli</button><button id="ccN">⚠️ Shubhali</button><button id="ccNx">Keyingisi ›</button></div>
+    <div class="simread" id="ccR"></div><div class="simread" id="ccS" style="opacity:.7"></div>`,
+  init(){
+    const D=[["«Bu o't barcha kasalliklarni, hatto saratonni ham davolaydi! Shifokorlar yashiryapti!»",0,"«Hamma kasallikka davo» va «yashiryapti» — ikkita klassik aldov belgisi. Dalil yo'q, faqat hikoyalar."],
+      ["«Ko'plab nazoratli tadqiqotlarga ko'ra, chekishni tashlash yurak xurujlari xavfini kamaytiradi.»",1,"Ko'plab tadqiqotlar va tizimli sharhlar bilan tasdiqlangan — ishonchli dalil."],
+      ["«Qo'shnim shu suvni ichib, qandli diabetdan butunlay qutuldi, endi insulin kerakmas.»",0,"Bitta hikoya — eng zaif dalil. Insulinni o'zboshimchalik bilan to'xtatish hayot uchun xavfli."],
+      ["«Vaksinalar ko'plab kasalliklardan o'limni keskin kamaytirgan.»",1,"Millionlab odamdagi kuzatuv va nazoratli tadqiqotlar bilan tasdiqlangan (30-dars)."],
+      ["«Tabiiy mahsulot, shuning uchun hech qanday zarari yo'q — xohlagancha iching.»",0,"«Tabiiy» — «zararsiz» degani emas: ko'p zaharlar tabiiy; har qanday faol modda dozaga bog'liq (43-dars)."],
+      ["«Faqat bugun! 70% chegirma! Ikki kunda 10 kilo ozing!»",0,"Shoshiltirish, katta va'da, tez natija — reklama, dalil emas. Tez ozish ko'pincha suv va mushak hisobiga."],
+      ["«Antibiotiklar gripp virusiga ta'sir qilmaydi.»",1,"To'g'ri: antibiotiklar bakteriyalarga qarshi, viruslarga emas (44-dars)."]];
+    let i=0, sc=0, n=0, done=false; const Q=document.getElementById('ccQ'), R=document.getElementById('ccR'), S=document.getElementById('ccS');
+    const show=()=>{ Q.innerHTML=D[i][0]; R.innerHTML=''; done=false; S.textContent=`Natija: ${sc} / ${n}`; };
+    const ans=a=>{ if(done) return; done=true; n++; const ok=a===D[i][1]; if(ok) sc++; R.innerHTML=(ok?'<b style="color:#3fb67a">To\'g\'ri.</b> ':'<b style="color:#e0605a">Unday emas.</b> ')+D[i][2]; S.textContent=`Natija: ${sc} / ${n}`; };
+    document.getElementById('ccY').onclick=()=>ans(1); document.getElementById('ccN').onclick=()=>ans(0);
+    document.getElementById('ccNx').onclick=()=>{ i=(i+1)%D.length; show(); };
+    show();
+  }
+};
+
+// ---------- B50: Umr ko'rish davomiyligi ----------
+SIMS.lifespan = {
+  title:"Tajriba: dunyo bo'yicha o'rtacha umr ko'rish davomiyligi",
+  html:`<canvas class="simcv" id="lsCv" style="height:200px"></canvas><label class="simlbl">Yil: <b id="lsD">1800</b></label><input type="range" id="lsS" min="0" max="6" value="0" style="width:100%"><div class="simread" id="lsR"></div>`,
+  init(){
+    const D=[[1800,29,"Go'daklar o'limi juda yuqori: bolalarning taxminan uchdan biri besh yoshga yetmagan."],[1900,32,"Mikroblar nazariyasi, gigiyena va toza suv boy mamlakatlarda o'z ta'sirini ko'rsata boshladi."],[1950,46,"Antibiotiklar va vaksinalar keng tarqalmoqda."],[1970,57,"Vaksinatsiya dasturlari butun dunyoga yoyildi; 1980-yilda chechak yo'q qilindi."],[2000,66,"Go'daklar o'limi keskin kamaydi, tug'ruq xavfsizlashdi."],[2019,73,"Endi asosiy o'lim sabablari — yuqumli bo'lmagan kasalliklar: yurak, insult, saraton, diabet."],[2023,73,"Pandemiya yillaridagi pasayishdan keyin ko'rsatkich tiklandi. Eng uzoq hujjatlashtirilgan umr esa hamon 122 yil."]];
+    const cv=document.getElementById('lsCv'); let {c,w,h}=setupCanvas(cv); const S=document.getElementById('lsS');
+    const draw=()=>{ const k=+S.value; c.clearRect(0,0,w,h); const x0=30,x1=w-10,y0=h-22,y1=10, X=y=>x0+(y-1800)/(2023-1800)*(x1-x0), Y=v=>y0-v/125*(y0-y1);
+      c.strokeStyle='#e0605a'; c.setLineDash([4,3]); c.beginPath(); c.moveTo(x0,Y(122)); c.lineTo(x1,Y(122)); c.stroke(); c.setLineDash([]); c.fillStyle='#e0605a'; c.font='10px sans-serif'; c.fillText('Eng uzoq umr — 122 yil',x0+4,Y(122)+12);
+      c.fillStyle=cssVar('--muted'); [0,25,50,75,100].forEach(v=>c.fillText(v,4,Y(v)+3)); [1800,1850,1900,1950,2000].forEach(y=>c.fillText(y,X(y)-12,h-6));
+      c.strokeStyle=cssVar('--gold'); c.lineWidth=2.5; c.beginPath(); D.slice(0,k+1).forEach((d,i)=>{ i?c.lineTo(X(d[0]),Y(d[1])):c.moveTo(X(d[0]),Y(d[1])); }); c.stroke(); c.lineWidth=1;
+      D.slice(0,k+1).forEach(d=>{ c.fillStyle=cssVar('--gold'); c.beginPath(); c.arc(X(d[0]),Y(d[1]),3.5,0,7); c.fill(); });
+      document.getElementById('lsD').textContent=D[k][0]; document.getElementById('lsR').innerHTML=`<b>${D[k][0]}: ≈ ${D[k][1]} yil.</b> ${D[k][2]} <span style="opacity:.7">Our World in Data / JSST ma'lumotlari, yaxlitlangan.</span>`; };
+    S.oninput=draw; draw();
+  }
+};
