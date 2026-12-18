@@ -1,7 +1,9 @@
 #!/bin/bash
 # Koinot Kitobi APK yig'ish. Ishlatish: KS_PASS=... ./build.sh  (apk/ ichida assets/index.html bo'lishi kerak)
 set -e
-cd "$(dirname "$0")/apk"
+cd "$(dirname "$0")"
+rm -rf apk/assets/*.js apk/assets/index.html && cp -r www/. apk/assets/
+cd apk
 BT=${ANDROID_HOME:-~/android-sdk}/build-tools/34.0.0; AJ=${ANDROID_HOME:-~/android-sdk}/platforms/android-34/android.jar
 rm -rf build && mkdir -p build/res build/gen build/classes build/dex
 $BT/aapt2 compile --dir res -o build/res/res.zip
