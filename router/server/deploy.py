@@ -70,6 +70,10 @@ def smoke(base):
     s, r = http('POST', base + '/api/session', {'ip': '192.168.100.9'})
     chk('eski usta sessiyasi /api/session', s == 200 and re.fullmatch(r'\d{6}', str(r.get('code', ''))))
     if s == 200: http('POST', base + '/api/end', {'code': r['code'], 'secret': r['secret']})
+    if '/api/home/' not in open(os.path.join(HERE, 'worker.js')).read():
+        s, h = http('POST', base + '/api/home/new', {})
+        chk("uy qurilmasi yo'li olib tashlangan", s == 404)
+        return ok
     s, h = http('POST', base + '/api/home/new', {'ip': '192.168.100.7', 'name': 'sinov'})
     chk('uy qurilmasi /api/home/new', s == 200 and h.get('hid') and h.get('okey'))
     if not ok: return False
