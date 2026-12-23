@@ -86,7 +86,7 @@ L[15]={ title:"Kislota va ishqor", parts:[
   ${NM(15)}
   <p>Oisha onamiz (roziyallohu anho) Qadr kechasini topsa, nima deb duo qilishni so'raganda, Payg'ambarimiz (sollallohu alayhi vasallam) shunday o'rgatganlar:</p>
   ${AR("اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي")}
-  <p><b>Ma'nosi:</b> Allohim, Sen afv etuvchisan, afvni yaxshi ko'rasan, meni ham afv et. <span class="src">— Termiziy, 3513</span></p>
+  <p><b>Ma'nosi:</b> Allohim, Sen afv etuvchisan, afvni yaxshi ko'rasan, meni ham afv et. <span class="src">— Ibn Moja, 3850</span></p>
   <p>Bugun kimningdir o'tkir so'ziga bir tomchi yumshoq javob qo'shib ko'ring va «rang» qanday o'zgarishini kuzating.</p>`}
  ],
  quiz:[
@@ -323,7 +323,7 @@ Object.assign(BIB,{
 KIM.BIBKEYS.push('crcSol','sorensen','jobirK','bunsen','orol','snow','whoWater','agre','guyton','ocean','ors');
 Object.assign(KIM.SOURCES,{
  14:[["quran","Zumar, 21; A'rof, 156"],["crcSol"],["brown"]],
- 15:[["quran","Fussilat, 34"],["hadisuz","Termiziy 3513"],["jobirK"],["atkins"]],
+ 15:[["quran","Fussilat, 34"],["hadisuz","Ibn Moja 3850; Termiziy 3513"],["jobirK"],["atkins"]],
  16:[["quran","Taloq, 3"],["muslim","179-hadis"],["sorensen"],["guyton"]],
  17:[["quran","Nahl, 13"],["hadisuz","Abu Dovud 1495"],["bunsen"],["orol"],["brown"]],
  18:[["quran","Ra'd, 17"],["bukhari","201-hadis"],["muslim","1015-hadis"],["snow"],["whoWater"],["agre"]],

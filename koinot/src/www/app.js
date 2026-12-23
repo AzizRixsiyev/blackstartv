@@ -1,5 +1,5 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=29, APP_VERSION_NAME='0.29';
+const APP_VERSION=30, APP_VERSION_NAME='0.30';
 const AUDIO_BASE='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/audio/';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
