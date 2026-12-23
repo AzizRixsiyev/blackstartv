@@ -7,6 +7,5 @@ const BOOK_FIZ = {
   SECTIONS, LESSONS, EXTRAS, NAMES, PLUS, KEY, SECSUM, AUDIO, SOURCES
 };
 const SOON = [
-  {title:'Geografiya', icon:'🌍', c1:'#1b4a5a', c2:'#0b222a'},
-  {title:'Astronomiya', icon:'🔭', c1:'#3b1b5a', c2:'#1a0b2a'}
+  {title:'Geografiya', icon:'🌍', c1:'#1b4a5a', c2:'#0b222a'}
 ];

@@ -1,11 +1,11 @@
 // Koinot Kitobi — ilova mantig'i
-const APP_VERSION=32, APP_VERSION_NAME='0.32';
+const APP_VERSION=33, APP_VERSION_NAME='0.33';
 const AUDIO_BASE='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/audio/';
 const UPDATE_URL='https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/koinot/version.json';
 const NATIVE = window.Android || null;
 // ---------- Javon: kitoblar ----------
 let BK=null;            // hozir ochiq kitob
-function BOOKLIST(){ return [BOOK_FIZ, BIO, KIM]; }
+function BOOKLIST(){ return [BOOK_FIZ, BIO, KIM, AST]; }
 function bookById(id){ return BOOKLIST().find(b=>b.id===id); }
 
 const store = {
@@ -236,7 +236,8 @@ function showSources(){
     ["Zamonaviy ilmiy ma'lumotlar", ['codata','bipm','nasa','voyager','maven','planck','usgs','rees','tables','anatomy']],
     ["Jahon tajribasi", ['iium']],
     ["Biologiya va tibbiyot", BIO.BIBKEYS],
-    ["Kimyo", KIM.BIBKEYS]
+    ["Kimyo", KIM.BIBKEYS],
+    ["Astronomiya", AST.BIBKEYS]
   ];
   let h=`<section class="hero" style="padding-top:22px"><h1>Manbalar</h1><p>Darslar tayyorlanishida foydalanilgan kitoblar va manbalar</p></section>`;
   for(const [t,ks] of groups){ h+=`<div class="part srcpart"><h3>${t}</h3><ol class="srclist">${ks.map(k=>`<li>${BIB[k]}</li>`).join('')}</ol></div>`; }
@@ -379,7 +380,7 @@ function showGloss(){
    <div class="part"><input id="glq" class="glq" placeholder="Atamani qidirish…"><div id="gll"></div></div>`;
   app.innerHTML=h;
   const draw=()=>{ const q=document.getElementById('glq').value.trim().toLowerCase();
-    document.getElementById('gll').innerHTML=GLOSS.concat(BIO.GLOSS,KIM.GLOSS).sort((x,y)=>x[0].localeCompare(y[0])).filter(g=>!q||g[0].toLowerCase().includes(q)||g[1].toLowerCase().includes(q))
+    document.getElementById('gll').innerHTML=GLOSS.concat(BIO.GLOSS,KIM.GLOSS,AST.GLOSS).sort((x,y)=>x[0].localeCompare(y[0])).filter(g=>!q||g[0].toLowerCase().includes(q)||g[1].toLowerCase().includes(q))
       .map(g=>`<div class="glitem"><b>${g[0]}</b><p>${g[1]}</p></div>`).join('')||'<p class="hint">Topilmadi.</p>'; };
   document.getElementById('glq').oninput=draw; draw(); window.scrollTo(0,0);
 }
