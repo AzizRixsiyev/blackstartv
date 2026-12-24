@@ -6,6 +6,4 @@ const BOOK_FIZ = {
   ayah:["إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ","«Albatta, Biz har bir narsani o'lchov bilan yaratdik» — Qamar, 49 (ma'nosi)"],
   SECTIONS, LESSONS, EXTRAS, NAMES, PLUS, KEY, SECSUM, AUDIO, SOURCES
 };
-const SOON = [
-  {title:'Geografiya', icon:'🌍', c1:'#1b4a5a', c2:'#0b222a'}
-];
+const SOON = [];

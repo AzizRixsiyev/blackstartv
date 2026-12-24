@@ -418,7 +418,7 @@ Object.assign(BIB,{
   sunphys:"NASA, Parker Solar Probe va Quyosh ma'lumotlari; R. Mitalas, K. Sills, foton chiqish vaqti haqida, 1992.",
   carr:"R. Carrington, 1859-yilgi Quyosh chaqnashi haqidagi xabar.",
   venera:"«Venera-13» missiyasi (1982) ma'lumotlari; NASA, Merkuriy va Venera sahifalari.",
-  ibnkasir:"Ibn Kasir va at-Tabariy tafsirlari: Takvir 15–16, Qamar 1, Anbiyo 32-oyatlar.",
+  ibnkasir:"Ibn Kasir va at-Tabariy tafsirlari.",
   saganPB:"C. Sagan, «Pale Blue Dot», 1994; Voyager «oila surati», 1990.",
   moonimp:"R. Canup, Oyning paydo bo'lishi haqidagi modellar, 2012; Apollon namunalari tahlili.",
   marsn:"NASA, Curiosity, Perseverance, Ingenuity va MAVEN missiyalari natijalari.",
