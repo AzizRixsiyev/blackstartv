@@ -349,7 +349,6 @@ Object.assign(GEO.SOURCES,{
 });
 GEO.GLOSS.push(
  ["Atoll","Halqa shaklidagi marjon orol; ostida cho'kkan vulqon bor. (Geografiya, 32)"],
- ["Barxan","Shamol suradigan, yoysimon qum uyumi. (Geografiya, 28)"],
  ["Cho'llanish","Yerning odam va qurg'oqchilik ta'sirida cho'lga aylanishi. (Geografiya, 28)"],
  ["Himo","Umum foydasi uchun qo'riqlanadigan yaylov; islomdagi qo'riqxona tushunchasi. (Geografiya, 30)"],
  ["Adir","Tog' etagidagi to'lqinsimon past tepaliklar mintaqasi. (Geografiya, 33)"],
