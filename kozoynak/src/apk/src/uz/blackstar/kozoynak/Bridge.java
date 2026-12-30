@@ -147,6 +147,9 @@ public class Bridge implements Voice.Cb {
         if ("photo".equals(what)) g.photo(); else if ("vstart".equals(what)) g.videoStart(); else g.videoStop();
         g.start();
     }
+    @JavascriptInterface public void keepOn(final boolean on) {
+        a.runOnUiThread(() -> { if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+    }
     @JavascriptInterface public void liveTalk() { Live L = Live.cur; if (L != null) L.myTurn(); }
     @JavascriptInterface public void liveMode(String m) {
         if (!"listen".equals(m) && !"screen".equals(m)) m = "talk";

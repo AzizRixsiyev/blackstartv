@@ -15,7 +15,8 @@ const DAILY_AI = 1000000;       // amalda cheklovsiz (hozircha)
 // Modellar ro'yxati: birinchisi yopilgan bo'lsa, keyingisi avtomatik ishlatiladi (MODEL / TTS_MODEL sozlamasi bilan almashtirsa bo'ladi)
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"];
-const MODEL = "text", TTS_MODEL = "tts";
+const PAGE_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
+const MODEL = "text", TTS_MODEL = "tts", PAGE_MODEL = "page";
 
 let E = {};
 
@@ -34,7 +35,7 @@ export default {
       if (p === "/tg" && req.method === "POST") return await tg(req);
       if (p === "/setup") return await setup(url);
       if (p === "/diag" && E.HOOK_SECRET && url.searchParams.get("k") === E.HOOK_SECRET) return await diag();
-      if (p === "/version") return json({ ok: 1, v: "2026-12-07l" });
+      if (p === "/version") return json({ ok: 1, v: "2026-12-30a" });
       if (req.method !== "POST") return new Response("Black Star Ko'zoynak serveri ishlayapti");
       const b = await req.json();
       if (p === "/act") return await activate(b);
@@ -174,12 +175,12 @@ async function useQuota(a) {
 async function gemini(parts, kind = MODEL, extra = {}) {
   if (!E.GEMINI_KEY) throw new Error("Serverda GEMINI_KEY sozlanmagan");
   const fixed = kind === TTS_MODEL ? E.TTS_MODEL : E.MODEL;
-  let list = fixed ? [fixed] : (kind === TTS_MODEL ? TTS_MODELS : MODELS);
+  let list = fixed && kind !== PAGE_MODEL ? [fixed] : (kind === TTS_MODEL ? TTS_MODELS : kind === PAGE_MODEL ? PAGE_MODELS : MODELS);
   const good = await E.KZ.get("model:" + kind);
   if (good && !fixed) list = [good, ...list.filter(m => m !== good)];
   let last = "AI javob bermadi";
   for (const m of list) {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), kind === TTS_MODEL ? 12000 : 25000);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), kind === TTS_MODEL ? 12000 : kind === PAGE_MODEL ? 45000 : 25000);
     let r, j;
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
@@ -189,18 +190,67 @@ async function gemini(parts, kind = MODEL, extra = {}) {
       j = await r.json().catch(() => ({}));
     } catch (e) { clearTimeout(tm); last = "AI javob bermadi (vaqt tugadi)"; continue; }
     clearTimeout(tm);
+    if (r.status === 400 && extra.generationConfig && extra.generationConfig.thinkingConfig && /thinking/i.test((j.error && j.error.message) || "")) {
+      const g = Object.assign({}, extra.generationConfig); delete g.thinkingConfig;
+      return await gemini(parts, kind, Object.assign({}, extra, { generationConfig: g }));
+    }
     if (r.ok) { if (m !== good) await E.KZ.put("model:" + kind, m); return j; }
     last = (j.error && j.error.message) || last;
     // model yo'q/yopilgan bo'lsa — keyingisini sinaymiz; boshqa xatoda to'xtaymiz
     // model yo'q, yopilgan yoki limiti tugagan (429/503) bo'lsa — keyingisini sinaymiz
-    if (!(r.status === 404 || r.status === 429 || r.status === 503 || /not (found|available|supported)|no longer|quota|overload/i.test(last))) break;
+    if (kind !== PAGE_MODEL && !(r.status === 404 || r.status === 429 || r.status === 503 || /not (found|available|supported)|no longer|quota|overload/i.test(last))) break;
   }
   throw new Error(last);
 }
 const textOf = j => ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
 
+// Kitob tarjimoni: sahifadagi har bir matn bo'lagining joyi va tarjimasi
+async function page(a, b) {
+  if (!b.image) return json({ error: "image", msg: "Rasm yo'q" }, 400);
+  const stop = await useQuota(a);
+  if (stop) return json({ error: "quota", msg: stop }, 402);
+  const to = L(b.to || "uz"), prev = clean(b.prev, 500);
+  const p = `Rasmda kitob sahifasi, hujjat, menyu, yorliq yoki boshqa yozuv bor. Undagi BARCHA o'qiladigan matnni ${to} tiliga to'liq, ravon va ma'nosini buzmay tarjima qil. Hech narsani qisqartirma, tashlab ketma, o'zingdan qo'shma.
+Matnni bo'laklarga ajrat: har bir xatboshi (abzas), sarlavha, ro'yxat bandi, menyu qatori yoki jadval katagi - alohida bo'lak. Bo'laklar o'qish tartibida bo'lsin (avval chap sahifa, keyin o'ng sahifa; xitoycha/yaponcha tik yozuvda o'ngdan chapga).
+JSON qaytar:
+"lang": asl matn tilining ISO kodi (masalan zh, en, ru, ar);
+"doc": "book" (kitob, maqola, hujjat), "menu", "label" (yorliq, quti, belgi) yoki "other";
+"blocks": massiv, har biri {"b":[ymin,xmin,ymax,xmax], "k":"title"|"body"|"small", "t":"tarjima"}.
+"b" - shu bo'lakning barcha qatorlarini to'liq o'rab turgan to'rtburchak, 0 dan 1000 gacha normallashtirilgan. To'rtburchaklar bir-birining ustiga chiqmasin.
+Raqam, narx, model nomi va atoqli nomlarni o'zgartirma. Sahifa raqamlarini tashlab ket. O'qib bo'lmaydigan joyni taxmin qilma - tashlab ket. Matn umuman bo'lmasa "blocks" bo'sh bo'lsin.${prev ? `\nOldingi sahifa tarjimasining oxiri (faqat uslub va atamalar bir xil bo'lishi uchun, qayta yozma): "${prev}"` : ""}`;
+  const t0 = Date.now();
+  const j = await gemini([{ text: p }, { inline_data: { mime_type: "image/jpeg", data: String(b.image).replace(/^data:[^,]+,/, "") } }], PAGE_MODEL,
+    { generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 24000, thinkingConfig: { thinkingLevel: "low" } } });
+  const o = parsePage(textOf(j));
+  return json({ ok: 1, ms: Date.now() - t0, ...o });
+}
+
+// Javob oxiri uzilib qolsa ham, to'liq kelgan bo'laklar saqlanadi
+function parsePage(raw) {
+  const txt = String(raw || "").replace(/^\s*```(json)?|```\s*$/g, "");
+  let o = null;
+  try { o = JSON.parse(txt); } catch (e) { }
+  if (Array.isArray(o)) o = o.length && o[0] && o[0].blocks ? o[0] : { blocks: o };
+  if (!o) {
+    o = { lang: (txt.match(/"lang"\s*:\s*"([^"]+)"/) || [])[1], doc: (txt.match(/"doc"\s*:\s*"([^"]+)"/) || [])[1], blocks: [], cut: 1 };
+    for (const m of txt.matchAll(/\{[^{}]*"b"\s*:\s*\[[^\]]*\][^{}]*\}/g)) { try { o.blocks.push(JSON.parse(m[0])); } catch (e) { } }
+  }
+  const blocks = [];
+  for (const x of Array.isArray(o.blocks) ? o.blocks : []) {
+    const q = x && (x.b || x.box_2d || x.box), t = String(x && (x.t || x.text) || "").trim();
+    if (!t || !Array.isArray(q) || q.length !== 4) continue;
+    let [y1, x1, y2, x2] = q.map(v => Math.max(0, Math.min(1000, Number(v) || 0)));
+    if (y2 < y1) [y1, y2] = [y2, y1];
+    if (x2 < x1) [x1, x2] = [x2, x1];
+    if (y2 - y1 < 3 || x2 - x1 < 3) continue;
+    blocks.push({ b: [y1, x1, y2, x2], k: ["title", "small"].includes(x.k) ? x.k : "body", t });
+  }
+  return { lang: String(o.lang || "").toLowerCase().slice(0, 5), doc: String(o.doc || "other"), cut: o.cut ? 1 : 0, blocks };
+}
+
 async function ai(a, b) {
   const mode = clean(b.mode, 20);
+  if (mode === "page") return await page(a, b);
   const pr = mode === "auto_translate" ? "-" : prompt(mode, b);
   if (!pr) return json({ error: "mode" }, 400);
   const stop = await useQuota(a);
@@ -329,7 +379,8 @@ async function sos(a, b) {
 }
 
 async function tgFile(method, chat, field, b64, name, mime, caption) {
-  const bin = Uint8Array.from(atob(String(b64).replace(/^data:[^,]+,/, "")), c => c.charCodeAt(0));
+  const raw = atob(String(b64).replace(/^data:[^,]+,/, "")), bin = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
   const f = new FormData();
   f.append("chat_id", String(chat));
   if (caption) f.append("caption", caption);

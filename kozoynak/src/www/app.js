@@ -1,5 +1,5 @@
 // Black Star Ko'zoynak — ilova mantig'i
-const APP_VERSION = 29;
+const APP_VERSION = 30;
 const DEFAULT_SERVER = "https://kozoynak.azizrixsiyev992.workers.dev";
 const VERSION_URL = "https://raw.githubusercontent.com/AzizRixsiyev/blackstartv/main/kozoynak/version.json";
 const A = window.Android || null;
@@ -57,8 +57,8 @@ async function sayUz(text) {
   A && A.speak(text, "uz");
 }
 function say(text, lang) { if (!text) return; if (lang === "uz" || !lang) return sayUz(text); speaking = true; A && A.speak(text, lang); }
-function stopSay() { speaking = false; A && A.stopSpeak(); }
-window.onSpeakEnd = () => { speaking = false; };
+function stopSay() { window.pbStopRead && pbStopRead(); speaking = false; A && A.stopSpeak(); }
+window.onSpeakEnd = () => { speaking = false; window.pbSpoken && pbSpoken(); };
 
 let listenCb = null;
 function listen(lang, cb, far) { listenCb = cb; if (!A) { cb("error", "Faqat telefonda ishlaydi"); return; } if (far && A.listenFar) A.listenFar(lang); else A.listen(lang); }
@@ -108,6 +108,7 @@ function go(name, arg, replace) {
   s.render($("#main"), arg, cur);
 }
 function goBack() {
+  if (window.pbBack && pbBack()) return;
   stopSay(); A && A.stopListen();
   if (!stack.length) { if (cur && cur.name !== "home" && cur.name !== "activate") go("home"); else A && A.exit(); return; }
   const [n, a] = stack.pop();
@@ -146,7 +147,7 @@ const PHOTO_MODES = {
   photo_translate: { t: "Rasmdan tarjima", i: "📄", hint: "Menyu, yorliq, hujjat yoki yozuvni rasmga oling", lang: true },
   describe: { t: "Nima ko'ryapman?", i: "👁", hint: "Oldingizdagi narsani rasmga oling — ilova ovozda tasvirlab beradi" },
   halal: { t: "Halol tekshiruv", i: "✅", hint: "Mahsulotning tarkibi (ingredientlar) yozilgan joyini rasmga oling" },
-  read: { t: "Matnni o'qish", i: "📖", hint: "Kitob, hujjat yoki dori yo'riqnomasini rasmga oling" },
+  read: { t: "Matnni o'qish", i: "📃", hint: "Kitob, hujjat yoki dori yo'riqnomasini rasmga oling" },
   price: { t: "Narx → so'm", i: "💱", hint: "Chet eldagi narx yorlig'ini rasmga oling" },
   learn: { t: "Til o'rganish", i: "🎓", hint: "Biror narsani rasmga oling — uning chet tilidagi nomini o'rgatadi", lang: true },
 };
@@ -240,7 +241,7 @@ SCREENS.home = {
         <div class="tile" id="capV" onclick="capVideo()"><b>${vrec() ? "⏹" : "🎥"}</b>${vrec() ? "Videoni to'xtatish" : "Video olish"}</div>
         ${T("translate", "🗣", "Jonli tarjima")}
         ${T("gsync", "📥", "Ko'zoynakdan olish")}
-        ${P("photo_translate")}
+        ${T("book", "📖", "Kitob tarjimoni")}
         ${T("assistant", "🤖", "Yordamchi")}
         ${P("describe")}
         ${P("halal")}

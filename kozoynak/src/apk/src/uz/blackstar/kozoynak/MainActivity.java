@@ -110,7 +110,18 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // Kitob tarjimoni: faqat o'z sahifamizga, faqat kamera (mikrofonsiz)
+            @Override public void onPermissionRequest(final android.webkit.PermissionRequest r) {
+                runOnUiThread(() -> {
+                    boolean cam = false;
+                    for (String x : r.getResources()) if (android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) cam = true;
+                    if (cam && "file".equals(r.getOrigin().getScheme()) && checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        r.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    else r.deny();
+                });
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -127,7 +138,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); GlassService.front = this; js("onResumeApp", ""); }
-    @Override protected void onPause() { if (GlassService.front == this) GlassService.front = null; compass.stop(); super.onPause(); }
+    @Override protected void onPause() { js("onPauseApp", ""); if (GlassService.front == this) GlassService.front = null; compass.stop(); super.onPause(); }
     @Override protected void onDestroy() { if (live != null) live.stop(); spk.shutdown(); voice.cancel(); super.onDestroy(); }
 
     @Override
@@ -180,7 +191,7 @@ public class MainActivity extends Activity {
 
     void sendPhoto(final Uri u) {
         new Thread(() -> {
-            String b64 = jpeg(u, 1280);
+            String b64 = jpeg(u, "page".equals(shotMode) ? 2048 : 1280);
             if (b64 == null) js("onPhotoError", Bridge.q("Rasmni o'qib bo'lmadi"));
             else js("onPhoto", Bridge.q(shotMode) + "," + Bridge.q(b64));
         }).start();
